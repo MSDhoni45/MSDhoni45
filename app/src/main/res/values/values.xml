@@ -1,0 +1,8 @@
+<resources>
+    <style name="Jarvis" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:statusBarColor">#02040A</item>
+        <item name="android:navigationBarColor">#02040A</item>
+    </style>
+    <string name="send_about">Only for WhatsApp. After you tell Jarvis to send a message, it presses the send button for you, and only if the message there is exactly the one you were shown. It looks at no other app.</string>
+</resources>

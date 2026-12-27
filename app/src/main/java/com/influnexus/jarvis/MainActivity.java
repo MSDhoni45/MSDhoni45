@@ -1,0 +1,500 @@
+package com.influnexus.jarvis;
+
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.app.KeyguardManager;
+import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.database.Cursor;
+import android.hardware.camera2.CameraCharacteristics;
+import android.hardware.camera2.CameraManager;
+import android.media.AudioManager;
+import android.net.Uri;
+import android.os.BatteryManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.AlarmClock;
+import android.provider.ContactsContract.CommonDataKinds.Phone;
+import android.provider.MediaStore;
+import android.provider.Settings;
+import android.app.SearchManager;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
+import android.webkit.GeolocationPermissions;
+import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import androidx.webkit.WebViewAssetLoader;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/** The window: the web app from the folder "web", and what a web page can't do by itself. */
+public class MainActivity extends Activity {
+    private static final String HOST = "appassets.androidplatform.net", HOME = "https://" + HOST + "/web/index.html";
+    private static final int FILES = 7;
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
+    static volatile boolean isSeen, isCalled;
+    private static MainActivity now;
+
+    WebView page;
+    private boolean isReady;
+    private final ArrayDeque<String> waiting = new ArrayDeque<>();
+    private SpeechRecognizer ears;
+    private TextToSpeech voice;
+    private boolean canSpeak;
+    private ValueCallback<Uri[]> files;
+
+    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        now = this;
+        page = new WebView(this);
+        page.setBackgroundColor(0xff02040a);
+        setContentView(page);
+        WebSettings settings = page.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setMediaPlaybackRequiresUserGesture(false);
+        settings.setGeolocationEnabled(true);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setTextZoom(100);
+        WebViewAssetLoader loader = new WebViewAssetLoader.Builder().setDomain(HOST)
+            .addPathHandler("/", new WebViewAssetLoader.AssetsPathHandler(this)).build();
+        page.setWebViewClient(new WebViewClient() {
+            @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                return loader.shouldInterceptRequest(request.getUrl());
+            }
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                // Only the app itself is ever shown in here, because the page has the bridge to the phone.
+                if (HOST.equals(request.getUrl().getHost())) return false;
+                open(request.getUrl().toString());
+                return true;
+            }
+        });
+        page.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(PermissionRequest request) {
+                boolean isOurs = HOST.equals(request.getOrigin().getHost());
+                boolean isSound = request.getResources().length == 1 && PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(request.getResources()[0]);
+                if (isOurs && isSound && has(Manifest.permission.RECORD_AUDIO)) request.grant(request.getResources());
+                else request.deny();
+            }
+            @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+                if (!has(Manifest.permission.ACCESS_COARSE_LOCATION)) requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION}, 2);
+                callback.invoke(origin, has(Manifest.permission.ACCESS_COARSE_LOCATION), false);
+            }
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams wanted) {
+                if (files != null) files.onReceiveValue(null);
+                files = callback;
+                try {
+                    startActivityForResult(wanted.createIntent(), FILES);
+                } catch (ActivityNotFoundException error) {
+                    files = null;
+                    return false;
+                }
+                return true;
+            }
+        });
+        page.addJavascriptInterface(new Bridge(), "JarvisPhone");
+        voice = new TextToSpeech(this, status -> { canSpeak = status == TextToSpeech.SUCCESS; tell("voices", ""); });
+        voice.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+            @Override public void onStart(String id) { }
+            @Override public void onDone(String id) { tell("spoken", id); }
+            @Override public void onError(String id) { tell("spoken", id); }
+        });
+        page.loadUrl(HOME);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        isSeen = true;
+        getSystemService(android.app.NotificationManager.class).cancel(2);
+        if (WakeService.isWanted(this) && WakeService.running == null) WakeService.begin(this);
+        tell("permissions", "");
+        if (isCalled) answerCall();
+    }
+
+    @Override protected void onStop() {
+        super.onStop();
+        isSeen = false;
+        stopEars();
+        // While other apps are open, the service listens for the name.
+        WakeService.paused = false;
+    }
+
+    @Override protected void onDestroy() {
+        if (now == this) now = null;
+        isSeen = false;
+        WakeService.paused = false;
+        if (ears != null) ears.destroy();
+        voice.shutdown();
+        page.destroy();
+        super.onDestroy();
+    }
+
+    @Override public void onBackPressed() { moveTaskToBack(true); }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != FILES || files == null) return;
+        files.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+        files = null;
+    }
+
+    @Override public void onRequestPermissionsResult(int request, String[] names, int[] given) {
+        super.onRequestPermissionsResult(request, names, given);
+        if (WakeService.isWanted(this) && WakeService.running == null) WakeService.begin(this);
+        tell("permissions", "");
+    }
+
+    static void answerCall() {
+        MainActivity app = now;
+        if (app == null) return;
+        KeyguardManager guard = app.getSystemService(KeyguardManager.class);
+        if (guard.isKeyguardLocked()) {
+            // Nobody but the owner may give orders, so the phone is unlocked first.
+            if (Build.VERSION.SDK_INT >= 27) app.setTurnScreenOn(true);
+            guard.requestDismissKeyguard(app, new KeyguardManager.KeyguardDismissCallback() {
+                @Override public void onDismissSucceeded() { heard(); }
+                @Override public void onDismissCancelled() { isCalled = false; WakeService.paused = false; }
+                @Override public void onDismissError() { isCalled = false; WakeService.paused = false; }
+            });
+        } else heard();
+    }
+
+    private static void heard() {
+        if (!isCalled) return;
+        isCalled = false;
+        MAIN.postDelayed(() -> tell("name", ""), 200);
+    }
+
+    static void tell(String what, String value) {
+        MAIN.post(() -> {
+            MainActivity app = now;
+            if (app == null) return;
+            String line = "window.fromPhone(" + JSONObject.quote(what) + "," + JSONObject.quote(value) + ")";
+            if (app.isReady) app.page.evaluateJavascript(line, null);
+            else app.waiting.add(line);
+        });
+    }
+
+    private boolean has(String permission) { return checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED; }
+
+    private boolean canPressSend() {
+        String on = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        return on != null && on.contains(new ComponentName(this, SendService.class).flattenToString());
+    }
+
+    private boolean start(Intent intent) {
+        try {
+            startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return true;
+        } catch (ActivityNotFoundException | SecurityException error) {
+            return false;
+        }
+    }
+
+    private boolean open(String address) {
+        Uri uri = Uri.parse(address);
+        String kind = uri.getScheme() == null ? "" : uri.getScheme();
+        switch (kind) {
+            case "tel": return start(new Intent(Intent.ACTION_DIAL, uri));
+            case "sms": case "mailto": return start(new Intent(Intent.ACTION_SENDTO, uri));
+            case "https": case "http": case "geo": return start(new Intent(Intent.ACTION_VIEW, uri));
+            default: return false;
+        }
+    }
+
+    private void stopEars() {
+        if (ears != null) { ears.destroy(); ears = null; }
+    }
+
+    private void listen(String id, String language) {
+        stopEars();
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) { tell("ear", say(id, "error", "service-not-allowed")); return; }
+        ears = SpeechRecognizer.createSpeechRecognizer(this);
+        ears.setRecognitionListener(new RecognitionListener() {
+            private void end(String error) {
+                if (error != null) tell("ear", say(id, "error", error));
+                tell("ear", say(id, "end", ""));
+            }
+            private void words(Bundle found, String kind) {
+                ArrayList<String> all = found.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                if (all != null && !all.isEmpty() && !all.get(0).trim().isEmpty()) tell("ear", say(id, kind, all.get(0)));
+            }
+            @Override public void onReadyForSpeech(Bundle params) { tell("ear", say(id, "open", "")); }
+            @Override public void onBeginningOfSpeech() { tell("ear", say(id, "speech", "")); }
+            @Override public void onRmsChanged(float loud) { tell("level", String.valueOf(Math.max(0, Math.min(20, Math.round((loud + 2) * 1.7f))))); }
+            @Override public void onBufferReceived(byte[] buffer) { }
+            @Override public void onEndOfSpeech() { }
+            @Override public void onPartialResults(Bundle found) { words(found, "words"); }
+            @Override public void onResults(Bundle found) { words(found, "final"); end(null); }
+            @Override public void onEvent(int type, Bundle params) { }
+            @Override public void onError(int code) {
+                end(code == SpeechRecognizer.ERROR_NO_MATCH || code == SpeechRecognizer.ERROR_SPEECH_TIMEOUT ? "no-speech"
+                    : code == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ? "not-allowed"
+                    : code == SpeechRecognizer.ERROR_NETWORK || code == SpeechRecognizer.ERROR_NETWORK_TIMEOUT ? "network"
+                    : code == 12 || code == 13 ? "language-not-supported" : "aborted");
+            }
+        });
+        ears.startListening(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, language).putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName())
+            .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L)
+            .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L));
+    }
+
+    private static String say(String id, String kind, String text) {
+        try {
+            return new JSONObject().put("id", id).put("kind", kind).put("text", text).toString();
+        } catch (JSONException error) {
+            return "{}";
+        }
+    }
+
+    private Map<String, List<String>> people() {
+        Map<String, List<String>> found = new LinkedHashMap<>();
+        if (!has(Manifest.permission.READ_CONTACTS)) return found;
+        try (Cursor rows = getContentResolver().query(Phone.CONTENT_URI, new String[]{Phone.DISPLAY_NAME, Phone.NUMBER}, null, null, Phone.DISPLAY_NAME)) {
+            while (rows != null && rows.moveToNext()) {
+                String name = rows.getString(0), number = rows.getString(1);
+                if (name != null && number != null) found.computeIfAbsent(name, n -> new ArrayList<>()).add(number);
+            }
+        }
+        return found;
+    }
+
+    private boolean knows(String number) {
+        // Only people from the contacts can be written to or called without another touch.
+        String wanted = number.replaceAll("\\D", "");
+        if (wanted.length() < 8) return false;
+        String end = wanted.substring(Math.max(0, wanted.length() - 10));
+        for (List<String> numbers : people().values()) {
+            for (String one : numbers) {
+                String had = one.replaceAll("\\D", "");
+                if (had.length() >= 8 && (had.endsWith(end) || wanted.endsWith(had))) return true;
+            }
+        }
+        return false;
+    }
+
+    /** What the page may ask for. All of it comes on another thread. */
+    final class Bridge {
+        private boolean here(java.util.concurrent.Callable<Boolean> work) {
+            java.util.concurrent.FutureTask<Boolean> task = new java.util.concurrent.FutureTask<>(work);
+            MAIN.post(task);
+            try {
+                return task.get(5, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (Exception error) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface public void ready() {
+            MAIN.post(() -> {
+                isReady = true;
+                while (!waiting.isEmpty()) page.evaluateJavascript(waiting.poll(), null);
+            });
+        }
+
+        @JavascriptInterface public void wake(boolean isOn) { WakeService.paused = !isOn; }
+
+        @JavascriptInterface public void wakeWanted(boolean isWanted) {
+            if (isWanted == WakeService.isWanted(MainActivity.this) && isWanted == (WakeService.running != null)) return;
+            WakeService.prefs(MainActivity.this).edit().putBoolean("wake", isWanted).apply();
+            MAIN.post(() -> {
+                if (isWanted) WakeService.begin(MainActivity.this);
+                else stopService(new Intent(MainActivity.this, WakeService.class));
+            });
+        }
+
+        @JavascriptInterface public boolean isListening() { return WakeService.running != null; }
+
+        @JavascriptInterface public void listen(String id, String language) {
+            WakeService.paused = true;
+            if (!has(Manifest.permission.RECORD_AUDIO)) {
+                MAIN.post(() -> requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 1));
+                tell("ear", say(id, "error", "not-allowed"));
+                tell("ear", say(id, "end", ""));
+                return;
+            }
+            MAIN.postDelayed(() -> MainActivity.this.listen(id, language), 100);
+        }
+        @JavascriptInterface public void stopListening() { MAIN.post(() -> { if (ears != null) ears.stopListening(); }); }
+        @JavascriptInterface public void abortListening() { MAIN.post(MainActivity.this::stopEars); }
+
+        @JavascriptInterface public String voices() {
+            JSONArray all = new JSONArray();
+            try {
+                if (canSpeak) for (Voice one : voice.getVoices()) {
+                    String language = one.getLocale().toLanguageTag();
+                    if (!language.startsWith("en") && !language.startsWith("hi")) continue;
+                    if (one.getFeatures() != null && one.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
+                    all.put(new JSONObject().put("name", one.getName()).put("lang", language).put("local", !one.isNetworkConnectionRequired()));
+                }
+            } catch (JSONException | NullPointerException ignored) { }
+            return all.toString();
+        }
+        @JavascriptInterface public boolean speak(String id, String text, String name, String language) {
+            if (!canSpeak) return false;
+            return here(() -> {
+                Voice chosen = null;
+                for (Voice one : voice.getVoices()) if (one.getName().equals(name)) chosen = one;
+                if (chosen != null) voice.setVoice(chosen);
+                else voice.setLanguage(Locale.forLanguageTag(language));
+                return voice.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) == TextToSpeech.SUCCESS;
+            });
+        }
+        @JavascriptInterface public void hush() { MAIN.post(() -> voice.stop()); }
+
+        @JavascriptInterface public String contacts() {
+            JSONArray all = new JSONArray();
+            try {
+                for (Map.Entry<String, List<String>> person : people().entrySet()) {
+                    all.put(new JSONObject().put("name", person.getKey()).put("numbers", new JSONArray(person.getValue())));
+                }
+            } catch (JSONException ignored) { }
+            return all.toString();
+        }
+
+        @JavascriptInterface public String permissions() {
+            try {
+                return new JSONObject().put("microphone", has(Manifest.permission.RECORD_AUDIO)).put("contacts", has(Manifest.permission.READ_CONTACTS))
+                    .put("calls", has(Manifest.permission.CALL_PHONE)).put("notes", Build.VERSION.SDK_INT < 33 || has(Manifest.permission.POST_NOTIFICATIONS))
+                    .put("front", Settings.canDrawOverlays(MainActivity.this)).put("send", canPressSend()).toString();
+            } catch (JSONException error) {
+                return "{}";
+            }
+        }
+        @JavascriptInterface public void allow(String what) {
+            Uri self = Uri.parse("package:" + getPackageName());
+            MAIN.post(() -> {
+                switch (what) {
+                    case "basics": {
+                        List<String> wanted = new ArrayList<>(List.of(Manifest.permission.RECORD_AUDIO, Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE));
+                        if (Build.VERSION.SDK_INT >= 33) wanted.add(Manifest.permission.POST_NOTIFICATIONS);
+                        requestPermissions(wanted.toArray(new String[0]), 1);
+                        break;
+                    }
+                    case "front": start(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, self)); break;
+                    case "send": start(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); break;
+                    case "app": start(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, self)); break;
+                }
+            });
+        }
+
+        @JavascriptInterface public boolean open(String address) { return here(() -> MainActivity.this.open(address)); }
+
+        @JavascriptInterface public boolean isKnown(String number) { return knows(number); }
+
+        @JavascriptInterface public boolean call(String number) {
+            if (!has(Manifest.permission.CALL_PHONE) || !knows(number) || !number.matches("\\+?\\d{8,15}")) return false;
+            return here(() -> start(new Intent(Intent.ACTION_CALL, Uri.parse("tel:" + number))));
+        }
+
+        @JavascriptInterface public boolean sendWhatsApp(String number, String text) {
+            if (SendService.running == null || !knows(number) || !number.matches("\\+\\d{8,15}") || text.trim().isEmpty()) return false;
+            SendService.expect(text);
+            boolean isOpen = here(() -> start(new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + number.substring(1) + "?text=" + Uri.encode(text)))));
+            if (!isOpen) SendService.forget();
+            return isOpen;
+        }
+
+        /** Opens an app by its name. Gives back its whole name, or "?" and those that come close. */
+        @JavascriptInterface public String openApp(String wanted) {
+            PackageManager all = getPackageManager();
+            String plain = plain(wanted);
+            List<String> close = new ArrayList<>();
+            ResolveInfo best = null;
+            int bestScore = 0;
+            for (ResolveInfo app : all.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
+                String label = app.loadLabel(all).toString(), name = plain(label);
+                if (name.isEmpty() || plain.isEmpty()) continue;
+                int score = name.equals(plain) ? 100 : name.startsWith(plain) || plain.startsWith(name) && name.length() > 3 ? 60 : name.contains(plain) ? 40 : 0;
+                if (score > 0) close.add(label);
+                if (score > bestScore) { bestScore = score; best = app; }
+            }
+            if (best == null) return "?";
+            if (bestScore < 100 && close.size() > 1) return "?" + String.join(", ", close.subList(0, Math.min(6, close.size())));
+            Intent start = all.getLaunchIntentForPackage(best.activityInfo.packageName);
+            String label = best.loadLabel(all).toString();
+            return start != null && here(() -> start(start)) ? label : "?" + label;
+        }
+        private String plain(String text) { return text.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{M}\\p{N}]", ""); }
+
+        @JavascriptInterface public boolean alarm(int hour, int minute, String label) {
+            return here(() -> start(new Intent(AlarmClock.ACTION_SET_ALARM).putExtra(AlarmClock.EXTRA_HOUR, hour).putExtra(AlarmClock.EXTRA_MINUTES, minute)
+                .putExtra(AlarmClock.EXTRA_MESSAGE, label).putExtra(AlarmClock.EXTRA_SKIP_UI, true)));
+        }
+        @JavascriptInterface public boolean timer(int seconds, String label) {
+            return here(() -> start(new Intent(AlarmClock.ACTION_SET_TIMER).putExtra(AlarmClock.EXTRA_LENGTH, seconds)
+                .putExtra(AlarmClock.EXTRA_MESSAGE, label).putExtra(AlarmClock.EXTRA_SKIP_UI, true)));
+        }
+        @JavascriptInterface public boolean play(String words) {
+            return here(() -> start(new Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*")
+                .putExtra(SearchManager.QUERY, words)));
+        }
+        @JavascriptInterface public boolean torch(boolean isOn) {
+            try {
+                CameraManager cameras = getSystemService(CameraManager.class);
+                for (String id : cameras.getCameraIdList()) {
+                    if (Boolean.TRUE.equals(cameras.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE))) {
+                        cameras.setTorchMode(id, isOn);
+                        return true;
+                    }
+                }
+            } catch (Exception ignored) { }
+            return false;
+        }
+        @JavascriptInterface public boolean volume(int percent) {
+            try {
+                AudioManager sound = getSystemService(AudioManager.class);
+                int most = sound.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+                sound.setStreamVolume(AudioManager.STREAM_MUSIC, Math.round(most * Math.max(0, Math.min(100, percent)) / 100f), AudioManager.FLAG_SHOW_UI);
+                return true;
+            } catch (SecurityException error) {
+                return false;
+            }
+        }
+        @JavascriptInterface public boolean settingsPage(String which) {
+            String action = switch (which) {
+                case "wifi" -> Settings.ACTION_WIFI_SETTINGS;
+                case "bluetooth" -> Settings.ACTION_BLUETOOTH_SETTINGS;
+                case "sound" -> Settings.ACTION_SOUND_SETTINGS;
+                case "display" -> Settings.ACTION_DISPLAY_SETTINGS;
+                case "battery" -> Intent.ACTION_POWER_USAGE_SUMMARY;
+                default -> Settings.ACTION_SETTINGS;
+            };
+            return here(() -> start(new Intent(action)));
+        }
+        @JavascriptInterface public String battery() {
+            BatteryManager power = getSystemService(BatteryManager.class);
+            return power.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) + "," + power.isCharging();
+        }
+    }
+}

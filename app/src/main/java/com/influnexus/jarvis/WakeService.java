@@ -1,0 +1,183 @@
+package com.influnexus.jarvis;
+
+import android.Manifest;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ServiceInfo;
+import android.media.AudioFormat;
+import android.media.AudioManager;
+import android.media.AudioRecord;
+import android.media.MediaRecorder;
+import android.media.ToneGenerator;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.provider.Settings;
+import android.util.Log;
+import java.util.ArrayDeque;
+
+/** Listens for "Hey Jarvis", also while other apps are open. The sound stays in memory for two seconds and goes nowhere. */
+public class WakeService extends Service {
+    private static final String LISTENING = "listening", CALLED = "called";
+    private static final float SURE = .3f, SURE_IN_BACKGROUND = .5f;
+    private static final int KEPT = 27, OPEN_FOR = 32, REST = 25;
+
+    static volatile WakeService running;
+    /** Something else in Jarvis needs the microphone. */
+    static volatile boolean paused;
+    static volatile float lastScore;
+
+    private volatile boolean isOver;
+    private Thread ear;
+    private PowerManager.WakeLock lock;
+
+    static boolean isWanted(Context context) { return prefs(context).getBoolean("wake", true); }
+    static android.content.SharedPreferences prefs(Context context) { return context.getSharedPreferences("jarvis", MODE_PRIVATE); }
+
+    static void begin(Context context) {
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return;
+        try {
+            context.startForegroundService(new Intent(context, WakeService.class));
+        } catch (RuntimeException error) {
+            Log.w("Jarvis", "The listening could not start", error);   // Android allows it only while the app is seen
+        }
+    }
+
+    @Override public IBinder onBind(Intent intent) { return null; }
+
+    @Override public int onStartCommand(Intent intent, int flags, int id) {
+        if (intent != null && "stop".equals(intent.getAction())) {
+            prefs(this).edit().putBoolean("wake", false).apply();
+            MainActivity.tell("wakeOff", "");
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        try {
+            Notification note = note();
+            if (Build.VERSION.SDK_INT >= 29) startForeground(1, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
+            else startForeground(1, note);
+        } catch (RuntimeException error) {
+            Log.w("Jarvis", "No listening in the foreground", error);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        if (ear == null) {
+            running = this;
+            lock = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "jarvis:ear");
+            lock.acquire();
+            ear = new Thread(this::listen, "ear");
+            ear.start();
+        }
+        return START_NOT_STICKY;
+    }
+
+    @Override public void onDestroy() {
+        isOver = true;
+        running = null;
+        if (lock != null && lock.isHeld()) lock.release();
+        super.onDestroy();
+    }
+
+    private Notification note() {
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        manager.createNotificationChannel(new NotificationChannel(LISTENING, "Listening for its name", NotificationManager.IMPORTANCE_LOW));
+        manager.createNotificationChannel(new NotificationChannel(CALLED, "When you call Jarvis", NotificationManager.IMPORTANCE_HIGH));
+        PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent stop = PendingIntent.getService(this, 1, new Intent(this, WakeService.class).setAction("stop"), PendingIntent.FLAG_IMMUTABLE);
+        return new Notification.Builder(this, LISTENING).setSmallIcon(R.drawable.ic_ear).setContentTitle("Say \"Hey Jarvis\"")
+            .setContentText("The sound stays on this phone until it hears its name.").setContentIntent(open).setOngoing(true)
+            .addAction(new Notification.Action.Builder(null, "Stop listening", stop).build()).build();
+    }
+
+    @SuppressWarnings("MissingPermission")
+    private void listen() {
+        android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO);
+        AudioRecord record = null;
+        try (NameSpotter spotter = new NameSpotter(this)) {
+            ArrayDeque<short[]> kept = new ArrayDeque<>();
+            float room = 200;
+            int open = 0, rest = 0;
+            while (!isOver) {
+                if (paused) {
+                    record = release(record);
+                    kept.clear();
+                    open = 0;
+                    Thread.sleep(40);
+                    continue;
+                }
+                if (record == null) {
+                    record = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, 16000, AudioFormat.CHANNEL_IN_MONO,
+                        AudioFormat.ENCODING_PCM_16BIT, 32000);
+                    if (record.getState() != AudioRecord.STATE_INITIALIZED) { record = release(record); Thread.sleep(2000); continue; }
+                    record.startRecording();
+                    spotter.reset();
+                }
+                short[] piece = new short[NameSpotter.PIECE];
+                int filled = 0;
+                while (filled < piece.length && !paused && !isOver) {
+                    int n = record.read(piece, filled, piece.length - filled);
+                    if (n <= 0) break;
+                    filled += n;
+                }
+                if (filled < piece.length) { if (!paused && !isOver) { record = release(record); Thread.sleep(500); } continue; }
+                if (rest > 0) rest--;
+                // In a quiet room only the loudness is looked at, which saves most of the battery.
+                double sum = 0;
+                for (short value : piece) sum += (double) value * value;
+                float loud = (float) Math.sqrt(sum / piece.length);
+                room = Math.min(room * 1.01f + .2f, Math.max(loud, 8));
+                boolean isLoud = loud > Math.max(room * 2, 60);
+                kept.add(piece);
+                if (kept.size() > KEPT) kept.poll();
+                float sure = 0;
+                if (open > 0) sure = spotter.push(piece);
+                else if (isLoud) {
+                    spotter.reset();
+                    for (short[] old : kept) sure = Math.max(sure, spotter.push(old));
+                }
+                open = isLoud ? OPEN_FOR : Math.max(0, open - 1);
+                if (sure > .05f) lastScore = sure;
+                if (rest == 0 && sure >= (MainActivity.isSeen ? SURE : SURE_IN_BACKGROUND)) {
+                    rest = REST;
+                    paused = true;
+                    new Handler(Looper.getMainLooper()).post(this::called);
+                }
+            }
+        } catch (Exception error) {
+            Log.e("Jarvis", "The ear has failed", error);
+        } finally {
+            release(record);
+        }
+    }
+
+    private static AudioRecord release(AudioRecord record) {
+        if (record != null) record.release();
+        return null;
+    }
+
+    private void called() {
+        // If the app doesn't get in front, the listening goes on after a moment.
+        new Handler(Looper.getMainLooper()).postDelayed(() -> { if (!MainActivity.isSeen) paused = false; }, 6000);
+        try {
+            ToneGenerator tone = new ToneGenerator(AudioManager.STREAM_MUSIC, 70);
+            tone.startTone(ToneGenerator.TONE_PROP_ACK, 180);
+            new Handler(Looper.getMainLooper()).postDelayed(tone::release, 400);
+        } catch (RuntimeException ignored) { }
+        MainActivity.isCalled = true;
+        if (MainActivity.isSeen) { MainActivity.answerCall(); return; }
+        Intent front = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+        if (Settings.canDrawOverlays(this)) { startActivity(front); return; }
+        PendingIntent open = PendingIntent.getActivity(this, 2, front, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        getSystemService(NotificationManager.class).notify(2, new Notification.Builder(this, CALLED).setSmallIcon(R.drawable.ic_ear)
+            .setContentTitle("Yes, sir?").setContentText("Touch here and speak. To let me open by myself: Settings, This phone.")
+            .setContentIntent(open).setAutoCancel(true).setTimeoutAfter(15000).build());
+    }
+}
