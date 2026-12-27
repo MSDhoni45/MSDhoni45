@@ -16,10 +16,10 @@ jobs:
         if: success()
         timeout-minutes: 12
         run: |
-          exec > sim.txt 2>&1; set -x
+          exec > sim.txt 2>&1; set -x; set +e
           D=$(xcrun simctl list devices available | grep -E "iPhone" | tail -1 | grep -oE "[0-9A-F-]{36}"); xcrun simctl list devices available | grep iPhone | tail -3
           xcrun simctl boot $D; xcrun simctl bootstatus $D
-          xcrun simctl addmedia $D t700.vcf
+          sleep 30; for n in 1 2 3 4; do xcrun simctl addmedia $D t700.vcf && break; sleep 20; done
           xcrun simctl install $D out/iphonesimulator/Payload/Jarvis.app
           B=com.influnexus.jarvis.iphone
           for p in contacts microphone calendar; do xcrun simctl privacy $D grant $p $B; done
