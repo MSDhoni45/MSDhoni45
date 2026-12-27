@@ -3,7 +3,10 @@ on: {push: {branches: [jarvis-mac]}}
 permissions: {contents: write}
 jobs:
   build:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix: {os: [macos-15, macos-26, macos-latest]}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -21,6 +24,6 @@ jobs:
         if: always()
         run: |
           mkdir -p hand; cp log.txt test.txt *.png out/Jarvis-Mac.zip hand/ 2>/dev/null || true
-          cd hand && git init -q -b jarvis-mac-build && git config user.name bot && git config user.email bot@users.noreply.github.com
+          cd hand && git init -q -b jarvis-mac-build-${{ matrix.os }} && git config user.name bot && git config user.email bot@users.noreply.github.com
           git add -A && git commit -qm "Build ${{ github.sha }}"
-          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} jarvis-mac-build
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} jarvis-mac-build-${{ matrix.os }}
