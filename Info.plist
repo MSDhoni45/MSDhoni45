@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>com.influnexus.jarvis.iphone</string>
+<key>CFBundleName</key><string>Jarvis</string>
+<key>CFBundleExecutable</key><string>Jarvis</string>
+<key>CFBundleIcons</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>Icon60</string></array></dict></dict>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>MinimumOSVersion</key><string>16.0</string>
+<key>LSRequiresIPhoneOS</key><true/>
+<key>UIDeviceFamily</key><array><integer>1</integer></array>
+<key>UILaunchScreen</key><dict/>
+<key>UIBackgroundModes</key><array><string>audio</string></array>
+<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>
+<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>
+<key>UIRequiredDeviceCapabilities</key><array><string>arm64</string></array>
+<key>NSCameraUsageDescription</key><string>To take a photo when you ask Jarvis about something in front of you.</string>
+<key>LSApplicationQueriesSchemes</key><array><string>calshow</string><string>claude</string><string>comgooglemaps</string><string>facetime</string><string>fb</string><string>fb-messenger</string><string>flipkart</string><string>googlechrome</string><string>googlegmail</string><string>instagram</string><string>itms-apps</string><string>linkedin</string><string>maps</string><string>message</string><string>mobilenotes</string><string>music</string><string>nflx</string><string>paytmmp</string><string>phonepe</string><string>photos-redirect</string><string>shareddocuments</string><string>shortcuts</string><string>sms</string><string>snapchat</string><string>spotify</string><string>swiggy</string><string>tg</string><string>twitter</string><string>uber</string><string>whatsapp</string><string>x-apple-reminderkit</string><string>youtube</string><string>youtubemusic</string><string>zomato</string><string>zoomus</string></array>
+<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+<key>NSMicrophoneUsageDescription</key><string>To hear "Hey Jarvis" and what you say after it.</string>
+<key>NSSpeechRecognitionUsageDescription</key><string>To turn what you say after "Hey Jarvis" into words.</string>
+<key>NSContactsUsageDescription</key><string>To find the number when you say a name.</string>
+<key>NSCalendarsUsageDescription</key><string>To tell you what is in your calendar when you ask.</string>
+<key>NSCalendarsFullAccessUsageDescription</key><string>To tell you what is in your calendar when you ask.</string>
+</dict></plist>
