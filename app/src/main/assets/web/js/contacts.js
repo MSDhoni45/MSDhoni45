@@ -49,6 +49,18 @@ export class Contacts {
     this.#keep({people: []});
   }
 
+  only(name) {
+    // The one person who is surely meant, or null
+    const wanted = words(name);
+    const [first, second] = this.find(name);
+    if (!first) return null;
+    const score = likeness(wanted, words(first.name));
+    if (plain(first.name) === plain(name)) return first;
+    // "Vivek" is Vivek, even if there is a "Vivek Office", too.
+    const isAlone = !second || (words(first.name).length === wanted.length && words(second.name).length > wanted.length);
+    return score >= .45 && isAlone ? first : null;
+  }
+
   find(name) {
     // The best first. A name that was spoken is often written a little differently.
     const wanted = words(name);
@@ -65,7 +77,7 @@ function likeness(wanted, had) {
   let sum = 0;
   for (const word of wanted) {
     const best = Math.max(0, ...had.map(other => other === word ? 1 : word.length > 2 && other.startsWith(word) ? .8
-      : word.length > 3 && steps(sounds(word), sounds(other)) <= (word.length > 6 ? 2 : 1) ? .6 : 0));
+      : word.length > 3 && steps(sounds(word), sounds(other)) <= (word.length > 6 ? 2 : 1) ? .6 : (bones(word).length > 1 || Math.min(word.length, other.length) > 3) && bones(word) === bones(other) ? .5 : 0));
     if (!best) return 0;
     sum += best;
   }
@@ -74,6 +86,21 @@ function likeness(wanted, had) {
 
 // Indian names have several usual spellings: Pooja and Puja, Vivek and Wivek, Saurabh and Sourav.
 const sounds = word => word.replace(/oo/g, "u").replace(/ee/g, "i").replace(/w/g, "v").replace(/bh$/, "v").replace(/(.)\1+/g, "$1");
+
+// A name can be heard in Hindi letters and stand in the contacts in English ones, and Myra may be Maira or Mayra there. What
+// stays the same is the consonants, and whether there is a vowel in front.
+const HINDI = {
+  क: "k", ख: "k", ग: "g", घ: "g", च: "c", छ: "c", ज: "j", झ: "j", ट: "t", ठ: "t", ड: "d", ढ: "d", त: "t", थ: "t", द: "d", ध: "d", न: "n", ण: "n",
+  ङ: "n", ञ: "n", प: "p", फ: "f", ब: "b", भ: "b", म: "m", य: "y", र: "r", ल: "l", ळ: "l", व: "v", श: "s", ष: "s", स: "s", ह: "h", "ं": "n", "ँ": "",
+};
+
+function bones(word) {
+  const latin = [...word.normalize("NFD")].map(sign => /[अ-औ]/.test(sign) ? "a" : HINDI[sign] ?? (/[\u0900-\u097f]/.test(sign) ? "" : sign)).join("")
+    .replace(/ksh|x/g, "ks").replace(/ph/g, "f").replace(/sh/g, "s").replace(/ch/g, "c").replace(/ck|q/g, "k").replace(/c(?![aeiouhc]|$)/g, "k")
+    .replace(/([kgtdbj])h/g, "$1").replace(/w/g, "v").replace(/z/g, "j");
+  const front = /^[aeiou]/.test(latin) ? "a" : "";
+  return front + latin.replace(/[aeiouy]/g, "").replace(/(?<=.)h/g, "").replace(/(.)\1+/g, "$1");
+}
 
 function steps(one, other) {
   // How many letters have to be changed to turn one word into the other

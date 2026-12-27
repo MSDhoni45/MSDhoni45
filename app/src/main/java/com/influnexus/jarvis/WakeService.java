@@ -27,13 +27,15 @@ import java.util.ArrayDeque;
 /** Listens for "Hey Jarvis", also while other apps are open. The sound stays in memory for two seconds and goes nowhere. */
 public class WakeService extends Service {
     private static final String LISTENING = "listening", CALLED = "called";
-    private static final float SURE = .3f, SURE_IN_BACKGROUND = .5f;
+    private static final float SURE = .3f;
     private static final int KEPT = 27, OPEN_FOR = 32, REST = 25;
 
     static volatile WakeService running;
     /** Something else in Jarvis needs the microphone. */
     static volatile boolean paused;
-    static volatile float lastScore;
+    static volatile float lastScore, lastLoud;
+    static volatile int timesCalled;
+    static volatile String trouble = "";
 
     private volatile boolean isOver;
     private Thread ear;
@@ -47,6 +49,7 @@ public class WakeService extends Service {
         try {
             context.startForegroundService(new Intent(context, WakeService.class));
         } catch (RuntimeException error) {
+            trouble = "start: " + error;
             Log.w("Jarvis", "The listening could not start", error);   // Android allows it only while the app is seen
         }
     }
@@ -65,6 +68,7 @@ public class WakeService extends Service {
             if (Build.VERSION.SDK_INT >= 29) startForeground(1, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
             else startForeground(1, note);
         } catch (RuntimeException error) {
+            trouble = "foreground: " + error;
             Log.w("Jarvis", "No listening in the foreground", error);
             stopSelf();
             return START_NOT_STICKY;
@@ -116,7 +120,7 @@ public class WakeService extends Service {
                 if (record == null) {
                     record = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, 16000, AudioFormat.CHANNEL_IN_MONO,
                         AudioFormat.ENCODING_PCM_16BIT, 32000);
-                    if (record.getState() != AudioRecord.STATE_INITIALIZED) { record = release(record); Thread.sleep(2000); continue; }
+                    if (record.getState() != AudioRecord.STATE_INITIALIZED) { record = release(record); trouble = "microphone busy"; Thread.sleep(2000); continue; }
                     record.startRecording();
                     spotter.reset();
                 }
@@ -133,8 +137,10 @@ public class WakeService extends Service {
                 double sum = 0;
                 for (short value : piece) sum += (double) value * value;
                 float loud = (float) Math.sqrt(sum / piece.length);
-                room = Math.min(room * 1.01f + .2f, Math.max(loud, 8));
-                boolean isLoud = loud > Math.max(room * 2, 60);
+                room = Math.min(room * 1.01f + .1f, Math.max(loud, 4));
+                // Somebody at the other end of the room is hardly louder than the room, and the models hear that well.
+                boolean isLoud = loud > Math.max(room * 1.35f, 12);
+                lastLoud = loud;
                 kept.add(piece);
                 if (kept.size() > KEPT) kept.poll();
                 float sure = 0;
@@ -145,13 +151,15 @@ public class WakeService extends Service {
                 }
                 open = isLoud ? OPEN_FOR : Math.max(0, open - 1);
                 if (sure > .05f) lastScore = sure;
-                if (rest == 0 && sure >= (MainActivity.isSeen ? SURE : SURE_IN_BACKGROUND)) {
+                if (rest == 0 && sure >= SURE) {
                     rest = REST;
+                    timesCalled++;
                     paused = true;
                     new Handler(Looper.getMainLooper()).post(this::called);
                 }
             }
         } catch (Exception error) {
+            trouble = "ear: " + error;
             Log.e("Jarvis", "The ear has failed", error);
         } finally {
             release(record);

@@ -274,7 +274,7 @@ export class Panel {
   #voice() {
     const {settings, save} = this.#app;
     if (canWake) {
-      this.#add(heading("Hey Jarvis"), toggle("Listen for \"Hey Jarvis\"", (phone ? "Say it, wait for the sound, then speak. It works while "
+      this.#add(heading("Hey Jarvis"), toggle("Listen for \"Hey Jarvis\"", (phone ? "Say \"Hey Jarvis\" or only \"Jarvis\", wait for the sound, then speak. It works while "
         + "other apps are open, too, and uses some battery. After the phone has been switched off, open Jarvis once. "
         : "Say it, wait for the two notes, then speak. It works while Jarvis is open on the screen, which then stays on and uses "
         + "more battery. The first time it loads about 18 MB. ")
@@ -423,15 +423,27 @@ export class Panel {
       this.#add(heading(`${isOn ? "✓ " : ""}${title}`), text(about, "small"));
       if (!isOn) this.#add(row(makeButton("main", label, act)));
     };
-    step("Microphone, contacts and calls", has.contacts ? `Jarvis knows ${contacts.count} people from your contacts, and always the newest.`
-      : "To hear you, to find numbers by name, and to call.", has.microphone && has.contacts && has.calls && has.notes, "Allow", () => phone.allow("basics"));
+    step("Microphone, contacts, calls, SMS and calendar", has.contacts ? `Jarvis knows ${contacts.count} people from your contacts, and always the newest.`
+      : "To hear you, to find numbers by name, and to call.", has.microphone && has.contacts && has.calls && has.notes && has.sms && has.calendar, "Allow", () => phone.allow("basics"));
     step("Open by itself", "When you say \"Hey Jarvis\" in another app, Jarvis comes to the front. Android calls it \"Display over other apps\".",
       has.front, "Open that page", () => phone.allow("front"));
+    if (/xiaomi|redmi|poco|oppo|realme|vivo|oneplus|huawei|honor/i.test(has.maker)) {
+      this.#add(text("Phones of this maker have more switches. Touch App info below. Allow Autostart, set the battery to No restrictions, and under Other "
+        + "permissions allow windows from the background, if you find them. Otherwise the phone ends the listening.", "small"));
+    }
+    step("Read notifications", "So that you can ask \"What's new on WhatsApp?\" and answer. Touch \"Jarvis reads notifications\" in the list. What it reads goes "
+      + "to Claude only when you ask. One-time codes are hidden.", has.notifications, "Open that page", () => phone.allow("notifications"));
     step("Press send in WhatsApp", has.send ? "Jarvis shows the message for four seconds, then sends it. To end it, switch it off under Accessibility in Android's settings."
       : "Optional. In the list that opens, touch \"Jarvis sends WhatsApp messages\" and switch it on. If Android says the setting is "
         + "restricted: open App info below, touch the three dots at the top, then Allow restricted settings, and try again. Some bank "
         + "and payment apps don't open while such a switch is on.", has.send, "Open that page", () => phone.allow("send"));
-    if (!has.send || !has.contacts) this.#add(row(makeButton("", "App info", () => phone.allow("app"))));
+    const status = this.#status();
+    this.#add(text(phone.isListening() ? "It is listening for \"Hey Jarvis\" and \"Jarvis\" now." : "It isn't listening for its name now.", "small"),
+      row(makeButton("", "Something doesn't work: copy a report", async () => {
+        await navigator.clipboard.writeText(phone.report()).catch(() => {});
+        status.say(phone.report());
+      })), status);
+    this.#add(row(makeButton("", "App info", () => phone.allow("app"))));
     this.#add(row(makeButton(settings.claudeKey ? "" : "main large", settings.claudeKey ? "Finished" : "Next: put in the Claude key",
       () => { if (settings.claudeKey) this.close(); else this.open("key"); })));
   }
@@ -556,7 +568,7 @@ export class Panel {
         "run timers and reminders while it is open", "remember what you ask it to remember", "write, translate, explain and calculate",
       ]),
       heading("It can't"), list(phone ? [
-        "read your messages, mail, calendar or files", "press anything inside other apps, except send in WhatsApp if you allow it",
+        "read whole chats, mailboxes or files. Only new notifications and the calendar", "press anything inside other apps, except send in WhatsApp if you allow it",
         "write to or call strangers by itself. Only people from your contacts", "listen after the phone was switched off, until you open it once",
       ] : [
         `open another app without your touch. That's a rule of every ${isComputer ? "browser" : "phone"}, so Jarvis puts a large button on the screen and says what it does`,

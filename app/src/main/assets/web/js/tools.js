@@ -322,33 +322,95 @@ const PHONE_TOOLS = [
     },
   },
 ];
+PHONE_TOOLS.push(
+  {
+    name: "read_notifications",
+    description: "Reads the notifications that are on the phone now: new messages in WhatsApp, Instagram and SMS, mails, missed calls. "
+      + "Older messages and chats can't be read.",
+    input: {}, needs: [], label: () => ["Reading the notifications", ""],
+    run: () => {
+      const given = phone.notifications();
+      if (!given) throw new Refused("The owner hasn't allowed that yet: the settings at the top right, This phone, Read notifications.");
+      const notes = JSON.parse(given);
+      return notes.length ? untrusted("notifications on the phone", notes.map(({id, app, title, text: words, at, canReply}) =>
+        `id ${id}\n${app}, ${whenDue(at)}${canReply ? ", can be answered" : ""}\n${title}: ${words}`).join("\n\n")) : "There are none.";
+    },
+  },
+  {
+    name: "answer_notification",
+    description: "Answers a message that read_notifications has shown as one that can be answered, such as in WhatsApp. It is really "
+      + "sent, after the owner has seen it for four seconds. Only when the owner has said what to answer.",
+    input: {id: text("Its id, exactly"), to: text("Who gets it"), text: text("The whole answer")},
+    needs: ["id", "to", "text"], label: input => ["Answering", input.to],
+    run: async (input, app) => {
+      const note = JSON.parse(phone.notifications() || "[]").find(one => one.id === input.id);
+      if (!note?.canReply) throw new Refused("That one can't be answered any more. Use message instead.");
+      if (!await goesAhead({title: `Answering in ${note.app}`, facts: [note.title], text: input.text}) || app.isStopped()) throw new Refused("The owner stopped it. Nothing was sent.");
+      if (!phone.answer(input.id, input.text)) throw new Refused("It couldn't be answered. Nothing was sent.");
+      return `Sent to ${note.title} in ${note.app}.`;
+    },
+  },
+  {
+    name: "read_calendar",
+    description: "Reads the owner's calendar on this phone from one day to another.",
+    input: {from: text("The first day, such as 2027-01-15"), to: text("The last day, in the same form")},
+    needs: ["from", "to"], label: input => ["Looking at the calendar", input.from],
+    run: ({from, to}) => {
+      const given = phone.calendar(timeFrom(from.slice(0, 10), "from").time, nextDay(timeFrom(to.slice(0, 10), "to").time) - 1);
+      if (!given) throw new Refused("The owner hasn't allowed the calendar: the settings at the top right, This phone.");
+      const when = time => new Date(time).toLocaleString("en-GB", {weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
+      return untrusted("the calendar", JSON.parse(given).map(({title, begin, end, allDay, place}) =>
+        `${allDay ? `${when(begin).split(",")[0]}, all day` : `${when(begin)} to ${when(end)}`}: ${title ?? "Without a title"}${place ? `, ${place}` : ""}`).join("\n") || "Nothing is in it for these days.");
+    },
+  },
+);
 if (phone) TOOLS.push(...PHONE_TOOLS);
+
+export function atOnce(words, contacts) {
+  // "Call Myra" and "open YouTube" need no thinking, so in the Android app they are done straight away. Gives back {name, input,
+  // says}, or null for everything that isn't as plain as that.
+  if (!phone) return null;
+  const said = words.trim().replace(/[.!?।]+$/, "").replace(/^(?:(?:hey|hi|ok|okay|हे|ओके)[\s,]+)?(?:jarvis|जार्विस|जारविस)[\s,]+/i, "")
+    .replace(/[\s,]+(?:jarvis|जार्विस|जारविस|please|plz|प्लीज)$/i, "").replace(/^(?:please|can you|could you)\s+/i, "");
+  const [, called] = /^(?:call|phone|ring|dial|कॉल|फोन|फ़ोन)(?:\s+(?:to|up|करो))?\s+(.{2,40})$/i.exec(said)
+    ?? /^(.{2,40}?)\s+(?:ko|को)\s+(?:call|phone|fon|कॉल|फोन|फ़ोन)(?:\s+(?:karo|kar do|kardo|karna|lagao|laga do|kijiye|करो|कर दो|करना|लगाओ|लगा दो|कीजिए))?$/i.exec(said) ?? [];
+  if (called) {
+    const person = contacts.only(called.replace(/^my\s+/i, ""));
+    if (!person || !JSON.parse(phone.permissions()).calls || !phone.isKnown(person.numbers[0])) return null;
+    return {name: "call", input: {name: person.name, number: person.numbers[0]}, says: `Calling ${person.name}.`};
+  }
+  const [, app] = /^(?:open|launch|start|खोलो|ओपन)\s+(?:the\s+|my\s+)?([\p{L}\p{N} ]{2,25}?)(?:\s+app)?$/iu.exec(said) ?? /^([\p{L}\p{N} ]{2,25}?)\s+(?:kholo|khol do|open karo|खोलो|खोल दो|ओपन करो)$/iu.exec(said) ?? [];
+  return app ? {name: "open_app", input: {name: app}, says: `Opening ${app}.`} : null;
+}
 
 async function doneByPhone(name, input, app) {
   // Does what a card would only offer. Gives back what Claude is told, or null if a card is needed after all.
-  if (name === "call" || (name === "message" && input.app === "whatsapp" && input.number)) {
+  if (name === "call" || (name === "message" && input.number)) {
+    const isSms = name === "message" && input.app === "sms";
     const number = tidyNumber(input.number);
     const allowed = JSON.parse(phone.permissions());
     const who = input.name ? `${input.name}, ${number}` : number;
-    if (name === "call" ? !allowed.calls : !allowed.send) return null;
+    if (name === "call" ? !allowed.calls : isSms ? !allowed.sms : !allowed.send) return doneByPhone("open_it", input, app);
     // Only somebody from the contacts, so that nothing that was read somewhere can send words to a stranger
-    if (!phone.isKnown(number)) return null;
+    if (!phone.isKnown(number)) return name === "call" ? null : doneByPhone("open_it", input, app);
     const isCall = name === "call";
     if (!isCall) messageCard(input);
-    const goes = await goesAhead({title: isCall ? "Calling" : "Sending on WhatsApp", facts: [who], text: isCall ? "" : input.text});
+    const goes = await goesAhead({title: isCall ? "Calling" : isSms ? "Sending as SMS" : "Sending on WhatsApp", facts: [who], text: isCall ? "" : input.text});
     if (!goes || app.isStopped()) throw new Refused(`The owner stopped it. Nothing was ${isCall ? "called" : "sent"}.`);
     if (isCall) return phone.call(number) ? `The phone is calling ${who} now.` : null;
+    if (isSms) return phone.sendSms(number, input.text) ? `Handed to the phone as an SMS to ${who}.` : null;
     const outcome = await sentByPhone(number, input.text);
     if (!outcome) return null;
     return outcome === "sent" ? `Sent to ${who} on WhatsApp.`
       : "WhatsApp is open with the words, but send wasn't pressed. The owner has to press it. It has not been sent.";
   }
-  const card = {search_in: searchCard, open_map: mapCard, email: emailCard, message: messageCard, open_address: openCard}[name]?.(input);
+  const card = {search_in: searchCard, open_map: mapCard, email: emailCard, message: messageCard, open_it: input.text ? messageCard : null, open_address: openCard}[name]?.(input);
   if (!card) return null;
+  if (name === "open_it") name = "message";
   // An address could carry something private to a stranger's site, so a long one is shown before.
   if (name === "open_address" && !/^https:\/\/[^/?#]+(?:\/[^?#]{0,60})?$/.test(card.button.href)) return null;
   if (!phone.open(card.button.href)) return null;
-  return name === "email" || name === "message" ? "It is open in the other app with everything filled in. The owner presses send there. It has not been sent."
+  return ["email", "message", "open_it"].includes(name) ? "It is open in the other app with everything filled in. The owner presses send there. It has not been sent."
     : "It is open on the screen now.";
 }
 

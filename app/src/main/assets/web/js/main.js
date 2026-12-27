@@ -19,7 +19,7 @@ import {Reminders, whenDue} from "./reminders.js";
 import {chime, unlock} from "./sound.js";
 import {SpeechFeed, speakable, splitSentences} from "./speech.js";
 import {allTalks, dropTalk, forgetEverything, keepTalk, read, write} from "./store.js";
-import {contactWords} from "./tools.js";
+import {atOnce, contactWords, run} from "./tools.js";
 import {Updates} from "./updates.js";
 import {Screen} from "./view.js";
 import {Voice} from "./voice.js";
@@ -125,7 +125,20 @@ const brain = new Brain({
   calls: {onChange: refresh, sayLine, keep: keepTalk, spent, buttons: () => screen.buttons()},
 });
 
-function ask(text, {photos = [], spoken = false, heardAs = "", extra = ""} = {}) {
+async function doAtOnce({name, input, says}, text) {
+  hush();
+  lastWords = {spoken: false, inHindi: false};
+  showHint(says);
+  if (name === "call") voice.say(says);
+  const {text: answer, isError} = await run({name, input}, {isStopped: () => false, addCard() {}});
+  if (!isError) return true;
+  if (/stopped/.test(answer)) showHint("Stopped.");
+  return /stopped/.test(answer);
+}
+
+async function ask(text, {photos = [], spoken = false, heardAs = "", extra = ""} = {}) {
+  const act = !photos.length && !extra && !brain.isBusy ? atOnce(text, contacts) : null;
+  if (act && await doAtOnce(act, text)) return;
   if (!settings.claudeKey) {
     if (!bar.text) bar.text = text;
     return panel.open("key");
@@ -454,6 +467,10 @@ if (window !== window.top) {
   refresh();
   updates.start();
   // Whoever comes from the page for all devices wants to install it.
+  if (!phone && settings.claudeKey && !contacts.count && !settings.hasSeenContacts) {
+    save({hasSeenContacts: true});
+    panel.open("contacts");
+  }
   const wantsInstall = location.hash === "#install" && !isInstalled;
   if (location.hash) history.replaceState(null, "", location.pathname);
   if (wantsInstall) panel.open("install");
@@ -471,6 +488,7 @@ if (window !== window.top) {
       panel.refresh("phone");
     };
     onPhone("permissions", readContacts);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) readContacts(); });
     readContacts();
     phone.ready();
   }

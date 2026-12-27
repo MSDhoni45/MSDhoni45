@@ -82,6 +82,11 @@ public class PhoneTest {
         assertNotNull("listening", WakeService.running);
         assertTrue(page("JarvisPhone.isKnown('+919876543210')").equals("true"));
         assertTrue(page("JarvisPhone.isKnown('+919000000000')").equals("false"));
+        String notes = tool("read_notifications", "{}");
+        assertTrue(notes, notes.contains("Kahan ho") && notes.contains("[hidden]") && !notes.contains("483920"));
+        String days = tool("read_calendar", "{from:'2026-12-27',to:'2026-12-29'}");
+        assertTrue(days, days.contains("Nothing is in it"));
+        android.util.Log.i("JarvisTest", "report " + page("JarvisPhone.report()"));
         assertTrue(tool("open_app", "{name:'Settings'}").contains("is open now"));
         Thread.sleep(2500);
         assertFalse("in the background", MainActivity.isSeen);

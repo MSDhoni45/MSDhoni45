@@ -19,7 +19,9 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.content.ContentUris;
 import android.provider.AlarmClock;
+import android.provider.CalendarContract;
 import android.provider.ContactsContract.CommonDataKinds.Phone;
 import android.provider.MediaStore;
 import android.provider.Settings;
@@ -30,6 +32,7 @@ import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
+import android.telephony.SmsManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
@@ -66,6 +69,7 @@ public class MainActivity extends Activity {
     private SpeechRecognizer ears;
     private TextToSpeech voice;
     private boolean canSpeak;
+    private volatile int lastEarError;
     private ValueCallback<Uri[]> files;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
@@ -127,6 +131,20 @@ public class MainActivity extends Activity {
             @Override public void onError(String id) { tell("spoken", id); }
         });
         page.loadUrl(HOME);
+        if (!has(Manifest.permission.RECORD_AUDIO) || !has(Manifest.permission.READ_CONTACTS)) askForBasics();
+    }
+
+    private void askForBasics() {
+        List<String> wanted = new ArrayList<>(List.of(Manifest.permission.RECORD_AUDIO, Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE,
+            Manifest.permission.SEND_SMS, Manifest.permission.READ_CALENDAR));
+        if (Build.VERSION.SDK_INT >= 33) wanted.add(Manifest.permission.POST_NOTIFICATIONS);
+        wanted.removeIf(this::has);
+        if (wanted.isEmpty()) return;
+        boolean isRefused = WakeService.prefs(this).getBoolean("asked", false) && wanted.stream().noneMatch(this::shouldShowRequestPermissionRationale);
+        WakeService.prefs(this).edit().putBoolean("asked", true).apply();
+        // After two refusals Android doesn't ask any more, and only its own page helps.
+        if (isRefused) start(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+        else requestPermissions(wanted.toArray(new String[0]), 1);
     }
 
     @Override protected void onResume() {
@@ -255,13 +273,17 @@ public class MainActivity extends Activity {
             @Override public void onResults(Bundle found) { words(found, "final"); end(null); }
             @Override public void onEvent(int type, Bundle params) { }
             @Override public void onError(int code) {
+                lastEarError = code;
                 end(code == SpeechRecognizer.ERROR_NO_MATCH || code == SpeechRecognizer.ERROR_SPEECH_TIMEOUT ? "no-speech"
                     : code == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ? "not-allowed"
                     : code == SpeechRecognizer.ERROR_NETWORK || code == SpeechRecognizer.ERROR_NETWORK_TIMEOUT ? "network"
                     : code == 12 || code == 13 ? "language-not-supported" : "aborted");
             }
         });
-        ears.startListening(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+        Intent wanted = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        // So that it writes the names as they stand in the contacts
+        if (Build.VERSION.SDK_INT >= 33) wanted.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, new ArrayList<>(people().keySet().stream().limit(500).toList()));
+        ears.startListening(wanted
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, language).putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName())
@@ -386,7 +408,9 @@ public class MainActivity extends Activity {
             try {
                 return new JSONObject().put("microphone", has(Manifest.permission.RECORD_AUDIO)).put("contacts", has(Manifest.permission.READ_CONTACTS))
                     .put("calls", has(Manifest.permission.CALL_PHONE)).put("notes", Build.VERSION.SDK_INT < 33 || has(Manifest.permission.POST_NOTIFICATIONS))
-                    .put("front", Settings.canDrawOverlays(MainActivity.this)).put("send", canPressSend()).toString();
+                    .put("front", Settings.canDrawOverlays(MainActivity.this)).put("send", canPressSend())
+                    .put("sms", has(Manifest.permission.SEND_SMS)).put("calendar", has(Manifest.permission.READ_CALENDAR)).put("notifications", NoteService.running != null)
+                    .put("maker", Build.MANUFACTURER).toString();
             } catch (JSONException error) {
                 return "{}";
             }
@@ -395,12 +419,8 @@ public class MainActivity extends Activity {
             Uri self = Uri.parse("package:" + getPackageName());
             MAIN.post(() -> {
                 switch (what) {
-                    case "basics": {
-                        List<String> wanted = new ArrayList<>(List.of(Manifest.permission.RECORD_AUDIO, Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE));
-                        if (Build.VERSION.SDK_INT >= 33) wanted.add(Manifest.permission.POST_NOTIFICATIONS);
-                        requestPermissions(wanted.toArray(new String[0]), 1);
-                        break;
-                    }
+                    case "basics": askForBasics(); break;
+                    case "notifications": start(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); break;
                     case "front": start(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, self)); break;
                     case "send": start(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); break;
                     case "app": start(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, self)); break;
@@ -415,6 +435,43 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean call(String number) {
             if (!has(Manifest.permission.CALL_PHONE) || !knows(number) || !number.matches("\\+?\\d{8,15}")) return false;
             return here(() -> start(new Intent(Intent.ACTION_CALL, Uri.parse("tel:" + number))));
+        }
+
+        @JavascriptInterface public boolean sendSms(String number, String text) {
+            if (!has(Manifest.permission.SEND_SMS) || !knows(number) || !number.matches("\\+?\\d{8,15}") || text.trim().isEmpty()) return false;
+            try {
+                SmsManager sms = Build.VERSION.SDK_INT >= 31 ? getSystemService(SmsManager.class) : SmsManager.getDefault();
+                sms.sendMultipartTextMessage(number, null, sms.divideMessage(text), null, null);
+                return true;
+            } catch (RuntimeException error) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface public String notifications() { NoteService notes = NoteService.running; return notes == null ? "" : notes.all(); }
+        @JavascriptInterface public boolean answer(String id, String text) { NoteService notes = NoteService.running; return notes != null && !text.trim().isEmpty() && notes.reply(id, text); }
+
+        @JavascriptInterface public String calendar(double from, double to) {
+            JSONArray all = new JSONArray();
+            if (!has(Manifest.permission.READ_CALENDAR)) return "";
+            Uri.Builder where = CalendarContract.Instances.CONTENT_URI.buildUpon();
+            ContentUris.appendId(where, (long) from);
+            ContentUris.appendId(where, (long) to);
+            try (Cursor rows = getContentResolver().query(where.build(), new String[]{"title", "begin", "end", "allDay", "eventLocation"}, null, null, "begin ASC")) {
+                while (rows != null && rows.moveToNext() && all.length() < 60) {
+                    all.put(new JSONObject().put("title", rows.getString(0)).put("begin", rows.getLong(1)).put("end", rows.getLong(2))
+                        .put("allDay", rows.getInt(3) == 1).put("place", rows.getString(4)));
+                }
+            } catch (JSONException ignored) { }
+            return all.toString();
+        }
+
+        /** For the owner to pass on when something doesn't work. Nothing private is in it. */
+        @JavascriptInterface public String report() {
+            return "Jarvis 1.1, " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + "\nAllowed: " + permissions()
+                + "\nContacts: " + people().size() + "\nListening: " + (WakeService.running != null) + (WakeService.paused ? " (paused)" : "") + ", loudness " + Math.round(WakeService.lastLoud)
+                + ", last score " + WakeService.lastScore + ", heard its name " + WakeService.timesCalled + " times" + (WakeService.trouble.isEmpty() ? "" : ", trouble: " + WakeService.trouble)
+                + "\nSpeech recognition: " + SpeechRecognizer.isRecognitionAvailable(MainActivity.this) + ", last error " + lastEarError + "\nVoice: " + canSpeak;
         }
 
         @JavascriptInterface public boolean sendWhatsApp(String number, String text) {
