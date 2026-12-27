@@ -5,7 +5,14 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    concurrency: {group: jarvis, cancel-in-progress: true}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {n: a, api: 34, target: google_apis, gpu: guest}
+          - {n: b, api: 34, target: google_apis, gpu: swiftshader}
+          - {n: c, api: 33, target: google_apis, gpu: swiftshader_indirect}
+          - {n: d, api: 31, target: default, gpu: swiftshader_indirect}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -32,19 +39,19 @@ jobs:
         timeout-minutes: 22
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
-          target: google_apis
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
           arch: x86_64
           cores: 3
           ram-size: 4096M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -no-snapshot
           pre-emulator-launch-script: |
             sed -i '/hw.audioInput/d' ~/.android/avd/test.avd/config.ini; echo hw.audioInput=no >> ~/.android/avd/test.avd/config.ini
           script: bash test.sh > out/sh.txt 2>&1
       - name: Hand over
         if: always()
         run: |
-          cd out && git init -q -b jarvis-build && git config user.name bot && git config user.email bot@users.noreply.github.com
+          cd out && git init -q -b jarvis-build-${{ matrix.n }} && git config user.name bot && git config user.email bot@users.noreply.github.com
           git add -A && git commit -qm "Build ${{ github.sha }}"
-          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} jarvis-build
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} jarvis-build-${{ matrix.n }}
