@@ -1,5 +1,8 @@
 // Which device this is, and what its browser can do. Browsers don't say everything, and an iPad says that it is a Mac.
 
+// First, because it may bring the recognition and the voices.
+import {phone} from "./phone.js";
+
 const agent = navigator.userAgent;
 const isTouched = navigator.maxTouchPoints > 1;
 
@@ -17,10 +20,10 @@ export const isComputer = !isIOS && !isAndroid;
 export const isFirefox = /Firefox|FxiOS/.test(agent);
 export const isSamsung = /SamsungBrowser/.test(agent);
 // A page that another app shows inside itself, such as Instagram or Facebook. Nothing can be installed from there.
-export const isInsideApp = /; wv\)|FBAN|FBAV|Instagram|Line\/|Snapchat|MicroMessenger|GSA\/|LinkedInApp/.test(agent);
+export const isInsideApp = !phone && /; wv\)|FBAN|FBAV|Instagram|Line\/|Snapchat|MicroMessenger|GSA\/|LinkedInApp/.test(agent);
 export const isSafari = isApple && !/CriOS|FxiOS|EdgiOS|OPiOS|Chrome|Firefox|DuckDuckGo/.test(agent);
 
-export const isInstalled = navigator.standalone === true
+export const isInstalled = Boolean(phone) || navigator.standalone === true
   || ["standalone", "fullscreen", "minimal-ui"].some(mode => matchMedia(`(display-mode: ${mode})`).matches);
 
 export const deviceName = isIPhone ? "iPhone" : isIPad ? "iPad" : isMac ? "Mac" : isAndroid ? `Android ${isPhone ? "phone" : "tablet"}`
@@ -40,6 +43,10 @@ export function iosVersion() {
 }
 
 export async function battery() {
+  if (phone) {
+    const [percent, charging] = phone.battery().split(",");
+    return {percent: Number(percent), charging: charging === "true"};
+  }
   if (!navigator.getBattery) return null;
   try {
     const {level, charging} = await navigator.getBattery();

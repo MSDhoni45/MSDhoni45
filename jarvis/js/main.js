@@ -12,6 +12,7 @@ import {Listener} from "./listener.js";
 import {Looks} from "./looks.js";
 import {Memory} from "./memory.js";
 import {Panel} from "./panel.js";
+import {onPhone, phone} from "./phone.js";
 import {watchPresses} from "./press.js";
 import {MODELS, STANDARD_MODEL} from "./prices.js";
 import {Reminders, whenDue} from "./reminders.js";
@@ -22,7 +23,7 @@ import {contactWords} from "./tools.js";
 import {Updates} from "./updates.js";
 import {Screen} from "./view.js";
 import {Voice} from "./voice.js";
-import {canWake, WakeEar} from "./wake.js";
+import {canWake, PhoneWakeEar, WakeEar} from "./wake.js";
 
 const MOST_TALKS = 100;
 const NOTHING_HEARD_FOR = 4000;
@@ -49,6 +50,7 @@ if (!settings.isQuick) {
 
 function save(changes) {
   Object.assign(settings, changes);
+  if ("wakeWord" in changes) phone?.wakeWanted(changes.wakeWord);
   // Whether ElevenLabs can hear is found out afresh each time the app is opened.
   write("settings", {...settings, elevenCannotHear: false});
   refresh();
@@ -118,7 +120,7 @@ const brain = new Brain({
   settings, memory, screen, feed,
   tools: {
     memory, reminders, contacts, addCard: (card, made) => screen.addCard(card, made), takePhoto: from => bar.pick(from),
-    chooseContact: canPickContacts ? chooseContact : null, setVoice: readAloud => save({readAloud}),
+    chooseContact: canPickContacts ? chooseContact : null, isStopped: () => brain.isStopped, setVoice: readAloud => save({readAloud}),
   },
   calls: {onChange: refresh, sayLine, keep: keepTalk, spent, buttons: () => screen.buttons()},
 });
@@ -164,19 +166,21 @@ const listener = new Listener(settings, {
 
 const isBusy = () => brain.isBusy || voice.isSpeaking;
 
-const wake = new WakeEar({onChange: refresh, onName() {
+const wake = new (phone ? PhoneWakeEar : WakeEar)({onChange: refresh, onName() {
   // The microphone has to be free before the words can be heard.
   if (listener.isOn) return;
+  if (!settings.claudeKey) return panel.open("key");
+  if (panel.isOpen) panel.close();
   if (isBusy()) stopEverything();
   wake.want(false);
-  chime();
+  if (!phone) chime();
   begin(false);
 }});
 
 function heedTheName() {
   // An iPhone makes its voice quiet while a microphone is on, so it doesn't listen for the name while it speaks.
-  wake.want(canWake && settings.wakeWord && Boolean(settings.claudeKey) && Boolean(listener.kind) && !document.hidden
-    && !listener.isOn && !panel.isOpen && !get("alarm").open && !(voice.isSpeaking && !isAndroid && !isComputer));
+  wake.want(canWake && settings.wakeWord && Boolean(settings.claudeKey) && Boolean(listener.kind) && (phone || !document.hidden)
+    && !listener.isOn && (phone || !panel.isOpen) && !get("alarm").open && !(voice.isSpeaking && !isAndroid && !isComputer));
 }
 
 function stopEverything() {
@@ -453,5 +457,21 @@ if (window !== window.top) {
   const wantsInstall = location.hash === "#install" && !isInstalled;
   if (location.hash) history.replaceState(null, "", location.pathname);
   if (wantsInstall) panel.open("install");
-  else if (!settings.claudeKey) panel.open("key");
+  else if (phone && !settings.hasSeenPhone) {
+    save({hasSeenPhone: true});
+    panel.open("phone");
+  } else if (!settings.claudeKey) panel.open("key");
+  if (phone) {
+    phone.wakeWanted(settings.wakeWord);
+    onPhone("wakeOff", () => save({wakeWord: false}));
+    onPhone("level", value => { if (listener.isOn) showLevel(Number(value)); });
+    const readContacts = () => {
+      const people = JSON.parse(phone.contacts());
+      if (people.length) contacts.replace(people);
+      panel.refresh("phone");
+    };
+    onPhone("permissions", readContacts);
+    readContacts();
+    phone.ready();
+  }
 }

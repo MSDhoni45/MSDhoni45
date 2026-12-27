@@ -9,6 +9,7 @@ import {readCards} from "./contacts.js";
 import {apart, get, icon, make, makeButton} from "./dom.js";
 import {ElevenFailed, voices} from "./eleven.js";
 import {LOOKS} from "./looks.js";
+import {phone} from "./phone.js";
 import {MODELS, nameOf} from "./prices.js";
 import {elevenProblem, problem} from "./problems.js";
 import {whenDue} from "./reminders.js";
@@ -98,7 +99,7 @@ export class Panel {
     const [title, fill] = {
       menu: ["Settings", this.#menu], key: ["Connect Jarvis to Claude", this.#key], model: ["Which Claude thinks", this.#model],
       voice: ["Voice", this.#voice], memory: ["What Jarvis remembers", this.#memory],
-      contacts: ["Contacts", this.#contacts],
+      contacts: ["Contacts", this.#contacts], phone: ["This phone", this.#phone],
       talks: ["Earlier conversations", this.#talks], install: [`Jarvis on this ${thisDevice}`, this.#install],
       colours: ["Colours", this.#colours], about: ["What Jarvis can do here", this.#about], forget: ["Forget everything", this.#forget],
     }[page];
@@ -150,7 +151,8 @@ export class Panel {
     entry("voice", "Voice", settings.elevenKey ? `ElevenLabs${settings.elevenVoice ? `, ${settings.elevenVoice.name}` : ""}`
       : canSpeak ? `The voice of this ${thisDevice}` : "None in this browser");
     entry("colours", "Colours", settings.lookStays ? `${LOOKS[settings.look]}, always` : "They change by themselves");
-    entry("contacts", "Contacts", contacts.count ? `${contacts.count} people. Say "WhatsApp" or "call" and a name`
+    if (phone) entry("phone", "This phone", "What Jarvis may do here by itself");
+    if (!phone) entry("contacts", "Contacts", contacts.count ? `${contacts.count} people. Say "WhatsApp" or "call" and a name`
       : "Give them to Jarvis once, and it finds everybody by name");
     entry("memory", "What Jarvis remembers", facts ? `${facts} ${facts === 1 ? "fact" : "facts"}` : "Nothing yet");
     entry("talks", "Earlier conversations", "Read, carry on, delete");
@@ -272,8 +274,10 @@ export class Panel {
   #voice() {
     const {settings, save} = this.#app;
     if (canWake) {
-      this.#add(heading("Hey Jarvis"), toggle("Listen for \"Hey Jarvis\"", "Say it, wait for the two notes, then speak. It works "
-        + "while Jarvis is open on the screen, which then stays on and uses more battery. The first time it loads about 18 MB. "
+      this.#add(heading("Hey Jarvis"), toggle("Listen for \"Hey Jarvis\"", (phone ? "Say it, wait for the sound, then speak. It works while "
+        + "other apps are open, too, and uses some battery. After the phone has been switched off, open Jarvis once. "
+        : "Say it, wait for the two notes, then speak. It works while Jarvis is open on the screen, which then stays on and uses "
+        + "more battery. The first time it loads about 18 MB. ")
         + `The sound is checked on this ${thisDevice} only, until it hears the name.`, settings.wakeWord,
       wakeWord => save({wakeWord})));
     }
@@ -411,6 +415,27 @@ export class Panel {
     this.#add(box);
   }
 
+  #phone() {
+    const {contacts, settings} = this.#app;
+    const has = JSON.parse(phone.permissions());
+    this.#add(text("Allow these once, and Jarvis remembers it."));
+    const step = (title, about, isOn, label, act) => {
+      this.#add(heading(`${isOn ? "✓ " : ""}${title}`), text(about, "small"));
+      if (!isOn) this.#add(row(makeButton("main", label, act)));
+    };
+    step("Microphone, contacts and calls", has.contacts ? `Jarvis knows ${contacts.count} people from your contacts, and always the newest.`
+      : "To hear you, to find numbers by name, and to call.", has.microphone && has.contacts && has.calls && has.notes, "Allow", () => phone.allow("basics"));
+    step("Open by itself", "When you say \"Hey Jarvis\" in another app, Jarvis comes to the front. Android calls it \"Display over other apps\".",
+      has.front, "Open that page", () => phone.allow("front"));
+    step("Press send in WhatsApp", has.send ? "Jarvis shows the message for four seconds, then sends it. To end it, switch it off under Accessibility in Android's settings."
+      : "Optional. In the list that opens, touch \"Jarvis sends WhatsApp messages\" and switch it on. If Android says the setting is "
+        + "restricted: open App info below, touch the three dots at the top, then Allow restricted settings, and try again. Some bank "
+        + "and payment apps don't open while such a switch is on.", has.send, "Open that page", () => phone.allow("send"));
+    if (!has.send || !has.contacts) this.#add(row(makeButton("", "App info", () => phone.allow("app"))));
+    this.#add(row(makeButton(settings.claudeKey ? "" : "main large", settings.claudeKey ? "Finished" : "Next: put in the Claude key",
+      () => { if (settings.claudeKey) this.close(); else this.open("key"); })));
+  }
+
   #contacts() {
     const {contacts} = this.#app;
     const status = this.#status();
@@ -530,7 +555,10 @@ export class Panel {
         "show a place or the way there, and search on Google, YouTube and other sites", "put entries into your calendar",
         "run timers and reminders while it is open", "remember what you ask it to remember", "write, translate, explain and calculate",
       ]),
-      heading("It can't"), list([
+      heading("It can't"), list(phone ? [
+        "read your messages, mail, calendar or files", "press anything inside other apps, except send in WhatsApp if you allow it",
+        "write to or call strangers by itself. Only people from your contacts", "listen after the phone was switched off, until you open it once",
+      ] : [
         `open another app without your touch. That's a rule of every ${isComputer ? "browser" : "phone"}, so Jarvis puts a large button on the screen and says what it does`,
         "send, call or save by itself. The last touch is yours, in the other app",
         "hear \"Hey Jarvis\", ring or work while it is closed, in the background or the screen is locked",

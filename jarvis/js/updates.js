@@ -1,5 +1,6 @@
 // The service worker, which keeps the app on the device so that it opens without a connection, and brings new versions.
 
+import {phone} from "./phone.js";
 import {isTrial} from "./trial.js";
 
 const LOOK_EVERY = 3600_000;
@@ -24,7 +25,8 @@ export class Updates {
   }
 
   async start() {
-    if (!navigator.serviceWorker) return;
+    // The Android app has all files in itself.
+    if (phone || !navigator.serviceWorker) return;
     let isFirst = !navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       // The first one takes over a page that is right already.

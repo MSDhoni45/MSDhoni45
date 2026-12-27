@@ -5,6 +5,7 @@
 // that into 96 numbers, and the third says how much the last 16 of those sound like "Hey Jarvis".
 
 import {canRecord} from "./device.js";
+import {onPhone, phone} from "./phone.js";
 import {Resampler, useSound} from "./sound.js";
 import {scriptAddress} from "./updates.js";
 
@@ -18,7 +19,7 @@ const REST_AFTER = 2000;
 const TRY_AGAIN_AFTER = 4000;
 const FOLDER = new URL("../wake/", import.meta.url).href;
 
-export const canWake = canRecord && typeof WebAssembly === "object";
+export const canWake = Boolean(phone) || canRecord && typeof WebAssembly === "object";
 
 let models = null;
 
@@ -87,6 +88,28 @@ export class NameSpotter {
 async function run(model, tensor) {
   const answer = await model.run({[model.inputNames[0]]: tensor});
   return answer[model.outputNames[0]].data;
+}
+
+export class PhoneWakeEar {
+  // In the Android app the phone listens for the name, also while other apps are open. Here it is only told when to let go
+  // of the microphone.
+  state = "off";
+
+  constructor({onName, onChange}) {
+    onPhone("name", onName);
+    onPhone("permissions", () => { this.#look(); onChange(); });
+  }
+
+  want(isWanted) {
+    phone.wake(isWanted);
+    this.#look();
+  }
+
+  touched() {}
+
+  #look() {
+    this.state = phone.isListening() ? "on" : "off";
+  }
 }
 
 export class WakeEar {

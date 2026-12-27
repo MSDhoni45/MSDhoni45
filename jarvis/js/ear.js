@@ -10,6 +10,7 @@ import {isComputer, isIOS, Recognition} from "./device.js";
 import {wait} from "./dom.js";
 import {ElevenFailed, HEARD_RATE, hear, openLive, readyToken, reasonFor} from "./eleven.js";
 import {earProblem, elevenProblem} from "./problems.js";
+import {phone} from "./phone.js";
 import {base64, joined, levelOf, loudness, Resampler, toPcm, useSound} from "./sound.js";
 import {scriptAddress} from "./updates.js";
 
@@ -336,8 +337,10 @@ export class DeviceEar {
       if (parts.length && text.startsWith(parts.at(-1))) parts[parts.length - 1] = text;
       else if (text) parts.push(text);
     }
+    const before = letters(this.#now);
     this.#now = parts.join(" ");
-    this.#wordAt = performance.now();
+    // At the end the same words come once more, and that is no new word.
+    if (letters(this.#now) !== before) this.#wordAt = performance.now();
     this.#calls.onWords(this.#words);
     if (this.#isReleased) this.#watch(WAIT_FOR_LAST_WORDS, () => this.#end({text: this.#words}));
     else if (performance.now() - this.#openedAt > LONGEST) this.release();
@@ -365,7 +368,9 @@ export class DeviceEar {
     this.#isLate = true;
     const now = performance.now();
     const left = this.#words ? PAUSE_ON_DEVICE - (now - this.#wordAt) : this.#patience - (now - this.#openedAt);
-    if (this.#isReleased || (!this.isHeld && left < 2 * BEFORE_ANOTHER_START)) return this.#end({text: this.#words});
+    // The recognition of the Android app is asked to wait long enough itself, and each new start beeps.
+    const isWhole = this.#words && (phone ? left < 900 : left < 2 * BEFORE_ANOTHER_START);
+    if (this.#isReleased || (!this.isHeld && (isWhole || left < 2 * BEFORE_ANOTHER_START))) return this.#end({text: this.#words});
     if (!this.isHeld) this.#watch(left, () => this.#giveUp());
     setTimeout(() => { if (!this.#isOver && !this.#isReleased) this.start(); }, BEFORE_ANOTHER_START);
   }
@@ -378,6 +383,8 @@ export class DeviceEar {
     this.#calls.onDone({text: "", heardAs: this.#language === "hi" ? "Hindi" : "English", ...result});
   }
 }
+
+const letters = text => text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, "");
 
 const notHeard = code => ({
   ...elevenProblem(code, "hear", FINAL.has(code) && Recognition ? "listens with this browser's own recognition" : "can't hear you"),

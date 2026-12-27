@@ -473,3 +473,9 @@ ol.plain { list-style: decimal; }
   .disc { transform: none !important; }
 }
 @media (forced-colors: active) { .main, .mark, [aria-pressed] { forced-color-adjust: none; } }
+
+/* The Android app: what it is about to do by itself */
+.going { width: min(26rem, 92vw); margin: auto; padding: 1.4rem; color: inherit; background: #050a14; border: 1px solid currentColor; }
+.going > * { display: block; margin: 0 0 .9rem; }
+.going blockquote { padding: .7rem .9rem; border-left: 3px solid currentColor; overflow-wrap: anywhere; max-height: 40vh; overflow-y: auto; }
+.going button { width: 100%; }

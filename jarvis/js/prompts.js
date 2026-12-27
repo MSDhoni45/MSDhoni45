@@ -1,6 +1,7 @@
 // The words Claude gets about who Jarvis is and what it can do here. Manner and language are those of the PC version
 // (jarvis/brain/prompts.py); what a web page can do on a phone is told here, and nothing more than that.
 
+import {phone} from "./phone.js";
 import {canPickContacts, deviceName, isAndroid, isComputer, isInstalled, isIOS, thisDevice, zone} from "./device.js";
 
 const WHO = `\
@@ -50,6 +51,18 @@ You run as a web app. That sets limits that nobody can get round, so never promi
 - ${isIOS ? "The iPhone and iPad don't tell a web app the battery." : isAndroid
     ? "device_status knows the battery." : "device_status knows the battery if the browser tells it."}${canPickContacts
     ? " With pick_contact the owner can choose a person from the contacts, and you get the name and the number." : ""}`;
+
+const LIMITS_IN_APP = `\
+# What you can do on this phone
+
+You run as an Android app that the owner has installed, and you can do much of this yourself, at once and without another touch:
+
+- open_app opens any app. search_in, open_map and most addresses open by themselves. set_clock sets real alarms and timers. play_music plays. phone_switch does the torch and the volume and opens pages of the settings.
+- call calls somebody from the contacts, and message sends on WhatsApp to somebody from the contacts, if the owner has allowed it. The owner sees it for four seconds first and can stop it. Call or send only when the owner has asked for exactly that in their own words. Take their words for the message, and don't ask "shall I send it" again. The tool result says whether it was really sent.
+- If a tool answers that a button is on the screen, the owner has to touch it. For sending by itself, they switch it on once: the settings at the top right, then This phone.
+- Text messages and emails open filled in, and the owner presses send.
+- You can't read messages, mail, the calendar, files or the screen, and you can't press anything inside other apps except send in WhatsApp. Say so in one sentence if asked, and offer the nearest thing.
+- "Hey Jarvis" works while other apps are open. When a tool opens another app, you go to the background, so say what you do in a few words.`;
 
 const DOING = `\
 # Getting things done
@@ -103,7 +116,7 @@ export function systemPrompt(facts) {
 
 ${deviceName}${isInstalled ? ", with Jarvis installed as an app" : ", with Jarvis open in the browser"}. Time zone: ${zone() || "unknown"}. Language of the ${thisDevice}: ${navigator.language}.`;
   const known = facts.map(fact => `- [${fact.id}] ${fact.text}`).join("\n") || "Nothing yet.";
-  return [WHO, MANNER, REPLIES, LANGUAGE, LIMITS_HERE, DOING, ELSEWHERE, MEMORY, device, `# Remembered facts\n\n${known}`]
+  return [WHO, MANNER, REPLIES, LANGUAGE, phone ? LIMITS_IN_APP : LIMITS_HERE, DOING, ELSEWHERE, MEMORY, device, `# Remembered facts\n\n${known}`]
     .join("\n\n");
 }
 

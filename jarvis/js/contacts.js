@@ -38,6 +38,12 @@ export class Contacts {
     return count;
   }
 
+  replace(people) {
+    // The Android app reads them afresh each time it is opened.
+    this.#people = [];
+    return this.add(people);
+  }
+
   clear() {
     this.#people = [];
     this.#keep({people: []});

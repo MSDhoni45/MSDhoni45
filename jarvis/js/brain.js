@@ -80,6 +80,10 @@ export class Brain {
     return this.#talk?.record.id ?? null;
   }
 
+  get isStopped() {
+    return Boolean(this.#running?.stopper.signal.aborted);
+  }
+
   open(record) {
     // Takes up a conversation that was kept.
     this.startOver();

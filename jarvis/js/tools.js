@@ -6,10 +6,12 @@
 
 import {
   calendarCard, callCard, contactCard, emailCard, mapCard, messageCard, NotPossible, openCard, photoCard, SEARCH_PLACES,
-  searchCard, textCard,
+  searchCard, textCard, tidyNumber,
 } from "./actions.js";
 import {battery, canPickContacts, deviceName, isComputer, thisDevice, zone} from "./device.js";
+import {goesAhead} from "./going.js";
 import {NotRemembered} from "./memory.js";
+import {phone, sentByPhone} from "./phone.js";
 import {untrusted} from "./prompts.js";
 import {timeLeft, whenDue} from "./reminders.js";
 
@@ -227,7 +229,7 @@ const TOOLS = [
     run: ({name}, app) => {
       if (!app.contacts.count) {
         return "The owner hasn't given you the contacts yet. Say once that it takes a minute: the settings at the top right, then "
-          + "Contacts. Until then use a remembered number, or a message without a number.";
+          + `${phone ? "This phone" : "Contacts"}. Until then use a remembered number, or a message without a number.`;
       }
       const found = app.contacts.find(name);
       return found.length ? contactWords(found.map(person => ({name: [person.name], tel: person.numbers})))
@@ -258,6 +260,98 @@ const TOOLS = [
   },
 ];
 
+// What only the Android app can do
+
+const PHONE_TOOLS = [
+  {
+    name: "open_app",
+    description: "Opens an app on the phone by its name, such as WhatsApp, Instagram, Camera or YouTube. It opens at once.",
+    input: {name: text("The name as it stands below its icon")},
+    needs: ["name"],
+    label: input => ["Opening an app", input.name],
+    run: ({name}) => {
+      const found = phone.openApp(name);
+      if (!found.startsWith("?")) return `${found} is open now.`;
+      throw new Refused(found === "?" ? `There is no app called something like "${name}".` : `Not opened. These come close: ${found.slice(1)}. Use the whole name.`);
+    },
+  },
+  {
+    name: "set_clock",
+    description: "Sets an alarm or a timer in the clock app of the phone. It rings also when this app is closed, so prefer it to "
+      + "set_timer and, for times within the next 24 hours, to set_reminder.",
+    input: {
+      kind: {type: "string", enum: ["alarm", "timer"]}, time: text("For an alarm: local time as 24 hours, such as 06:30"),
+      seconds: {type: "integer", description: "For a timer: how long"}, label: text("What it is for, in a few words"),
+    },
+    needs: ["kind"],
+    label: input => [input.kind === "alarm" ? "Setting an alarm" : "Setting a timer", input.time ?? input.label ?? ""],
+    run: ({kind, time = "", seconds = 0, label = ""}) => {
+      const [, hour, minute] = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(time) ?? [];
+      if (kind === "alarm" && !hour) throw new Refused("time must be like 06:30.");
+      if (kind === "timer" && (seconds < 1 || seconds > LONGEST_TIMER)) throw new Refused("seconds must be from 1 to 86400.");
+      if (!(kind === "alarm" ? phone.alarm(Number(hour), Number(minute), label) : phone.timer(seconds, label))) throw new Refused("The clock app didn't take it.");
+      return kind === "alarm" ? `The clock app has the alarm for the next ${time}.` : "The timer runs in the clock app.";
+    },
+  },
+  {
+    name: "play_music",
+    description: "Plays a song, an artist or a kind of music in the music app of the phone. For a video use search_in with youtube.",
+    input: {words: text("What to play")},
+    needs: ["words"],
+    label: input => ["Playing", input.words],
+    run: ({words}) => {
+      if (!phone.play(words)) throw new Refused("No music app on this phone takes that. Use search_in with youtube.");
+      return "Handed to the music app. Some apps play it at once, others show it first.";
+    },
+  },
+  {
+    name: "phone_switch",
+    description: "Switches the torch, sets how loud music and voices are, or opens a page of the phone's settings. Wi-Fi and "
+      + "Bluetooth can only be switched by the owner on their page.",
+    input: {
+      what: {type: "string", enum: ["torch_on", "torch_off", "volume", "wifi", "bluetooth", "sound", "display", "battery", "settings"]},
+      percent: {type: "integer", description: "For volume: from 0 to 100"},
+    },
+    needs: ["what"],
+    label: input => ["Changing the phone", input.what.replace("_", " ")],
+    run: ({what, percent}) => {
+      if (what === "volume" && percent === undefined) throw new Refused("percent is missing.");
+      const isDone = what.startsWith("torch") ? phone.torch(what === "torch_on") : what === "volume" ? phone.volume(percent) : phone.settingsPage(what);
+      if (!isDone) throw new Refused("The phone didn't do it.");
+      return what.startsWith("torch") || what === "volume" ? "Done." : "The page is open. The owner touches the switch there.";
+    },
+  },
+];
+if (phone) TOOLS.push(...PHONE_TOOLS);
+
+async function doneByPhone(name, input, app) {
+  // Does what a card would only offer. Gives back what Claude is told, or null if a card is needed after all.
+  if (name === "call" || (name === "message" && input.app === "whatsapp" && input.number)) {
+    const number = tidyNumber(input.number);
+    const allowed = JSON.parse(phone.permissions());
+    const who = input.name ? `${input.name}, ${number}` : number;
+    if (name === "call" ? !allowed.calls : !allowed.send) return null;
+    // Only somebody from the contacts, so that nothing that was read somewhere can send words to a stranger
+    if (!phone.isKnown(number)) return null;
+    const isCall = name === "call";
+    if (!isCall) messageCard(input);
+    const goes = await goesAhead({title: isCall ? "Calling" : "Sending on WhatsApp", facts: [who], text: isCall ? "" : input.text});
+    if (!goes || app.isStopped()) throw new Refused(`The owner stopped it. Nothing was ${isCall ? "called" : "sent"}.`);
+    if (isCall) return phone.call(number) ? `The phone is calling ${who} now.` : null;
+    const outcome = await sentByPhone(number, input.text);
+    if (!outcome) return null;
+    return outcome === "sent" ? `Sent to ${who} on WhatsApp.`
+      : "WhatsApp is open with the words, but send wasn't pressed. The owner has to press it. It has not been sent.";
+  }
+  const card = {search_in: searchCard, open_map: mapCard, email: emailCard, message: messageCard, open_address: openCard}[name]?.(input);
+  if (!card) return null;
+  // An address could carry something private to a stranger's site, so a long one is shown before.
+  if (name === "open_address" && !/^https:\/\/[^/?#]+(?:\/[^?#]{0,60})?$/.test(card.button.href)) return null;
+  if (!phone.open(card.button.href)) return null;
+  return name === "email" || name === "message" ? "It is open in the other app with everything filled in. The owner presses send there. It has not been sent."
+    : "It is open on the screen now.";
+}
+
 export const schemas = TOOLS.map(({name, description, input, needs}) => ({
   name, description, input_schema: {type: "object", properties: input, required: needs, additionalProperties: false},
 }));
@@ -284,7 +378,7 @@ export async function run({name, input}, app) {
   if (!tool) return {text: `There is no tool ${name}.`, isError: true};
   try {
     check(tool, input);
-    const answer = tool.card ? putOnScreen(tool, input, app) : await tool.run(input, app);
+    const answer = tool.card ? (phone && await doneByPhone(tool.name, input, app)) || putOnScreen(tool, input, app) : await tool.run(input, app);
     return {text: answer, summary: tool.label(input).filter(Boolean).join(" ")};
   } catch (error) {
     const isExpected = [Refused, NotPossible, NotRemembered].some(kind => error instanceof kind);
