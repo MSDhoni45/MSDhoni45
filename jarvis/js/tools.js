@@ -8,10 +8,10 @@ import {
   calendarCard, callCard, contactCard, emailCard, mapCard, messageCard, NotPossible, openCard, photoCard, SEARCH_PLACES,
   searchCard, textCard, tidyNumber,
 } from "./actions.js";
-import {battery, canPickContacts, deviceName, isComputer, thisDevice, zone} from "./device.js";
+import {battery, canPickContacts, deviceName, isComputer, isIPhoneApp, thisDevice, zone} from "./device.js";
 import {goesAhead} from "./going.js";
 import {NotRemembered} from "./memory.js";
-import {phone, sentByPhone} from "./phone.js";
+import {isMacApp, phone, sentByPhone} from "./phone.js";
 import {untrusted} from "./prompts.js";
 import {timeLeft, whenDue} from "./reminders.js";
 
@@ -229,7 +229,7 @@ const TOOLS = [
     run: ({name}, app) => {
       if (!app.contacts.count) {
         return "The owner hasn't given you the contacts yet. Say once that it takes a minute: the settings at the top right, then "
-          + `${phone ? "This phone" : "Contacts"}. Until then use a remembered number, or a message without a number.`;
+          + `${phone ? `This ${thisDevice}` : "Contacts"}. Until then use a remembered number, or a message without a number.`;
       }
       const found = app.contacts.find(name);
       return found.length ? contactWords(found.map(person => ({name: [person.name], tel: person.numbers})))
@@ -357,14 +357,15 @@ PHONE_TOOLS.push(
     needs: ["from", "to"], label: input => ["Looking at the calendar", input.from],
     run: ({from, to}) => {
       const given = phone.calendar(timeFrom(from.slice(0, 10), "from").time, nextDay(timeFrom(to.slice(0, 10), "to").time) - 1);
-      if (!given) throw new Refused("The owner hasn't allowed the calendar: the settings at the top right, This phone.");
+      if (!given) throw new Refused("The owner has not allowed the calendar yet: the settings at the top right, first entry for this device.");
       const when = time => new Date(time).toLocaleString("en-GB", {weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
       return untrusted("the calendar", JSON.parse(given).map(({title, begin, end, allDay, place}) =>
         `${allDay ? `${when(begin).split(",")[0]}, all day` : `${when(begin)} to ${when(end)}`}: ${title ?? "Without a title"}${place ? `, ${place}` : ""}`).join("\n") || "Nothing is in it for these days.");
     },
   },
 );
-if (phone) TOOLS.push(...PHONE_TOOLS);
+const NOT_WITH_APPLE = ["set_clock", "play_music", "read_notifications", "answer_notification"];
+if (phone) TOOLS.push(...PHONE_TOOLS.filter(({name}) => !(isMacApp || isIPhoneApp) || !NOT_WITH_APPLE.includes(name)));
 
 export function atOnce(words, contacts) {
   // "Call Myra" and "open YouTube" need no thinking, so in the Android app they are done straight away. Gives back {name, input,
@@ -397,6 +398,8 @@ async function doneByPhone(name, input, app) {
     if (!isCall) messageCard(input);
     const goes = await goesAhead({title: isCall ? "Calling" : isSms ? "Sending as SMS" : "Sending on WhatsApp", facts: [who], text: isCall ? "" : input.text});
     if (!goes || app.isStopped()) throw new Refused(`The owner stopped it. Nothing was ${isCall ? "called" : "sent"}.`);
+    if (isCall && isMacApp) return phone.call(number) ? `The Mac shows the call to ${who}. The owner confirms it there.` : null;
+    if (isCall && isIPhoneApp) return phone.call(number) ? `The iPhone asks whether to call ${who}. The owner touches Call.` : null;
     if (isCall) return phone.call(number) ? `The phone is calling ${who} now.` : null;
     if (isSms) return phone.sendSms(number, input.text) ? `Handed to the phone as an SMS to ${who}.` : null;
     const outcome = await sentByPhone(number, input.text);

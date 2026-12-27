@@ -1,7 +1,7 @@
 // Listening: which ear is used, and what a press means. A short touch listens until the owner has finished; a long one
 // listens as long as it lasts.
 
-import {canRecord, isIOS, Recognition} from "./device.js";
+import {canRecord, isFragile, Recognition} from "./device.js";
 import {DeviceEar, LiveEar} from "./ear.js";
 import {earProblem} from "./problems.js";
 
@@ -29,7 +29,7 @@ export class Listener {
 
   get canHold() {
     // The recognition of an iPhone must not be cut short, or it hears nothing the next time.
-    return this.kind === "eleven" || !isIOS;
+    return this.kind === "eleven" || !isFragile;
   }
 
   get isHeld() {
@@ -38,6 +38,11 @@ export class Listener {
 
   get isOn() {
     return this.state !== "idle";
+  }
+
+  get canHearItsName() {
+    // The ear for the name holds the microphone, and that makes the recognition of an iPhone deaf.
+    return this.kind === "eleven" || (this.kind === "device" && !isFragile);
   }
 
   start({isHeld, wasAsked = false}) {

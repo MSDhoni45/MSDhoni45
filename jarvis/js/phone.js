@@ -3,6 +3,9 @@
 
 export const phone = window.JarvisPhone ?? null;
 
+// The app for the Mac has the same bridge, and does what a Mac can.
+export const isMacApp = phone?.kind?.() === "mac";
+
 const listeners = new Map();
 export const onPhone = (what, act) => { listeners.set(what, [...listeners.get(what) ?? [], act]); };
 

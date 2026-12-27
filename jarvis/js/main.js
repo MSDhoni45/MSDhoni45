@@ -5,7 +5,7 @@ import {Bar} from "./bar.js";
 import {Brain, TOO_LONG_AGO} from "./brain.js";
 import {Contacts} from "./contacts.js";
 import {drawCore, showLevel, showState} from "./core.js";
-import {canPickContacts, isAndroid, isComputer, isInstalled, isIOS, thisDevice} from "./device.js";
+import {canPickContacts, isAndroid, isComputer, isFragile, isInstalled, isIPhoneApp, thisDevice} from "./device.js";
 import {get, make, makeButton} from "./dom.js";
 import {hasDevanagari, languageOf} from "./language.js";
 import {Listener} from "./listener.js";
@@ -192,8 +192,8 @@ const wake = new (phone ? PhoneWakeEar : WakeEar)({onChange: refresh, onName() {
 
 function heedTheName() {
   // An iPhone makes its voice quiet while a microphone is on, so it doesn't listen for the name while it speaks.
-  wake.want(canWake && settings.wakeWord && Boolean(settings.claudeKey) && Boolean(listener.kind) && (phone || !document.hidden)
-    && !listener.isOn && (phone || !panel.isOpen) && !get("alarm").open && !(voice.isSpeaking && !isAndroid && !isComputer));
+  wake.want(canWake && settings.wakeWord && Boolean(settings.claudeKey) && listener.canHearItsName && (phone || !document.hidden)
+    && !listener.isOn && (phone || !panel.isOpen) && !get("alarm").open && (phone || isAndroid || isComputer || !voice.isSpeaking));
 }
 
 function stopEverything() {
@@ -244,7 +244,7 @@ function listenAgain() {
   const isOver = !voice.isSpeaking && !brain.isBusy;
   const hasAsked = isOver && lastWords.spoken && /[?？]["'”’)]*$/.test(lastSentence);
   if (!hasAsked || !settings.listensAgain || document.hidden || panel.isOpen || get("alarm").open || !bar.isEmpty) return;
-  if (listener.kind === "eleven" || (listener.kind && !isIOS)) {
+  if (listener.kind === "eleven" || (listener.kind && !isFragile)) {
     lastSentence = "";
     begin(false, true);
   }
@@ -382,7 +382,8 @@ function start() {
   let isUnlocked = false;
   for (const kind of ["touchend", "click", "keydown"]) {
     document.addEventListener(kind, () => {
-      unlock();
+      // The app for the iPhone makes all sounds itself, and a second player would take its microphone away.
+      if (!isIPhoneApp) unlock();
       if (!isUnlocked && !listener.isOn) voice.unlock();
       isUnlocked = true;
       wake.touched();
@@ -406,7 +407,7 @@ function start() {
   document.addEventListener("visibilitychange", () => {
     // Nobody wants a microphone that stays on in a pocket.
     if (document.hidden) {
-      listener.cancel();
+      if (!isIPhoneApp) listener.cancel();
       heedTheName();
     }
     else {

@@ -49,6 +49,13 @@ export class Contacts {
     this.#keep({people: []});
   }
 
+  list(start) {
+    // For the page with the contacts: all of them, or those that fit what is typed
+    const typed = plain(start);
+    return (typed ? this.#people.filter(({name}) => plain(name).includes(typed)) : [...this.#people])
+      .sort((one, other) => one.name.localeCompare(other.name)).slice(0, 100);
+  }
+
   only(name) {
     // The one person who is surely meant, or null
     const wanted = words(name);
