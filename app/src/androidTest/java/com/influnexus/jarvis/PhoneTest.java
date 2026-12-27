@@ -65,7 +65,7 @@ public class PhoneTest {
     }
 
     private String tool(String name, String input) throws Exception {
-        page("window.res=null;import('/web/js/tools.js').then(t=>t.run({name:'" + name + "',input:" + input
+        page("window.res=null;import(location.origin+'/web/js/tools.js').then(t=>t.run({name:'" + name + "',input:" + input
             + "},{addCard(c){window.card=c.title},isStopped:()=>false,contacts:{count:1,find:()=>[]}})).then(r=>{window.res=r.text},e=>{window.res='ERR '+e});0");
         for (int n = 0; n < 60; n++) { String got = page("window.res"); if (!got.equals("null")) { android.util.Log.i("JarvisTest", name + " -> " + got); return got; } Thread.sleep(300); }
         return "nothing";
