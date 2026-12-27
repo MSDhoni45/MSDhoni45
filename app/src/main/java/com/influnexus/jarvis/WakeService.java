@@ -37,6 +37,10 @@ public class WakeService extends Service {
     static volatile int timesCalled;
     static volatile String trouble = "";
 
+    /** Sound for a trial in place of the microphone. */
+    static volatile short[] trial;
+    private static int trialAt;
+
     private volatile boolean isOver;
     private Thread ear;
     private PowerManager.WakeLock lock;
@@ -117,7 +121,7 @@ public class WakeService extends Service {
                     Thread.sleep(40);
                     continue;
                 }
-                if (record == null) {
+                if (record == null && trial == null) {
                     record = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, 16000, AudioFormat.CHANNEL_IN_MONO,
                         AudioFormat.ENCODING_PCM_16BIT, 32000);
                     if (record.getState() != AudioRecord.STATE_INITIALIZED) { record = release(record); trouble = "microphone busy"; Thread.sleep(2000); continue; }
@@ -125,7 +129,7 @@ public class WakeService extends Service {
                     spotter.reset();
                 }
                 short[] piece = new short[NameSpotter.PIECE];
-                int filled = 0;
+                int filled = trial == null ? 0 : tried(piece);
                 while (filled < piece.length && !paused && !isOver) {
                     int n = record.read(piece, filled, piece.length - filled);
                     if (n <= 0) break;
@@ -165,6 +169,15 @@ public class WakeService extends Service {
             release(record);
         }
     }
+
+    private static int tried(short[] piece) throws InterruptedException {
+        Thread.sleep(80);
+        short[] all = trial;
+        java.util.Random room = new java.util.Random();
+        for (int n = 0; n < piece.length; n++, trialAt++) piece[n] = (short) ((trialAt < all.length ? all[trialAt] : 0) + room.nextGaussian() * 6);
+        return piece.length;
+    }
+    static void tryWith(short[] sound) { trialAt = 0; trial = sound; }
 
     private static AudioRecord release(AudioRecord record) {
         if (record != null) record.release();

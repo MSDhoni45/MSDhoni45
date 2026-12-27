@@ -28,7 +28,7 @@ public class PhoneTest {
                 InstrumentationRegistry.getInstrumentation().getUiAutomation().executeShellCommand(line))) { while (in.read() >= 0) { } }
     }
 
-    private float hear(String file) throws Exception {
+    private short[] sound(String file, float loud) throws Exception {
         byte[] bytes;
         try (InputStream in = InstrumentationRegistry.getInstrumentation().getContext().getAssets().open(file)) {
             bytes = new byte[in.available()];
@@ -36,7 +36,12 @@ public class PhoneTest {
             while (at < bytes.length) at += in.read(bytes, at, bytes.length - at);
         }
         short[] all = new short[32000 + bytes.length / 2 + 16000];
-        for (int n = 44; n + 1 < bytes.length; n += 2) all[32000 + (n - 44) / 2] = (short) ((bytes[n] & 255) | bytes[n + 1] << 8);
+        for (int n = 44; n + 1 < bytes.length; n += 2) all[32000 + (n - 44) / 2] = (short) (loud * (short) ((bytes[n] & 255) | bytes[n + 1] << 8));
+        return all;
+    }
+
+    private float hear(String file) throws Exception {
+        short[] all = sound(file, 1);
         float best = 0;
         long began = System.nanoTime();
         int pieces = 0;
@@ -72,6 +77,7 @@ public class PhoneTest {
     }
 
     @Test public void theAppWorks() throws Exception {
+        WakeService.tryWith(new short[0]);
         app.startActivity(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         Thread.sleep(15000);
         shell("screencap -p /sdcard/one.png");
@@ -91,11 +97,11 @@ public class PhoneTest {
         Thread.sleep(2500);
         assertFalse("in the background", MainActivity.isSeen);
         shell("screencap -p /sdcard/two.png");
-        // As if the name had been heard while Settings is open
-        java.lang.reflect.Method called = WakeService.class.getDeclaredMethod("called");
-        called.setAccessible(true);
+        // The name, from far away: thirty times quieter than usual, while Settings is open
         page("window.names=0;const o=window.fromPhone;window.fromPhone=(a,b)=>{if(a==='name')window.names++;o(a,b)};0");
-        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> { try { called.invoke(WakeService.running); } catch (Exception e) { throw new RuntimeException(e); } });
+        WakeService.tryWith(sound("hey.wav", .03f));
+        Thread.sleep(4500);
+        android.util.Log.i("JarvisTest", "score " + WakeService.lastScore + " times " + WakeService.timesCalled);
         Thread.sleep(3500);
         shell("screencap -p /sdcard/three.png");
         assertTrue("comes to the front", MainActivity.isSeen);
