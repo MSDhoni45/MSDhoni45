@@ -258,11 +258,6 @@ func json(_ value: Any) -> String {
     return String(decoding: data, as: UTF8.self)
 }
 
-func json(_ value: Any) -> String {
-    guard let data = try? JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed]) else { return "null" }
-    return String(decoding: data, as: UTF8.self)
-}
-
 final class App: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(_ app: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         UNUserNotificationCenter.current().delegate = self
@@ -301,7 +296,7 @@ final class Jarvis: UIViewController, WKUIDelegate, WKNavigationDelegate, AVSpee
     var page: WKWebView!, heard: AVAudioPlayer?
     var isReady = false, waiting: [String] = [], spoken: [ObjectIdentifier: String] = [:]
     // What the owner's touch on the notification does: open an address, or begin to listen
-    var next: URL?, hasCalled = false
+    var toOpen: URL?, hasCalled = false
     static let methods = ["kind", "ready", "wake", "wakeWanted", "isListening", "listen", "stopListening", "abortListening", "voices", "speak", "hush", "contacts",
         "permissions", "allow", "open", "isKnown", "call", "sendWhatsApp", "sendSms", "openApp", "volume", "settingsPage", "battery", "calendar", "report",
         "notifications", "answer", "alarm", "timer", "play", "torch"]
@@ -343,7 +338,7 @@ final class Jarvis: UIViewController, WKUIDelegate, WKNavigationDelegate, AVSpee
     func cameBack() {
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
         if ear.isWanted && !ear.isOn { ear.start() }
-        if let url = next { next = nil; hasCalled = false; UIApplication.shared.open(url) }
+        if let url = toOpen { toOpen = nil; hasCalled = false; UIApplication.shared.open(url) }
         else if hasCalled { hasCalled = false; tell("name", "") }
     }
 
@@ -499,7 +494,7 @@ final class Jarvis: UIViewController, WKUIDelegate, WKNavigationDelegate, AVSpee
         if UIApplication.shared.applicationState == .active { UIApplication.shared.open(url) }
         else {
             // An iPhone doesn't let an app open anything from behind another one.
-            next = url
+            toOpen = url
             notify("Ready", url.scheme == "tel" ? "Touch this to call." : "Touch this to open it.")
         }
         return true
