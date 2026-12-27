@@ -1,0 +1,85 @@
++ xcodebuild -version
+Xcode 26.6
+Build version 17F113
++ curl -fsSL -o ort.tar.bz2 https://github.com/csukuangfj/onnxruntime-libs/releases/download/v1.17.1/onnxruntime.xcframework-1.17.1.tar.bz2
++ echo '8406c942426551f826a73cb968afbe6dbe04cef899e2fe9c17a7ed775cba69f7  ort.tar.bz2'
++ shasum -a 256 -c
+ort.tar.bz2: OK
++ tar xjf ort.tar.bz2
++ rm -rf out
++ mkdir -p out
++ for K in iphonesimulator iphoneos
++ '[' iphonesimulator = iphoneos ']'
++ T=arm64-apple-ios16.0-simulator
++ F=onnxruntime.xcframework/ios-arm64_x86_64-simulator
++ A=out/iphonesimulator/Payload/Jarvis.app
++ mkdir -p out/iphonesimulator/Payload/Jarvis.app
++ cp Info.plist heard.wav out/iphonesimulator/Payload/Jarvis.app/
++ cp -r web models out/iphonesimulator/Payload/Jarvis.app/
++ P=iPhoneOS
++ '[' iphonesimulator = iphoneos ']'
++ P=iPhoneSimulator
+++ xcrun --sdk iphonesimulator --show-sdk-version
++ SV=26.5
++ plutil -insert CFBundleSupportedPlatforms -json '["iPhoneSimulator"]' out/iphonesimulator/Payload/Jarvis.app/Info.plist
++ plutil -insert DTPlatformName -string iphonesimulator out/iphonesimulator/Payload/Jarvis.app/Info.plist
++ plutil -insert DTPlatformVersion -string 26.5 out/iphonesimulator/Payload/Jarvis.app/Info.plist
++ plutil -insert DTSDKName -string iphonesimulator26.5 out/iphonesimulator/Payload/Jarvis.app/Info.plist
++ sips -z 120 120 web/icons/icon-512.png --out out/iphonesimulator/Payload/Jarvis.app/Icon60@2x.png
++ sips -z 180 180 web/icons/icon-512.png --out out/iphonesimulator/Payload/Jarvis.app/Icon60@3x.png
+++ xcrun --sdk iphonesimulator --show-sdk-path
++ S=/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk
++ xcrun --sdk iphonesimulator clang -c -O2 -target arm64-apple-ios16.0-simulator -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -Ionnxruntime.xcframework/Headers spot.c -o spot.o
++ xcrun --sdk iphonesimulator swiftc -O -swift-version 5 -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -target arm64-apple-ios16.0-simulator -module-name Jarvis -import-objc-header spot.h main.swift spot.o onnxruntime.xcframework/ios-arm64_x86_64-simulator/libonnxruntime.a -framework CoreML -lc++ -o out/iphonesimulator/Payload/Jarvis.app/Jarvis
+main.swift:261:6: error: invalid redeclaration of 'json'
+254 | }
+255 | 
+256 | func json(_ value: Any) -> String {
+    |      `- note: 'json' previously declared here
+257 |     guard let data = try? JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed]) else { return "null" }
+258 |     return String(decoding: data, as: UTF8.self)
+259 | }
+260 | 
+261 | func json(_ value: Any) -> String {
+    |      `- error: invalid redeclaration of 'json'
+262 |     guard let data = try? JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed]) else { return "null" }
+263 |     return String(decoding: data, as: UTF8.self)
+
+main.swift:304:9: error: property 'next' with type 'URL?' cannot override a property with type 'UIResponder?'
+302 |     var isReady = false, waiting: [String] = [], spoken: [ObjectIdentifier: String] = [:]
+303 |     // What the owner's touch on the notification does: open an address, or begin to listen
+304 |     var next: URL?, hasCalled = false
+    |         `- error: property 'next' with type 'URL?' cannot override a property with type 'UIResponder?'
+305 |     static let methods = ["kind", "ready", "wake", "wakeWanted", "isListening", "listen", "stopListening", "abortListening", "voices", "speak", "hush", "contacts",
+306 |         "permissions", "allow", "open", "isKnown", "call", "sendWhatsApp", "sendSms", "openApp", "volume", "settingsPage", "battery", "calendar", "report",
+
+/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/System/Library/Frameworks/UIKit.framework/Headers/UIResponder.h:84:55: note: attempt to override property here
+ 82 | @interface UIResponder : NSObject <UIResponderStandardEditActions>
+ 83 | 
+ 84 | @property(nonatomic, readonly, nullable) UIResponder *nextResponder;
+    |                                                       `- note: attempt to override property here
+ 85 | 
+ 86 | @property(nonatomic, readonly) BOOL canBecomeFirstResponder;    // default is NO
+
+main.swift:346:22: error: ambiguous use of 'next'
+302 |     var isReady = false, waiting: [String] = [], spoken: [ObjectIdentifier: String] = [:]
+303 |     // What the owner's touch on the notification does: open an address, or begin to listen
+304 |     var next: URL?, hasCalled = false
+    |         `- note: found this candidate 
+305 |     static let methods = ["kind", "ready", "wake", "wakeWanted", "isListening", "listen", "stopListening", "abortListening", "voices", "speak", "hush", "contacts",
+306 |         "permissions", "allow", "open", "isKnown", "call", "sendWhatsApp", "sendSms", "openApp", "volume", "settingsPage", "battery", "calendar", "report",
+    :
+344 |         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+345 |         if ear.isWanted && !ear.isOn { ear.start() }
+346 |         if let url = next { next = nil; hasCalled = false; UIApplication.shared.open(url) }
+    |                      `- error: ambiguous use of 'next'
+347 |         else if hasCalled { hasCalled = false; tell("name", "") }
+348 |     }
+
+/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/System/Library/Frameworks/UIKit.framework/Headers/UIResponder.h:84:55: note: found this candidate in module 'UIKit'
+ 82 | @interface UIResponder : NSObject <UIResponderStandardEditActions>
+ 83 | 
+ 84 | @property(nonatomic, readonly, nullable) UIResponder *nextResponder;
+    |                                                       `- note: found this candidate in module 'UIKit'
+ 85 | 
+ 86 | @property(nonatomic, readonly) BOOL canBecomeFirstResponder;    // default is NO
