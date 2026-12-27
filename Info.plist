@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>com.influnexus.jarvis</string>
+<key>CFBundleName</key><string>Jarvis</string>
+<key>CFBundleExecutable</key><string>Jarvis</string>
+<key>CFBundleIconFile</key><string>Jarvis</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>LSMinimumSystemVersion</key><string>13.0</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+<key>NSMicrophoneUsageDescription</key><string>To hear "Hey Jarvis" and what you say after it.</string>
+<key>NSSpeechRecognitionUsageDescription</key><string>To turn what you say after "Hey Jarvis" into words.</string>
+<key>NSContactsUsageDescription</key><string>To find the number when you say a name.</string>
+<key>NSCalendarsUsageDescription</key><string>To tell you what is in your calendar when you ask.</string>
+<key>NSCalendarsFullAccessUsageDescription</key><string>To tell you what is in your calendar when you ask.</string>
+</dict></plist>
