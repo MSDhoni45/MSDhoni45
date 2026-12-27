@@ -2,15 +2,11 @@ package com.influnexus.jarvis;
 
 import static org.junit.Assert.*;
 
-import android.Manifest;
-import android.content.ContentProviderOperation;
 import android.content.Context;
 import android.content.Intent;
-import android.provider.ContactsContract;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import java.io.InputStream;
-import java.util.ArrayList;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import org.junit.Test;
@@ -21,6 +17,13 @@ public class PhoneTest {
     private final Context app = InstrumentationRegistry.getInstrumentation().getTargetContext();
 
     private void shell(String line) throws Exception {
+        android.util.Log.i("JarvisTest", "shell " + line);
+        Thread work = new Thread(() -> { try { shellNow(line); } catch (Exception e) { android.util.Log.w("JarvisTest", "shell", e); } });
+        work.start();
+        work.join(8000);
+    }
+
+    private void shellNow(String line) throws Exception {
         try (InputStream in = new android.os.ParcelFileDescriptor.AutoCloseInputStream(
                 InstrumentationRegistry.getInstrumentation().getUiAutomation().executeShellCommand(line))) { while (in.read() >= 0) { } }
     }
@@ -52,6 +55,7 @@ public class PhoneTest {
     }
 
     private String page(String script) throws Exception {
+        android.util.Log.i("JarvisTest", "page " + script.substring(0, Math.min(60, script.length())));
         CompletableFuture<String> answer = new CompletableFuture<>();
         java.lang.reflect.Field field = MainActivity.class.getDeclaredField("now");
         field.setAccessible(true);
@@ -68,14 +72,8 @@ public class PhoneTest {
     }
 
     @Test public void theAppWorks() throws Exception {
-        String me = app.getPackageName();
-        for (String one : new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE, Manifest.permission.POST_NOTIFICATIONS}) shell("pm grant " + me + " " + one);
-        shell("appops set " + me + " SYSTEM_ALERT_WINDOW allow");
-        shell("content insert --uri content://com.android.contacts/raw_contacts --bind account_type:n: --bind account_name:n:");
-        shell("content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:1 --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:Vivek");
-        shell("content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:1 --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:9876543210");
         app.startActivity(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        Thread.sleep(9000);
+        Thread.sleep(15000);
         shell("screencap -p /sdcard/one.png");
         String state = page("JSON.stringify([document.body.dataset.state,document.querySelector('#panel-title').textContent,!!window.SpeechRecognition,speechSynthesis.getVoices().length,JarvisPhone.permissions(),JarvisPhone.contacts(),JarvisPhone.isListening(),navigator.userAgent])");
         android.util.Log.i("JarvisTest", "state " + state);

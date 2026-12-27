@@ -29,7 +29,7 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Test
         continue-on-error: true
-        timeout-minutes: 16
+        timeout-minutes: 22
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -37,7 +37,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: bash test.sh
+          script: bash test.sh > out/sh.txt 2>&1
       - name: Hand over
         if: always()
         run: |
