@@ -39,6 +39,8 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          pre-emulator-launch-script: |
+            sed -i '/hw.audioInput/d' ~/.android/avd/test.avd/config.ini; echo hw.audioInput=no >> ~/.android/avd/test.avd/config.ini
           script: bash test.sh > out/sh.txt 2>&1
       - name: Hand over
         if: always()

@@ -1,6 +1,6 @@
 set -x
 date; free -m | sed -n 2p; pgrep -af qemu-system | cut -c1-80
-sleep 75
+sleep 45
 adb logcat -G 8M; adb logcat -c
 (adb logcat > out/full.txt) &
 A=com.influnexus.jarvis
