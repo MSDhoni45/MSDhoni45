@@ -17,15 +17,15 @@ jobs:
         timeout-minutes: 12
         run: |
           exec > sim.txt 2>&1; set -x; set +e
-          D=$(xcrun simctl list devices available | grep -E "iPhone" | tail -1 | grep -oE "[0-9A-F-]{36}"); xcrun simctl list devices available | grep iPhone | tail -3
+          D=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | grep -oE "[0-9A-F-]{36}"); xcrun simctl list devices available | grep iPhone | tail -3
           xcrun simctl boot $D; xcrun simctl bootstatus $D
-          sleep 30; for n in 1 2 3 4; do xcrun simctl addmedia $D t700.vcf && break; sleep 20; done
+          sleep 20
           xcrun simctl install $D out/iphonesimulator/Payload/Jarvis.app
           B=com.influnexus.jarvis.iphone
           for p in contacts microphone calendar; do xcrun simctl privacy $D grant $p $B; done
           xcrun simctl launch --console-pty $D $B --selftest > test.txt 2>&1 & 
-          sleep 14; xcrun simctl io $D screenshot one.png
-          for n in $(seq 60); do grep -q "TEST over" test.txt && break; sleep 1; done
+          for n in $(seq 90); do grep -q "TEST page" test.txt && break; sleep 1; done; xcrun simctl io $D screenshot one.png
+          for n in $(seq 90); do grep -q "TEST over" test.txt && break; sleep 1; done
           sleep 2; xcrun simctl io $D screenshot two.png
           xcrun simctl launch $D com.apple.Preferences; sleep 6; xcrun simctl listapps $D | grep -A3 influnexus | head -5; xcrun simctl spawn $D launchctl list | grep influnexus
           ls ~/Library/Logs/DiagnosticReports | tail -5; cat ~/Library/Logs/DiagnosticReports/Jarvis*.ips 2>/dev/null | head -c 6000

@@ -12,7 +12,7 @@ for K in iphonesimulator iphoneos; do
   SV=$(xcrun --sdk $K --show-sdk-version)
   plutil -insert CFBundleSupportedPlatforms -json "[\"$P\"]" $A/Info.plist
   plutil -insert DTPlatformName -string $K $A/Info.plist; plutil -insert DTPlatformVersion -string $SV $A/Info.plist; plutil -insert DTSDKName -string $K$SV $A/Info.plist
-  sips -z 120 120 web/icons/icon-512.png --out $A/Icon60@2x.png >/dev/null; sips -z 180 180 web/icons/icon-512.png --out $A/Icon60@3x.png >/dev/null
+  sips -z 120 120 web/icons/maskable-512.png --out $A/Icon60@2x.png >/dev/null; sips -z 180 180 web/icons/maskable-512.png --out $A/Icon60@3x.png >/dev/null
   S=$(xcrun --sdk $K --show-sdk-path)
   xcrun --sdk $K clang -c -O2 -target $T -isysroot $S -Ionnxruntime.xcframework/Headers spot.c -o spot.o
   xcrun --sdk $K swiftc -O -swift-version 5 -sdk $S -target $T -module-name Jarvis -import-objc-header spot.h main.swift spot.o $F/libonnxruntime.a -framework CoreML -lc++ -o $A/Jarvis

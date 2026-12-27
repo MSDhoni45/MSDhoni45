@@ -171,6 +171,9 @@ final class Ear {
         }
     }
 
+    // For the trial, in the same place as the sound of the microphone
+    func trial(_ samples: [Int16]) { work.async { self.isPaused = false; self.hear(samples) } }
+
     func listen(_ id: String, _ language: String) {
         abort()
         self.id = id
@@ -363,6 +366,7 @@ final class Jarvis: UIViewController, WKUIDelegate, WKNavigationDelegate, AVSpee
         settings.userContentController.addUserScript(WKUserScript(source: """
             window.JarvisPhone = Object.fromEntries(\(json(Jarvis.methods)).map(name => [name, (...given) => JSON.parse(window.prompt("jarvis", JSON.stringify([name, ...given])) ?? "null")]));
             """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        if isTest { settings.userContentController.addUserScript(WKUserScript(source: "window.troubles = []; for (const kind of ['error', 'unhandledrejection']) addEventListener(kind, event => troubles.push(event.message ?? String(event.reason?.stack ?? event.reason)))", injectionTime: .atDocumentStart, forMainFrameOnly: true)) }
         settings.mediaTypesRequiringUserActionForPlayback = []
         settings.allowsInlineMediaPlayback = true
         page = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 844), configuration: settings)
@@ -433,6 +437,8 @@ final class Jarvis: UIViewController, WKUIDelegate, WKNavigationDelegate, AVSpee
         case "stopListening": ear.finish()
         case "abortListening": ear.abort()
         case "voices":
+            let began = Date()
+            defer { if isTest { print("TEST voices took \(Date().timeIntervalSince(began)) s") } }
             return json(AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix("en") || $0.language.hasPrefix("hi") }
                 .map { ["name": $0.identifier, "lang": $0.language, "local": true] as [String: Any] })
         case "speak":
@@ -558,7 +564,22 @@ final class Jarvis: UIViewController, WKUIDelegate, WKNavigationDelegate, AVSpee
 
     func test() {
         func log(_ text: String) { print("TEST " + text); fflush(stdout) }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 15) {
+        let one = CNMutableContact(), save = CNSaveRequest()
+        one.givenName = "Maira"; one.familyName = "Khan"
+        one.phoneNumbers = [CNLabeledValue(label: CNLabelPhoneNumberMobile, value: CNPhoneNumber(stringValue: "098111 22233"))]
+        save.add(one, toContainerWithIdentifier: nil)
+        do { try CNContactStore().execute(save) } catch { log("contact \(error)") }
+        let began = Date()
+        func look() {
+            page.evaluateJavaScript("[document.body?.dataset.state, document.querySelector('#panel-title')?.textContent, window.troubles?.join()].join('|')") { found, _ in
+                log("after \(Int(Date().timeIntervalSince(began))) s: \(found ?? "nothing")")
+                if (found as? String)?.hasPrefix("starting") == false, (found as? String)?.count ?? 0 > 2 { DispatchQueue.main.asyncAfter(deadline: .now() + 8) { go() } }
+                else if Date().timeIntervalSince(began) < 80 { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { look() } }
+                else { go() }
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { look() }
+        func go() {
             self.page.evaluateJavaScript("JSON.stringify([document.body.dataset.state, document.querySelector('#panel-title').textContent, isSecureContext, speechSynthesis.getVoices().length, innerWidth, innerHeight, getComputedStyle(document.querySelector('#panel > header')).paddingTop, JarvisPhone.report()])") { found, error in
                 log("page \(found ?? "nil") \(error.map(String.init(describing:)) ?? "")")
                 self.page.callAsyncJavaScript("""
@@ -571,10 +592,10 @@ final class Jarvis: UIViewController, WKUIDelegate, WKNavigationDelegate, AVSpee
                     return out.join(" | ");
                     """, arguments: [:], in: nil, in: .page) { result in
                     log("tools \(result)")
-                    self.ear.isPaused = false
                     let bytes = (try? Data(contentsOf: resources.appendingPathComponent("hey.wav"))) ?? Data()
                     let sound = [Int16](repeating: 0, count: 32000) + bytes.dropFirst(44).withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }.map { Int16(Float($0) * 0.03) } + [Int16](repeating: 0, count: 16000)
-                    self.ear.hear(sound.map { $0 &+ Int16.random(in: -8...8) })
+                    self.ear.stop()
+                    self.ear.trial(sound.map { $0 &+ Int16.random(in: -8...8) })
                     DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
                         self.page.evaluateJavaScript("window.names") { found, _ in
                             log("name heard \(self.ear.times) times, score \(self.ear.score), page told \(found ?? "nil")")
