@@ -1,0 +1,33 @@
+12-27 19:54:34.882  5181  5181 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 19:54:34.894  5181  5181 I AndroidRuntime: Using default boot image
+12-27 19:54:34.894  5181  5181 I AndroidRuntime: Leaving lock profiling enabled
+12-27 19:54:35.012  5181  5181 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-27 19:54:35.077  5181  5181 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-27 19:54:35.103  5181  5181 D AndroidRuntime: Shutting down VM
+12-27 19:54:36.056  5227  5227 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 19:54:36.064  5227  5227 I AndroidRuntime: Using default boot image
+12-27 19:54:36.064  5227  5227 I AndroidRuntime: Leaving lock profiling enabled
+12-27 19:54:36.146  5227  5227 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-27 19:54:36.194  5227  5227 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-27 19:54:36.238  5227  5227 D AndroidRuntime: Shutting down VM
+12-27 19:54:37.259  5261  5261 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 19:54:37.265  5261  5261 I AndroidRuntime: Using default boot image
+12-27 19:54:37.265  5261  5261 I AndroidRuntime: Leaving lock profiling enabled
+12-27 19:54:37.350  5261  5261 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-27 19:54:37.389  5261  5261 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-27 19:54:37.431  5261  5261 D AndroidRuntime: Shutting down VM
+12-27 19:54:38.440  5301  5301 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 19:54:38.447  5301  5301 I AndroidRuntime: Using default boot image
+12-27 19:54:38.447  5301  5301 I AndroidRuntime: Leaving lock profiling enabled
+12-27 19:54:38.541  5301  5301 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-27 19:54:38.601  5301  5301 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-27 19:54:39.380  5332  5353 I TestRunner: run started: 2 tests
+12-27 19:54:39.381  5332  5353 I TestRunner: started: itKnowsItsName(com.influnexus.jarvis.PhoneTest)
+12-27 19:54:40.423  5332  5353 I JarvisTest: hey.wav 0.9881836 ms per piece 19.544981018867926
+12-27 19:54:41.476  5332  5353 I JarvisTest: hey2.wav 0.9990214 ms per piece 16.59087753968254
+12-27 19:54:41.476  5332  5353 I TestRunner: finished: itKnowsItsName(com.influnexus.jarvis.PhoneTest)
+12-27 19:54:41.478  5332  5353 I TestRunner: started: theAppWorks(com.influnexus.jarvis.PhoneTest)
+12-27 19:54:41.773   535   569 I ActivityManager: Start proc 5635:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {com.influnexus.jarvis/org.chromium.content.app.SandboxedProcessService0:0}
+12-27 19:54:41.987  5635  5635 I cr_WebViewApkApp: Launched version=113.0.5672.136 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-27 19:54:42.131   535   569 I ActivityManager: Start proc 5681:com.google.android.webview:webview_apk/u0a134 for service {com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService}
+12-27 19:54:42.593  5681  5721 W cr_AWNetworkFetcherTask: 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.apk-stable-567263637:48)
