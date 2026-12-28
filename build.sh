@@ -15,7 +15,7 @@ for K in iphonesimulator iphoneos; do
   sips -z 120 120 web/icons/maskable-512.png --out $A/Icon60@2x.png >/dev/null; sips -z 180 180 web/icons/maskable-512.png --out $A/Icon60@3x.png >/dev/null
   S=$(xcrun --sdk $K --show-sdk-path)
   xcrun --sdk $K clang -c -O2 -target $T -isysroot $S -Ionnxruntime.xcframework/Headers spot.c -o spot.o
-  xcrun --sdk $K swiftc -O -swift-version 5 -sdk $S -target $T -module-name Jarvis -import-objc-header spot.h main.swift spot.o $F/libonnxruntime.a -framework CoreML -lc++ -o $A/Jarvis
+  xcrun --sdk $K swiftc -O -swift-version 5 -sdk $S -target $T -module-name Jarvis -import-objc-header spot.h main.swift look.swift spot.o $F/libonnxruntime.a -framework CoreML -lc++ -o $A/Jarvis
   plutil -convert binary1 $A/Info.plist; plutil -lint $A/Info.plist
 done
 cp hey.wav out/iphonesimulator/Payload/Jarvis.app/

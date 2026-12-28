@@ -3,6 +3,7 @@
 
 import {canRecord, isFragile, Recognition} from "./device.js";
 import {DeviceEar, LiveEar} from "./ear.js";
+import {phone} from "./phone.js";
 import {earProblem} from "./problems.js";
 
 export const HOLD_AFTER = 400;
@@ -25,6 +26,10 @@ export class Listener {
     // "eleven", "device", or null if this browser has neither
     if (this.#settings.elevenKey && canRecord && !this.#settings.elevenCannotHear) return "eleven";
     return Recognition ? "device" : null;
+  }
+
+  get usesPhone() {
+    return this.kind === "device" && Boolean(phone);
   }
 
   get canHold() {

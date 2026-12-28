@@ -23,6 +23,7 @@ const LONGEST_PLAIN = 150_000;
 // After such a pause a new conversation begins by itself. The old one can be opened again.
 export const TOO_LONG_AGO = 8 * 3600_000;
 const MOMENT = 2000;
+const BUILDING = /\b(?:web\s?-?site|web\s?-?page|landing\s?-?page|home\s?-?page|portfolio page)\b|वेबसाइट|वेब साइट/i;
 const TITLE_LENGTH = 80;
 const ONLY_A_PHOTO = "Look at this photo and say what matters in it.";
 
@@ -166,7 +167,7 @@ export class Brain {
   async #answer(request) {
     const {history} = request.talk;
     const now = new Date();
-    const context = contextBlock({now, spoken: request.spoken, heardAs: request.heardAs, buttons: this.#calls.buttons()});
+    const context = contextBlock({now, spoken: request.spoken, heardAs: request.heardAs, buttons: this.#calls.buttons(), others: request.others});
     history.startRequest([
       {type: "text", text: context}, ...request.photos.map(asBlock), ...(request.extra ? [{type: "text", text: request.extra}] : []),
       {type: "text", text: request.text || ONLY_A_PHOTO},
@@ -208,7 +209,10 @@ export class Brain {
     request.calls++;
     request.received = [];
     this.#startStretch(request);
-    const {claudeKey, effort} = this.#settings;
+    const {claudeKey} = this.#settings;
+    // A page that is to look good is worth more thought than the weather.
+    if (BUILDING.test(request.text)) request.talk.isBuilding = true;
+    const effort = request.talk.isBuilding ? "high" : this.#settings.effort;
     return call(claudeKey, {...request.talk.history.toKeep(), effort}, request.stopper.signal, item => this.#take(request, item));
   }
 
@@ -324,7 +328,7 @@ export class Brain {
       this.#startStep(request, id, labelFor(name, input));
       const outcome = reason ? {text: reason, isError: true} : await run({name, input}, this.#tools);
       this.#endStep(request, id, reason ? "not_run" : outcome.isError ? "failed" : "done");
-      results.push({type: "tool_result", tool_use_id: id, content: [{type: "text", text: outcome.text}],
+      results.push({type: "tool_result", tool_use_id: id, content: [{type: "text", text: outcome.text}, ...(outcome.picture ? [asBlock({type: "image/jpeg", data: outcome.picture})] : [])],
         ...(outcome.isError ? {is_error: true} : {})});
       if (outcome.summary) request.actions.push({id, summary: outcome.summary, outcome: "done"});
     }

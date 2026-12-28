@@ -3,4 +3,6 @@
 int spot_open(const char *folder);
 void spot_reset(void);
 float spot_push(const short *piece);
+// The same for "Jarvis" alone, after the last spot_push
+float spot_short(void);
 const char *spot_trouble(void);
