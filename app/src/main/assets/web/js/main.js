@@ -2,7 +2,7 @@
 
 import {Alarm} from "./alarm.js";
 import {Bar} from "./bar.js";
-import {Brain, TOO_LONG_AGO} from "./brain.js";
+import {Brain, BUILDING, TOO_LONG_AGO} from "./brain.js";
 import {Contacts} from "./contacts.js";
 import {drawCore, showLevel, showState} from "./core.js";
 import {bestOf, FIRST_WORDS, putRight, readWords} from "./hearing.js";
@@ -18,6 +18,9 @@ import {watchPresses} from "./press.js";
 import {MODELS, STANDARD_MODEL} from "./prices.js";
 import {Reminders, whenDue} from "./reminders.js";
 import {isRecording} from "./record.js";
+import {offer} from "./going.js";
+import {Studio} from "./studio.js";
+import {useStudio} from "./sites.js";
 import {chime, unlock} from "./sound.js";
 import {SpeechFeed, speakable, splitSentences} from "./speech.js";
 import {allTalks, dropTalk, forgetEverything, keepTalk, read, write} from "./store.js";
@@ -106,6 +109,9 @@ const contacts = new Contacts({people: [], ...await read("contacts", {}), keep: 
 
 const sites = new Sites({...await read("sites", {}), keep: kept => write("sites", kept)});
 useSites(sites);
+const studio = new Studio({sites, onChange: () => refresh()});
+useStudio(site => studio.show(site));
+const MAKING = /\b(?:build|make|create|design|redesign|copy|clone|rebuild|code|prepare|want|need|bana|banao|banado|banaiye)\b|बना/i;
 
 const alarm = new Alarm({
   onRing: () => { listener.cancel(); hush(); },
@@ -127,13 +133,22 @@ const brain = new Brain({
   settings, memory, screen, feed,
   tools: {
     memory, reminders, contacts, sites, get mailApp() { return settings.mailApp; }, addCard: (card, made) => screen.addCard(card, made), takePhoto: from => bar.pick(from),
-    chooseContact: canPickContacts ? chooseContact : null, isStopped: () => brain.isStopped, setVoice: readAloud => save({readAloud}), recordingChanged: () => refresh(),
+    chooseContact: canPickContacts ? chooseContact : null, isStopped: () => brain.isStopped, setVoice: readAloud => save({readAloud}), recordingChanged: () => refresh(), showSite: site => studio.show(site),
   },
-  calls: {onChange: refresh, sayLine, keep: keepTalk, spent, buttons: () => screen.buttons()},
+  calls: {onChange: refresh, sayLine, keep: keepTalk, spent, buttons: () => screen.buttons(),
+    onWrites: (tool, json) => studio.write(tool, json), onStep: (doing, what) => studio.step(doing, what), onEnd: isWhole => studio.end(isWhole), onText: words => studio.say(words)},
 });
 
-async function doAtOnce({name, input, says}, text) {
+const ABOUT_A_PAGE = /\b(?:page|site|colou?rs?|section|button|header|footer|menu|font|design|picture|image|change|make|add|remove|logo|text|title|bigger|smaller|darker|lighter|carry on|continue|finish|go on|hero|background|move|replace)\b/i;
+const isBuilding = () => brain.isBusy && studio.isRunning;
+
+async function doAtOnce({name, input, says, card}, text) {
   hush();
+  if (!phone && card) {
+    contacts.use(input.name);
+    offer(card());
+    return true;
+  }
   lastWords = {spoken: false, inHindi: false};
   showHint(says);
   if (name === "call") voice.say(says);
@@ -153,15 +168,30 @@ async function ask(text, {photos = [], spoken = false, heardAs = "", extra = "",
     return panel.open("key");
   }
   hush();
+  // While a website is being written, the owner's words change it at once: the writing stops, what is there stays, and it goes on.
+  const wasBuilding = isBuilding();
+  if (wasBuilding && /^\W*(?:stop|cancel|enough|ruk|ruko|bas|रुको|बस)(?:\s+(?:it|please|now|jao))?\W*$/i.test(text)) return stopEverything();
+  const draft = wasBuilding ? studio.keepDraft() : null;
+  if (wasBuilding) brain.stop();
+  const site = draft ?? studio.site;
+  if (site) {
+    const isWhole = /<\/html>\s*$/i.test(site.html);
+    const note = isWhole ? `The website ${site.id}, "${site.name}", is open on the screen, and the owner sees it. If their words are about it, change it with change_website.`
+      : `The website ${site.id}, "${site.name}", is open on the screen, unfinished. The owner watched it grow and has just spoken in the middle. First make the change they ask for in what is there, with change_website, then write only the rest with continue_website. This is what is there so far, to its last character:\n${untrusted(`the unfinished file of ${site.id}`, site.html)}`;
+    extra = [extra, note].filter(Boolean).join("\n");
+  }
+  const isForStudio = Boolean(site) || wasBuilding || (BUILDING.test(text) && MAKING.test(text));
   lastWords = {spoken, inHindi: isHindi(text)};
   const isAloud = settings.readAloud === "always" || (settings.readAloud === "when_spoken_to" && spoken);
-  brain.ask({text, photos, spoken, heardAs, extra, others, isAloud});
+  brain.ask({text, photos, spoken, heardAs, extra, others, isAloud, isBuilding: isForStudio && (wasBuilding || !site || BUILDING.test(text) || ABOUT_A_PAGE.test(text))});
+  if (wasBuilding || (BUILDING.test(text) && MAKING.test(text)) || (site && ABOUT_A_PAGE.test(text))) studio.begin();
 }
 
 async function chooseContact() {
   const chosen = await navigator.contacts.select(["name", "tel"], {multiple: false});
   if (!chosen.length) return false;
   contacts.add(chosen.map(({name = [], tel = []}) => ({name: name[0] ?? "", numbers: tel})));
+  contacts.use(chosen[0].name?.[0] ?? "");
   ask(`I chose ${chosen[0].name?.[0] ?? "a person"}.`, {extra: contactWords(chosen)});
   return true;
 }
@@ -204,7 +234,8 @@ const wake = new (phone ? PhoneWakeEar : WakeEar)({onChange: refresh, onName(how
   if (listener.isOn) return;
   if (!settings.claudeKey) return panel.open("key");
   if (panel.isOpen) panel.close();
-  if (isBusy()) stopEverything();
+  if (isBuilding()) hush();
+  else if (isBusy()) stopEverything();
   wake.want(false);
   if (!phone) chime();
   begin(false);
@@ -229,7 +260,8 @@ watchPresses({
     if (!settings.claudeKey) press = "key";
     else if (listener.isOn) press = "finish";
     else {
-      press = isBusy() ? "stop" : "talk";
+      press = isBusy() && !isBuilding() ? "stop" : "talk";
+      if (isBuilding()) hush();
       if (press === "stop") stopEverything();
       begin(true);
     }
@@ -244,8 +276,11 @@ watchPresses({
   tap() {
     if (!settings.claudeKey) panel.open("key");
     else if (listener.isOn) listener.finish();
-    else if (isBusy()) stopEverything();
-    else begin(false);
+    else if (isBusy() && !isBuilding()) stopEverything();
+    else {
+      hush();
+      begin(false);
+    }
   },
   escape() {
     listener.cancel();
@@ -326,7 +361,8 @@ function refresh() {
   const state = !settings.claudeKey ? "no_key" : listener.state === "open" ? "listening" : listener.isOn ? "opening"
     : voice.isSpeaking ? "speaking" : brain.isBusy ? "thinking" : navigator.onLine === false ? "offline" : "idle";
   if (state !== "listening" && hintUntil === Infinity) hintUntil = 0;
-  const [word, line, name] = wordsFor(state);
+  const [word, plainLine, name] = wordsFor(state);
+  const line = isBuilding() && !listener.isOn ? `${wake.state === "on" ? "Say \"Jarvis\", or touch" : TOUCH}, and tell me a change` : plainLine;
   showState(state);
   arrange();
   if (get("state").textContent !== word) get("state").textContent = word;
@@ -390,7 +426,7 @@ function start() {
     if (isHindi(example)) line.lang = "hi-Latn";
     get("examples").append(line);
   }
-  get("new").addEventListener("click", () => { hush(); brain.startOver(); welcome(); refresh(); bar.refresh(); });
+  get("new").addEventListener("click", () => { hush(); brain.startOver(); studio.close(); welcome(); refresh(); bar.refresh(); });
   get("sound").addEventListener("click", () => {
     hush();
     save({readAloud: settings.readAloud === "never" ? "when_spoken_to" : "never"});
@@ -464,7 +500,7 @@ function fitIn() {
 
 function arrange() {
   const least = room.isWide ? 15.6 : 20.6;
-  document.body.classList.toggle("low", room.high < (room.isWide ? least : screen.hasCards ? 58 : 30));
+  document.body.classList.toggle("low", studio.isOpen || room.high < (room.isWide ? least : screen.hasCards ? 58 : 30));
   document.body.classList.toggle("lowest", room.high < least && document.activeElement === get("say"));
 }
 

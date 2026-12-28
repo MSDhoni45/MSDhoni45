@@ -2,14 +2,17 @@
 
 import {bones, plain, steps} from "./contacts.js";
 
-export const FIRST_WORDS = "Higgsfield = hicksfield, higgs field, hicks field, higges field\nInflunexus = influ nexus, info nexus, in flu nexus";
+export const FIRST_WORDS = "Higgsfield = hicks field, higgs field\nInflunexus = info nexus";
+// What recognisers have really made of the two. It counts whatever stands in the settings.
+const ALWAYS = "Higgsfield = hicksfield, higgsfield, hicks field, higges field, xfill, x fill, x field, ex fill, exfield, hicks fill, higgs fill, higgs feel, hicks feel, hexfield, hex field, hexfill, hex fill, eggs field, higg field, hig field, hicks filled, higgs filled\n"
+  + "Influnexus = influ nexus, info nexus, in flu nexus, influence nexus, influenza nexus, influ next us, info next us, in four nexus, influx nexus, info lexus";
 const MOST_WORDS = 60;
 const LONGEST_RUN = 3;
 const LEAST_BONES = 5;
 
 export function readWords(written) {
   // One in a line: the word itself and, if the owner likes, behind "=" how it is heard. Gives back [{word, heard}].
-  return String(written ?? "").split("\n").map(line => {
+  return `${written ?? ""}\n${ALWAYS}`.split("\n").map(line => {
     const [word, heard = ""] = line.split("=");
     return {word: word.trim().slice(0, 40), heard: heard.split(",").map(close).filter(Boolean)};
   }).filter(({word}) => word).slice(0, MOST_WORDS);
