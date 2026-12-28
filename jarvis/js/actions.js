@@ -6,6 +6,7 @@
 // act returns whether it was done; done is what the button says then.
 
 import {calendarFile, googleAddress} from "./calendar.js";
+import {phone} from "./phone.js";
 import {isAndroid, isApple, isComputer, isIOS, isMac, iosVersion, thisDevice, zone} from "./device.js";
 
 const LONGEST_ADDRESS = 2000;
@@ -129,7 +130,7 @@ export function messageCard({app, number, name, text}) {
 
 const ADDRESS = /^[^\s@<>,;?&"]+@[^\s@<>,;?&"]+\.[^\s@<>,;?&"]+$/;
 
-export function emailCard({to = "", cc = "", subject = "", text}) {
+export function emailCard({to = "", cc = "", subject = "", text}, mailApp = "gmail") {
   const tidy = given => {
     const addresses = given.split(/[,;]/).map(one => one.trim()).filter(Boolean);
     const wrong = addresses.find(one => !ADDRESS.test(one));
@@ -141,9 +142,19 @@ export function emailCard({to = "", cc = "", subject = "", text}) {
   return {
     icon: "mail", title: `Email${subject ? `: ${subject}` : ""}`,
     facts: [["To", receivers.join(", ") || "you choose the person there"], ...(copies.length ? [["Copy", copies.join(", ")]] : [])],
-    text, note: "Opens your mail app with this draft. You press send there.",
-    button: {label: "Open the draft", href: `mailto:${receivers.map(encodeURIComponent).join(",").replaceAll("%40", "@")}?${rest}`},
+    text, note: mailApp === "gmail" ? "Opens Gmail with this draft. Gmail keeps it, and you press send there." : "Opens your mail app with this draft. You press send there.",
+    ...asMail(mailApp, `mailto:${receivers.map(encodeURIComponent).join(",").replaceAll("%40", "@")}?${rest}`, {receivers, copies, subject, text}),
   };
+}
+
+function asMail(mailApp, mail, {receivers, copies, subject, text}) {
+  // The apps with a bridge know themselves how to open Gmail. In a browser an iPhone has an address for its app, a computer the web page.
+  const [to, cc] = [receivers.join(","), copies.join(",")];
+  const gmail = phone ? mail.replace(/^mailto:/, "gmail:") : isIOS ? `googlegmail:///co?${query({to, cc, subject, body: text})}`
+    : isAndroid ? mail : `https://mail.google.com/mail/?view=cm&fs=1&${query({to, cc, su: subject, body: text})}`;
+  const both = [{label: "Open in Gmail", href: gmail}, {label: "Open in the mail app", href: mail}];
+  const [button, other] = mailApp === "gmail" ? both : both.reverse();
+  return {button, others: [other]};
 }
 
 export function calendarCard(entry) {

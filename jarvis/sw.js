@@ -4,7 +4,7 @@
 // The version comes from the files: tests/app_files.py writes it here, together with their names. A change to any of them
 // therefore changes this file, which is what a browser looks at to find out that there is something new.
 
-const VERSION = "2.0.0-6b1c4c31";
+const VERSION = "2.0.0-01c01014";
 const FILES = [
   "./",
   "app.css",
@@ -27,6 +27,7 @@ const FILES = [
   "js/ear.js",
   "js/eleven.js",
   "js/going.js",
+  "js/hearing.js",
   "js/history.js",
   "js/language.js",
   "js/lines.js",
@@ -47,6 +48,7 @@ const FILES = [
   "js/prompts.js",
   "js/reminders.js",
   "js/secrets.js",
+  "js/sites.js",
   "js/sound.js",
   "js/sources.js",
   "js/speech.js",
@@ -67,7 +69,7 @@ const STORE = MINE + VERSION;
 // "Hey Jarvis" needs some large files that never change. They are kept when they are first used, and stay with every new
 // version. Another name for the store when one of them changes.
 const LARGE = new URL("wake/", self.registration.scope).href;
-const LARGE_STORE = `jarvis-wake 1 ${new URL(self.registration.scope).pathname}`;
+const LARGE_STORE = `jarvis-wake 2 ${new URL(self.registration.scope).pathname}`;
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(STORE).then(store => Promise.all(FILES.map(file => keep(store, file)))));

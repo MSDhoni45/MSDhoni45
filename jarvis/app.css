@@ -486,3 +486,4 @@ ol.plain { list-style: decimal; }
 .person .row { display: flex; gap: 1.2rem; }
 .person a { display: inline-block; padding: .5rem 0; }
 .report { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8125rem; }
+#panel textarea { padding: .6rem .7rem; }

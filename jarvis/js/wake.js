@@ -1,4 +1,4 @@
-// "Hey Jarvis": listens for the name while the app is open. Everything happens on this device: the sound goes through three
+// "Jarvis" and "Hey Jarvis": listens for the name while the app is open. Everything happens on this device: the sound goes through three
 // small models of openWakeWord (CC BY-NC-SA 4.0, for private use only) and is thrown away. Nothing is sent or kept.
 //
 // The models want 80 ms at a time. The first makes a picture of the sound, the second turns three quarters of a second of
@@ -15,6 +15,8 @@ const BEFORE = 480;
 const [TONES, WINDOW, MOST_FRAMES, NUMBERS, STEPS] = [32, 76, 120, 96, 16];
 // The same as in the PC version (jarvis/settings.py)
 const SURE = .3;
+// "Jarvis" alone has its own small model. It is a short word, so it has to be surer.
+const SURE_SHORT = .9;
 const REST_AFTER = 2000;
 const TRY_AGAIN_AFTER = 4000;
 const FOLDER = new URL("../wake/", import.meta.url).href;
@@ -30,9 +32,9 @@ function load() {
     ort.env.wasm.numThreads = 1;
     ort.env.wasm.proxy = false;
     ort.env.wasm.wasmPaths = FOLDER;
-    const [picture, meaning, name] = await Promise.all(["melspectrogram", "embedding_model", "hey_jarvis_v0.1"]
+    const [picture, meaning, name, short] = await Promise.all(["melspectrogram", "embedding_model", "hey_jarvis_v0.1", "jarvis"]
       .map(file => ort.InferenceSession.create(`${FOLDER}${file}.onnx`, {executionProviders: ["wasm"]})));
-    return {ort, picture, meaning, name};
+    return {ort, picture, meaning, name, short};
   })();
   models.catch(() => { models = null; });
   return models;
@@ -45,6 +47,9 @@ export class NameSpotter {
   #before = new Float32Array(BEFORE);
   #frames = [];
   #meanings = [];
+  // How sure it was of "Jarvis" alone in the last sound
+  short = 0;
+  #lastShort = 0;
 
   constructor(given) {
     this.#models = given;
@@ -56,13 +61,14 @@ export class NameSpotter {
     all.set(samples, this.#sound.length);
     let at = 0;
     let best = 0;
+    this.short = 0;
     for (; all.length - at >= PIECE; at += PIECE) best = Math.max(best, await this.#look(all.subarray(at, at + PIECE)));
     this.#sound = all.slice(at);
     return best;
   }
 
   async #look(piece) {
-    const {ort, picture, meaning, name} = this.#models;
+    const {ort, picture, meaning, name, short} = this.#models;
     const sound = new Float32Array(BEFORE + PIECE);
     sound.set(this.#before);
     // The models know sound as 16-bit numbers.
@@ -81,6 +87,10 @@ export class NameSpotter {
     if (this.#meanings.length < STEPS) return 0;
     const heard = new Float32Array(STEPS * NUMBERS);
     this.#meanings.forEach((numbers, n) => heard.set(numbers, n * NUMBERS));
+    // A short word has to sound right twice in a row.
+    const now = (await run(short, new ort.Tensor("float32", heard.slice(), [1, STEPS, NUMBERS])))[0];
+    this.short = Math.max(this.short, Math.min(now, this.#lastShort));
+    this.#lastShort = now;
     return (await run(name, new ort.Tensor("float32", heard, [1, STEPS, NUMBERS])))[0];
   }
 }
@@ -167,7 +177,7 @@ export class WakeEar {
         // A slow phone leaves something out rather than hear the name late.
         if (isOld() || behind > 12) return;
         behind++;
-        last = last.then(() => isOld() ? 0 : spotter.push(samples)).then(sure => this.#judge(sure, isOld), () => {})
+        last = last.then(() => isOld() ? 0 : spotter.push(samples)).then(sure => this.#judge(sure, spotter.short, isOld), () => {})
           .finally(() => { behind--; });
       };
       context.createMediaStreamSource(stream).connect(microphone);
@@ -189,10 +199,10 @@ export class WakeEar {
     if (this.#isWanted) this.#start();
   }
 
-  #judge(sure, isOld) {
-    if (isOld() || sure < SURE || performance.now() - this.#heardAt < REST_AFTER) return;
+  #judge(sure, short, isOld) {
+    if (isOld() || (sure < SURE && short < SURE_SHORT) || performance.now() - this.#heardAt < REST_AFTER) return;
     this.#heardAt = performance.now();
-    this.#onName();
+    this.#onName(sure < SURE ? "short" : "");
   }
 
   async #stayAwake(isOld) {
