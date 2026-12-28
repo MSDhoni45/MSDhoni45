@@ -59,10 +59,10 @@ final class Looker: NSObject, WKNavigationDelegate {
         guard !hasBegun, !isOver else { return }
         hasBegun = true
         // Once down and up again, so that pictures which come late are there
-        page.callAsyncJavaScript("for (let y = 0; y < Math.min(document.documentElement.scrollHeight, 7000); y += 700) { scrollTo(0, y); await new Promise(r => setTimeout(r, 120)); } scrollTo(0, 0); await new Promise(r => setTimeout(r, 300)); return [document.documentElement.scrollHeight, window.jarvisTroubles.join('; ')]",
-            arguments: [:], in: nil, in: .page) { result in
+        page.__callAsyncJavaScript("for (let y = 0; y < Math.min(document.documentElement.scrollHeight, 7000); y += 700) { scrollTo(0, y); await new Promise(r => setTimeout(r, 120)); } scrollTo(0, 0); await new Promise(r => setTimeout(r, 300)); return [document.documentElement.scrollHeight, window.jarvisTroubles.join('; ')]",
+            arguments: [:], inFrame: nil, in: .page) { result, _ in
             var height = Double(high)
-            if case .success(let found) = result, let both = found as? [Any] { height = (both[0] as? NSNumber)?.doubleValue ?? height; self.trouble = both[1] as? String ?? "" }
+            if let both = result as? [Any] { height = (both[0] as? NSNumber)?.doubleValue ?? height; self.trouble = both[1] as? String ?? "" }
             self.page.evaluateJavaScript(self.script) { found, _ in
                 self.facts = found as? String ?? ""
                 self.next(0, min(8, max(1, Int((height / Double(high)).rounded(.up)))))

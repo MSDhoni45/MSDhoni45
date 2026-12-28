@@ -574,7 +574,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
         DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
             self.page.evaluateJavaScript("JSON.stringify([document.body.dataset.state, document.querySelector('#panel-title').textContent, isSecureContext, !!window.SpeechRecognition, speechSynthesis.getVoices().length, JarvisPhone.report()])") { found, error in
                 log("page \(found ?? "nil") \(error.map(String.init(describing:)) ?? "")")
-                self.page.callAsyncJavaScript("""
+                self.page.__callAsyncJavaScript("""
                     window.names = 0; const old = window.fromPhone; window.fromPhone = (a, b) => { if (a === "name") window.names++; old(a, b); };
                     const {run, schemas} = await import(location.origin + "/js/tools.js"); const app = {isStopped: () => false, addCard(c) { this.card = c.title; }, contacts: {count: 0, find: () => []}};
                     const out = [schemas.map(one => one.name).join()];
@@ -584,8 +584,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
                     out.push("SITE " + (site.error ?? site.picture.length + " " + site.facts.slice(0, 900)), "OWN " + (own.error ?? own.picture.length + " " + own.trouble + " " + own.facts.slice(0, 300)));
                     window.sitePicture = site.picture;
                     return out.join(" | ");
-                    """, arguments: [:], in: nil, in: .page) { result in
-                    log("tools \(result)")
+                    """, arguments: [:], inFrame: nil, in: .page) { result, error in
+                    log("tools \(result ?? "nil") \(error.map(String.init(describing:)) ?? "")")
                     picture("one.png") {
                         self.window.orderOut(nil)
                         self.ear.isPaused = false
