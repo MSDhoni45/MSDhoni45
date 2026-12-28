@@ -595,6 +595,12 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
                         self.ear.hear(sound.map { $0 &+ Int16.random(in: -8...8) })
                         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
                             self.page.evaluateJavaScript("window.names") { found, _ in
+                                let alone = (try? Data(contentsOf: URL(fileURLWithPath: "jarvis.wav"))) ?? Data()
+                                let second = [Int16](repeating: 0, count: 40000) + alone.dropFirst(44).withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }.map { Int16(Float($0) * 0.05) } + [Int16](repeating: 0, count: 16000)
+                                let before = self.ear.times
+                                self.ear.isPaused = false; self.ear.hear(second.map { $0 &+ Int16.random(in: -8...8) })
+                                Thread.sleep(forTimeInterval: 1.5)
+                                log("alone: heard \(self.ear.times - before), sure \(self.ear.short)")
                                 log("name heard \(self.ear.times) times, score \(self.ear.score), page told \(found ?? "nil"), window in front \(self.window.isVisible)")
                                 self.page.evaluateJavaScript("window.sitePicture ?? ''") { found, _ in log("PICTURE \(found ?? "") END"); picture("two.png") { log("over"); exit(0) } }
                             }

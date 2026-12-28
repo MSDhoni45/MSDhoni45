@@ -10,7 +10,7 @@ static char *in_name[4], *out_name[4], trouble[400];
 static OrtMemoryInfo *memory;
 static float before[BEFORE], frames[WINDOW][TONES], meanings[STEPS][NUMBERS];
 static int frame_count, meaning_count;
-static float shorter;
+static float shorter, last_short;
 float spot_short(void) { return shorter; }
 
 static int bad(OrtStatus *status) {
@@ -38,7 +38,7 @@ int spot_open(const char *folder) {
     ort->ReleaseSessionOptions(options);
     return 1;
 }
-void spot_reset(void) { memset(before, 0, sizeof before); frame_count = meaning_count = 0; }
+void spot_reset(void) { memset(before, 0, sizeof before); frame_count = meaning_count = 0; last_short = 0; }
 
 static int run(int n, float *values, size_t count, const int64_t *shape, size_t rank, float *answer, size_t most) {
     OrtValue *in = NULL, *out = NULL;
@@ -78,5 +78,9 @@ float spot_push(const short *piece) {
     if (++meaning_count < STEPS) return 0;
     run(2, &meanings[0][0], STEPS * NUMBERS, (int64_t[]){1, STEPS, NUMBERS}, 3, &score, 1);
     run(3, &meanings[0][0], STEPS * NUMBERS, (int64_t[]){1, STEPS, NUMBERS}, 3, &shorter, 1);
+    // A short word has to sound right twice in a row.
+    float now = shorter;
+    shorter = now < last_short ? now : last_short;
+    last_short = now;
     return score;
 }

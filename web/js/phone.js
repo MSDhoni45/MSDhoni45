@@ -13,7 +13,7 @@ const listeners = new Map();
 export const onPhone = (what, act) => { listeners.set(what, [...listeners.get(what) ?? [], act]); };
 
 let next = 1;
-const LONGEST_LOOK = 45_000;
+const LONGEST_LOOK = 60_000;
 
 if (phone) {
   window.fromPhone = (what, value) => { for (const act of listeners.get(what) ?? []) act(value); };
@@ -112,7 +112,7 @@ const FACTS = `(() => {
   const body = getComputedStyle(document.body);
   out.push("Title: " + document.title, "Page: " + innerWidth + " wide, " + document.documentElement.scrollHeight + " high, background " + (shade(body.backgroundColor) || shade(getComputedStyle(document.documentElement).backgroundColor) || "none") + ", text " + shade(body.color) + ", font " + body.fontFamily.slice(0, 80));
   const fonts = [...document.querySelectorAll('link[href*="fonts.g"]')].map(l => l.href); if (fonts.length) out.push("Fonts: " + fonts.join(" "));
-  let left = 13000;
+  let left = 22000;
   for (const e of document.body.querySelectorAll("*")) {
     if (left < 0) { out.push("(more was left out)"); break; }
     const r = e.getBoundingClientRect(), s = getComputedStyle(e), tag = e.tagName.toLowerCase();

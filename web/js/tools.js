@@ -268,7 +268,7 @@ const TOOLS = [
       const {button} = openCard({address, name: ""});
       const found = await lookAt({address: button.href});
       if (!found || found.error) throw new Refused(`The page couldn't be shown: ${found?.error ?? "unknown"}. Try web_fetch.`);
-      return {text: untrusted(button.href, found.facts), picture: found.picture};
+      return {text: untrusted(button.href, found.facts), picture: found.picture, more: found.more};
     },
   }] : []),
   {
@@ -474,7 +474,7 @@ const isOnlySome = () => Boolean(phone && JSON.parse(phone.permissions()).onlySo
 async function pictured(words, site) {
   const found = await see(site);
   if (!found) return words;
-  return {text: found.error ? `${words} (No picture of it: ${found.error})` : `${words}\n${found.trouble ? `Errors in its script: ${found.trouble}\n` : ""}This is how it looks on a phone:`, picture: found.picture};
+  return {text: found.error ? `${words} (No picture of it: ${found.error})` : `${words}\n${found.trouble ? `Errors in its script: ${found.trouble}\n` : ""}This is how it looks on a phone:`, picture: found.picture, more: found.more};
 }
 
 async function doneByPhone(name, input, app) {
@@ -539,8 +539,8 @@ export async function run({name, input}, app) {
   try {
     check(tool, input);
     const answer = tool.card ? (phone && await doneByPhone(tool.name, input, app)) || putOnScreen(tool, input, app) : await tool.run(input, app);
-    const {text: said, picture} = typeof answer === "string" ? {text: answer} : answer;
-    return {text: said, picture, summary: tool.label(input).filter(Boolean).join(" ")};
+    const {text: said, picture, more} = typeof answer === "string" ? {text: answer} : answer;
+    return {text: said, picture, more, summary: tool.label(input).filter(Boolean).join(" ")};
   } catch (error) {
     const isExpected = [Refused, NotPossible, NotRemembered].some(kind => error instanceof kind);
     return {text: isExpected ? error.message : "That failed inside the app. Nothing was done.", isError: true};
