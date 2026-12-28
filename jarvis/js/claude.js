@@ -194,6 +194,7 @@ async function readReply(response, signal, onItem) {
         onItem({starts: event.content_block});
       } else if (event.type === "content_block_delta") {
         takeDelta(block, event.delta, inputs, event.index);
+        if (event.delta.type === "input_json_delta") onItem({writes: block.name, json: inputs.get(event.index)});
         if (event.delta.type === "text_delta") onItem({text: event.delta.text});
       } else if (event.type === "content_block_stop") {
         const written = inputs.get(event.index);

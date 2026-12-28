@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' https:; img-src https: data: blob:; font-src https: data:; media-src https: data: blob:; script-src 'unsafe-inline' https:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview</title>
+<script>addEventListener("message", function (event) { if (event.source === parent && typeof event.data === "string") { document.open(); document.write(event.data); document.close(); } }, {once: true}); parent.postMessage("stage is ready", "*");</script>
+</head>
+<body></body>
+</html>
