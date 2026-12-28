@@ -33,7 +33,6 @@ import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
-import android.telephony.SmsManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
@@ -74,6 +73,7 @@ public class MainActivity extends Activity {
     private boolean canSpeak;
     private volatile int lastEarError;
     private ValueCallback<Uri[]> files;
+    private PermissionRequest film;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override protected void onCreate(Bundle state) {
@@ -109,7 +109,9 @@ public class MainActivity extends Activity {
             @Override public void onPermissionRequest(PermissionRequest request) {
                 boolean isOurs = HOST.equals(request.getOrigin().getHost());
                 boolean isSound = request.getResources().length == 1 && PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(request.getResources()[0]);
-                if (isOurs && isSound && has(Manifest.permission.RECORD_AUDIO)) request.grant(request.getResources());
+                boolean isFilm = java.util.Arrays.asList(request.getResources()).contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE);
+                if (isOurs && isFilm && !has(Manifest.permission.CAMERA)) { film = request; requestPermissions(new String[]{Manifest.permission.CAMERA}, 4); return; }
+                if (isOurs && (isSound || isFilm) && has(Manifest.permission.RECORD_AUDIO)) request.grant(request.getResources());
                 else request.deny();
             }
             @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
@@ -136,12 +138,39 @@ public class MainActivity extends Activity {
             @Override public void onError(String id) { tell("spoken", id); }
         });
         page.loadUrl(HOME);
+        if (state == null) takeShared(getIntent());
         if (!has(Manifest.permission.RECORD_AUDIO) || !has(Manifest.permission.READ_CONTACTS)) askForBasics();
+    }
+
+    @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); takeShared(intent); }
+
+    /** A picture that was shared to Jarvis from another app, such as a QR code from WhatsApp. */
+    private void takeShared(Intent intent) {
+        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return;
+        Uri from = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+        if (from == null || !"content".equals(from.getScheme())) return;
+        new Thread(() -> {
+            try {
+                android.graphics.BitmapFactory.Options size = new android.graphics.BitmapFactory.Options();
+                size.inJustDecodeBounds = true;
+                try (java.io.InputStream in = getContentResolver().openInputStream(from)) { android.graphics.BitmapFactory.decodeStream(in, null, size); }
+                android.graphics.BitmapFactory.Options smaller = new android.graphics.BitmapFactory.Options();
+                smaller.inSampleSize = Math.max(1, Integer.highestOneBit(Math.max(1, Math.max(size.outWidth, size.outHeight) / 1600)));
+                android.graphics.Bitmap picture;
+                try (java.io.InputStream in = getContentResolver().openInputStream(from)) { picture = android.graphics.BitmapFactory.decodeStream(in, null, smaller); }
+                if (picture == null) return;
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                picture.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, out);
+                tell("photo", android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP));
+            } catch (java.io.IOException | RuntimeException error) {
+                android.util.Log.w("Jarvis", "The shared picture could not be read", error);
+            }
+        }).start();
     }
 
     private void askForBasics() {
         List<String> wanted = new ArrayList<>(List.of(Manifest.permission.RECORD_AUDIO, Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE,
-            Manifest.permission.SEND_SMS, Manifest.permission.READ_CALENDAR));
+            Manifest.permission.CAMERA, Manifest.permission.READ_CALENDAR));
         if (Build.VERSION.SDK_INT >= 33) wanted.add(Manifest.permission.POST_NOTIFICATIONS);
         wanted.removeIf(this::has);
         if (wanted.isEmpty()) return;
@@ -190,6 +219,10 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int request, String[] names, int[] given) {
         super.onRequestPermissionsResult(request, names, given);
+        if (request == 4 && film != null) {
+            if (has(Manifest.permission.CAMERA) && has(Manifest.permission.RECORD_AUDIO)) film.grant(film.getResources()); else film.deny();
+            film = null;
+        }
         if (WakeService.isWanted(this) && WakeService.running == null) WakeService.begin(this);
         tell("permissions", "");
     }
@@ -229,11 +262,6 @@ public class MainActivity extends Activity {
 
     private boolean has(String permission) { return checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED; }
 
-    private boolean canPressSend() {
-        String on = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-        return on != null && on.contains(new ComponentName(this, SendService.class).flattenToString());
-    }
-
     private boolean start(Intent intent) {
         try {
             startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -253,6 +281,13 @@ public class MainActivity extends Activity {
                 Uri mail = Uri.parse("mailto:" + address.substring(6));
                 return start(new Intent(Intent.ACTION_SENDTO, mail).setPackage("com.google.android.gm")) || start(new Intent(Intent.ACTION_SENDTO, mail));
             case "sms": case "mailto": return start(new Intent(Intent.ACTION_SENDTO, uri));
+            case "upi": case "phonepe": case "tez": case "paytmmp": {
+                // The app the owner named, or else the list of all UPI apps
+                String app = kind.equals("phonepe") ? "com.phonepe.app" : kind.equals("tez") ? "com.google.android.apps.nbu.paisa.user" : kind.equals("paytmmp") ? "net.one97.paytm" : null;
+                Intent pay = new Intent(Intent.ACTION_VIEW, Uri.parse("upi://pay?" + uri.getEncodedQuery()));
+                if (app != null && start(new Intent(pay).setPackage(app))) return true;
+                return start(Intent.createChooser(pay, "Pay with"));
+            }
             case "https": case "http": case "geo": return start(new Intent(Intent.ACTION_VIEW, uri));
             default: return false;
         }
@@ -299,8 +334,8 @@ public class MainActivity extends Activity {
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, language).putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true).putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 6)
             .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName())
-            .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L)
-            .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L));
+            .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1300L)
+            .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1300L));
     }
 
     private static String say(String id, String kind, String text) {
@@ -428,6 +463,16 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public boolean showPage(String name, String html) { return here(() -> { Looker.show(MainActivity.this, name, html); return true; }); }
         @JavascriptInterface public boolean shareFile(String name, String html) { return here(() -> Looker.share(MainActivity.this, name, html)); }
+        private java.io.File incoming() { return new java.io.File(getCacheDir(), "incoming"); }
+        @JavascriptInterface public boolean saveChunk(String part, boolean isFirst) {
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(incoming(), !isFirst)) {
+                out.write(android.util.Base64.decode(part, android.util.Base64.DEFAULT));
+                return true;
+            } catch (java.io.IOException | RuntimeException error) { return false; }
+        }
+        @JavascriptInterface public boolean saveDone(String name, String type) {
+            return Looker.give(MainActivity.this, name.replaceAll("[^A-Za-z0-9._-]+", "-"), type, incoming());
+        }
         @JavascriptInterface public void hush() { MAIN.post(() -> voice.stop()); }
 
         @JavascriptInterface public String contacts() {
@@ -447,8 +492,8 @@ public class MainActivity extends Activity {
             try {
                 return new JSONObject().put("microphone", has(Manifest.permission.RECORD_AUDIO)).put("contacts", has(Manifest.permission.READ_CONTACTS))
                     .put("calls", has(Manifest.permission.CALL_PHONE)).put("notes", Build.VERSION.SDK_INT < 33 || has(Manifest.permission.POST_NOTIFICATIONS))
-                    .put("front", Settings.canDrawOverlays(MainActivity.this)).put("send", canPressSend())
-                    .put("sms", has(Manifest.permission.SEND_SMS)).put("calendar", has(Manifest.permission.READ_CALENDAR)).put("notifications", NoteService.running != null)
+                    .put("front", Settings.canDrawOverlays(MainActivity.this)).put("send", false)
+                    .put("sms", false).put("canNotify", false).put("unlimited", getSystemService(android.os.PowerManager.class).isIgnoringBatteryOptimizations(getPackageName())).put("calendar", has(Manifest.permission.READ_CALENDAR)).put("notifications", false)
                     .put("maker", Build.MANUFACTURER).toString();
             } catch (JSONException error) {
                 return "{}";
@@ -459,9 +504,8 @@ public class MainActivity extends Activity {
             MAIN.post(() -> {
                 switch (what) {
                     case "basics": askForBasics(); break;
-                    case "notifications": start(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); break;
+                    case "battery": start(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, self)); break;
                     case "front": start(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, self)); break;
-                    case "send": start(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); break;
                     case "app": start(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, self)); break;
                 }
             });
@@ -476,19 +520,10 @@ public class MainActivity extends Activity {
             return here(() -> start(new Intent(Intent.ACTION_CALL, Uri.parse("tel:" + number))));
         }
 
-        @JavascriptInterface public boolean sendSms(String number, String text) {
-            if (!has(Manifest.permission.SEND_SMS) || !knows(number) || !number.matches("\\+?\\d{8,15}") || text.trim().isEmpty()) return false;
-            try {
-                SmsManager sms = Build.VERSION.SDK_INT >= 31 ? getSystemService(SmsManager.class) : SmsManager.getDefault();
-                sms.sendMultipartTextMessage(number, null, sms.divideMessage(text), null, null);
-                return true;
-            } catch (RuntimeException error) {
-                return false;
-            }
-        }
+        @JavascriptInterface public boolean sendSms(String number, String text) { return false; }
 
-        @JavascriptInterface public String notifications() { NoteService notes = NoteService.running; return notes == null ? "" : notes.all(); }
-        @JavascriptInterface public boolean answer(String id, String text) { NoteService notes = NoteService.running; return notes != null && !text.trim().isEmpty() && notes.reply(id, text); }
+        @JavascriptInterface public String notifications() { return ""; }
+        @JavascriptInterface public boolean answer(String id, String text) { return false; }
 
         @JavascriptInterface public String calendar(double from, double to) {
             JSONArray all = new JSONArray();
@@ -507,19 +542,13 @@ public class MainActivity extends Activity {
 
         /** For the owner to pass on when something doesn't work. Nothing private is in it. */
         @JavascriptInterface public String report() {
-            return "Jarvis 1.2, " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + "\nAllowed: " + permissions()
+            return "Jarvis 1.3, " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + "\nAllowed: " + permissions()
                 + "\nContacts: " + people().size() + "\nListening: " + (WakeService.running != null) + (WakeService.paused ? " (paused)" : "") + ", loudness " + Math.round(WakeService.lastLoud)
                 + ", last score " + WakeService.lastScore + ", of Jarvis alone " + WakeService.lastAlone + ", heard its name " + WakeService.timesCalled + " times" + (WakeService.trouble.isEmpty() ? "" : ", trouble: " + WakeService.trouble)
                 + "\nSpeech recognition: " + SpeechRecognizer.isRecognitionAvailable(MainActivity.this) + ", last error " + lastEarError + "\nVoice: " + canSpeak;
         }
 
-        @JavascriptInterface public boolean sendWhatsApp(String number, String text) {
-            if (SendService.running == null || !knows(number) || !number.matches("\\+\\d{8,15}") || text.trim().isEmpty()) return false;
-            SendService.expect(text);
-            boolean isOpen = here(() -> start(new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + number.substring(1) + "?text=" + Uri.encode(text)))));
-            if (!isOpen) SendService.forget();
-            return isOpen;
-        }
+        @JavascriptInterface public boolean sendWhatsApp(String number, String text) { return false; }
 
         /** Opens an app by its name. Gives back its whole name, or "?" and those that come close. */
         @JavascriptInterface public String openApp(String wanted) {

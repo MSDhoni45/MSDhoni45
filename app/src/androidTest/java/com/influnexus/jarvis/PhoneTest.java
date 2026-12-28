@@ -103,8 +103,10 @@ public class PhoneTest {
         assertNotNull("listening", WakeService.running);
         assertTrue(page("JarvisPhone.isKnown('+919876543210')").equals("true"));
         assertTrue(page("JarvisPhone.isKnown('+919000000000')").equals("false"));
-        String notes = tool("read_notifications", "{}");
-        assertTrue(notes, notes.contains("Kahan ho") && notes.contains("[hidden]") && !notes.contains("483920"));
+        assertFalse(page("import(location.origin+'/web/js/tools.js').then(t=>{window.names2=t.schemas.map(s=>s.name).join()});0").contains("zzz"));
+        Thread.sleep(800);
+        String names = page("window.names2");
+        assertTrue(names, names.contains("record_video") && names.contains("pay") && !names.contains("notification"));
         page("window.seen=null;import(location.origin+'/web/js/phone.js').then(m=>m.lookAt({html:'<!DOCTYPE html><html><body style=\"background:#fc0\"><h1>Hello there</h1></body></html>'})).then(r=>{window.seen=(r.error||'')+' '+(r.picture||'').length+' '+r.facts});0");
         String seen = "null";
         for (int n = 0; n < 60 && seen.equals("null"); n++) { Thread.sleep(500); seen = page("window.seen"); }
@@ -129,6 +131,16 @@ public class PhoneTest {
         assertEquals("1", page("window.names"));
         String alarm = tool("set_clock", "{kind:'alarm',time:'06:30',label:'gym'}");
         assertTrue(alarm, alarm.contains("clock") || alarm.contains("take it"));
+        app.startActivity(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        Thread.sleep(1500);
+        String film = tool("record_video", "{what:'start'}");
+        android.util.Log.i("JarvisTest", "film " + film);
+        Thread.sleep(3500);
+        shell("screencap -p /sdcard/two.png");
+        page("import(location.origin+'/web/js/tools.js').then(t=>t.run({name:'record_video',input:{what:'stop'}},{}));0");
+        Thread.sleep(1500);
+        android.util.Log.i("JarvisTest", "after film " + page("document.querySelector('.recording')?.innerText"));
+        page("document.querySelectorAll('.recording button')[1]?.click();0");
         tool("phone_switch", "{what:'volume',percent:40}");
         app.startActivity(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         Thread.sleep(1500);

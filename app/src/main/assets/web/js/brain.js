@@ -9,7 +9,7 @@ import {History, replayable, toolCalls, visibleText} from "./history.js";
 import {hasDevanagari, languageOf} from "./language.js";
 import {DONE, ONE_MOMENT, stepLimit} from "./lines.js";
 import {asBlock} from "./photo.js";
-import {costOf} from "./prices.js";
+import {costOf, STANDARD_MODEL} from "./prices.js";
 import {problem} from "./problems.js";
 import {contextBlock, systemPrompt} from "./prompts.js";
 import {sourcesOf} from "./sources.js";
@@ -23,6 +23,8 @@ const LONGEST_PLAIN = 150_000;
 // After such a pause a new conversation begins by itself. The old one can be opened again.
 export const TOO_LONG_AGO = 8 * 3600_000;
 const MOMENT = 2000;
+const STRONGER = "claude-sonnet-5-6";
+const PLANNING = /\b(?:business|company|startup|marketing|launch|content)\s+(?:plan|strategy|idea|ideas|model)\b|\bhow (?:to|do i|can i|could i) (?:build|start|make|create)\b.*\b(?:company|startup|business|app|platform|product|like)\b/i;
 const BUILDING = /\b(?:web\s?-?site|web\s?-?page|landing\s?-?page|home\s?-?page|portfolio page)\b|वेबसाइट|वेब साइट/i;
 const TITLE_LENGTH = 80;
 const ONLY_A_PHOTO = "Look at this photo and say what matters in it.";
@@ -156,7 +158,11 @@ export class Brain {
       hasReply: false, refusals: 0, size: 0,
     };
     request.talk = this.#talk;
-    request.talk.history.use(model);
+    // The quick Claude is right for talking. A website or a plan for a company goes to a stronger one, and small talk after it back.
+    const isBig = BUILDING.test(request.text) || PLANNING.test(request.text);
+    if (BUILDING.test(request.text)) this.#talk.isBuilding = true;
+    else if (request.text.length > 12 && this.#talk.isBuilding && !/\b(?:page|site|colou?r|section|button|header|footer|font|design|picture|image|change|make|add|remove|logo|text)\b/i.test(request.text)) this.#talk.isBuilding = false;
+    request.talk.history.use((isBig || this.#talk.isBuilding) && this.#settings.isStrongForBig && model === STANDARD_MODEL ? STRONGER : model);
   }
 
   #leave(hint) {
@@ -211,7 +217,6 @@ export class Brain {
     this.#startStretch(request);
     const {claudeKey} = this.#settings;
     // A page that is to look good is worth more thought than the weather.
-    if (BUILDING.test(request.text)) request.talk.isBuilding = true;
     const effort = request.talk.isBuilding ? "high" : this.#settings.effort;
     return call(claudeKey, {...request.talk.history.toKeep(), effort}, request.stopper.signal, item => this.#take(request, item));
   }

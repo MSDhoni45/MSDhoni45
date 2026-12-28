@@ -7,9 +7,6 @@ A=com.influnexus.jarvis
 timeout 120 adb install -t -g app/build/outputs/apk/debug/app-debug.apk
 timeout 120 adb install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 timeout 20 adb shell appops set $A SYSTEM_ALERT_WINDOW allow
-timeout 20 adb shell cmd notification allow_listener $A/$A.NoteService
-timeout 20 adb shell "cmd notification post -t Maira tag1 'Kahan ho?'"
-timeout 20 adb shell "cmd notification post -t Bank tag2 'Your OTP is 483920'"
 C="timeout 20 adb shell content insert --uri content://com.android.contacts"
 $C/raw_contacts --bind account_type:n: --bind account_name:n:
 $C/data --bind raw_contact_id:i:1 --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:Vivek

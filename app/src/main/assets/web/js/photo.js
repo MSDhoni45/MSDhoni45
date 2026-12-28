@@ -6,13 +6,33 @@ const QUALITY = .82;
 const SMALL_SIDE = 360;
 const SMALL_QUALITY = .7;
 
+import readCode from "./jsqr.js";
+
 export async function readPhoto(file) {
-  // Returns {data, type, thumb}: what Claude gets, in base64, and the address of a small one
+  // Returns {data, type, thumb, code}: what Claude gets, in base64, the address of a small one, and what a QR code in it says
   const picture = await decode(file);
   const large = drawn(picture, LONGEST_SIDE, QUALITY);
   const thumb = drawn(picture, SMALL_SIDE, SMALL_QUALITY);
+  const code = codeIn(picture);
   picture.close?.();
-  return {data: large.slice(large.indexOf(",") + 1), type: "image/jpeg", thumb};
+  return {data: large.slice(large.indexOf(",") + 1), type: "image/jpeg", thumb, code};
+}
+
+function codeIn(picture) {
+  // Two sizes, because a small code gets lost in one and a large photo is slow in the other
+  for (const side of [900, 1800]) {
+    const scale = Math.min(1, side / Math.max(picture.width, picture.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(picture.width * scale);
+    canvas.height = Math.round(picture.height * scale);
+    const brush = canvas.getContext("2d", {willReadFrequently: true});
+    brush.fillStyle = "#fff";
+    brush.fillRect(0, 0, canvas.width, canvas.height);
+    brush.drawImage(picture, 0, 0, canvas.width, canvas.height);
+    const found = readCode(brush.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
+    if (found?.data) return found.data.slice(0, 1500);
+  }
+  return "";
 }
 
 function drawn(picture, longestSide, quality) {

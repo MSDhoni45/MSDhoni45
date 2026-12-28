@@ -186,6 +186,19 @@ final class Looker {
         box.show();
     }
 
+    static boolean give(Activity app, String name, String type, java.io.File from) {
+        if (Build.VERSION.SDK_INT < 29) return false;
+        ContentValues about = new ContentValues();
+        about.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+        about.put(MediaStore.MediaColumns.MIME_TYPE, type);
+        Uri file = app.getContentResolver().insert(type.startsWith("video/") ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Downloads.EXTERNAL_CONTENT_URI, about);
+        if (file == null) return false;
+        try (OutputStream out = app.getContentResolver().openOutputStream(file)) { java.nio.file.Files.copy(from.toPath(), out); }
+        catch (java.io.IOException | NullPointerException error) { return false; }
+        app.startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, file).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Saved. Share it?"));
+        return true;
+    }
+
     static boolean share(Activity app, String name, String html) {
         // It goes to the downloads, and from there to the app the owner chooses.
         if (Build.VERSION.SDK_INT < 29) return false;
