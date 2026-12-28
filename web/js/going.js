@@ -5,6 +5,21 @@ import {make, makeButton} from "./dom.js";
 
 const SECONDS = 4;
 
+export function offer(card) {
+  // In a browser another app opens only by the owner's touch. So the button comes at once, large and alone.
+  const box = make("dialog", "going");
+  const close = () => { box.close(); box.remove(); };
+  const go = make("a", "button main large", card.button.label);
+  go.href = card.button.href;
+  if (/^https?:/.test(go.href)) go.target = "_blank";
+  go.rel = "noopener noreferrer";
+  go.addEventListener("click", () => setTimeout(close, 300));
+  box.append(make("h2", "", card.title), ...card.facts.map(([, value]) => make("p", "", value)), ...(card.text ? [make("blockquote", "", card.text)] : []),
+    go, makeButton("large", "Close", close));
+  document.body.append(box);
+  box.showModal();
+}
+
 export function goesAhead({title, facts, text = ""}, signal) {
   return new Promise(resolve => {
     const box = make("dialog", "going");

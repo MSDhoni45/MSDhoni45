@@ -32,6 +32,13 @@ export class Sites {
     return site;
   }
 
+  rewrite(site, html) {
+    site.html = whole(html);
+    site.at = Date.now();
+    this.#save();
+    return site;
+  }
+
   change(site, find, replace) {
     // Returns how often the words were there. Only a single place is changed, so that nothing happens by mistake.
     const count = site.html.split(find).length - 1;
@@ -60,12 +67,14 @@ export function siteFile({name, html}) {
   return new File([html], `${safe}.html`, {type: "text/html"});
 }
 
+let openLive = null;
+export const useStudio = open => { openLive = open; };
+
 export function siteCard(site) {
   const save = {label: "Share or save the file", act: () => phone?.shareFile ? phone.shareFile(siteFile(site).name, site.html) : giveFile(siteFile(site), site.name)};
-  const open = {label: "Open the website", act: () => phone.showPage(site.name, site.html)};
+  const open = {label: "Open the website", act: () => { openLive(site); return true; }};
   return {
-    icon: "globe", title: site.name, facts: [], note: phone?.showPage ? "Shows the finished page. It is on this device only until you put it online."
-      : "The page is one file. Save it, then open it in the browser.",
-    button: phone?.showPage ? open : save, others: phone?.showPage ? [save] : [],
+    icon: "globe", title: site.name, facts: [], note: "Shows the page. It is on this device only until you put it online.",
+    button: open, others: [save],
   };
 }
