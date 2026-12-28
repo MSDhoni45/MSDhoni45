@@ -335,7 +335,26 @@ const TOOLS = [
       if (!/<\/html>\s*$/i.test(html)) throw new Refused("The file isn't whole: it must end with </html>. Make it a little shorter.");
       const site = app.sites.add(name, html);
       app.addCard(siteCard(site), {name: "show_website", input: {id: site.id}});
-      return pictured(`Made as ${site.id}. The button "Open the website" is on the screen. It is not online.`, site);
+      app.showSite?.(site);
+      return pictured(`Made as ${site.id}. The owner sees it on the screen now, and has watched it grow. It is not online.`, site);
+    },
+  },
+  {
+    name: "continue_website",
+    description: "Goes on with a page that was cut off in the middle, for example because the owner wanted a change. Give only what comes "
+      + "after the last character that is there, up to </html>. Never write again what is there already.",
+    input: {id: text("Its id, such as w1"), html: text("The rest of the file")},
+    needs: ["id", "html"],
+    label: input => ["Going on with the website", input.id ?? ""],
+    run: async ({id, html}, app) => {
+      const site = app.sites.find(id);
+      if (!site) throw new Refused(`There is no website ${id}.`);
+      if (/<\/html>\s*$/i.test(site.html)) throw new Refused("That page is whole. Use change_website.");
+      if (!/<\/html>\s*$/i.test(html)) throw new Refused("It must end with </html>.");
+      app.sites.rewrite(site, site.html + html);
+      app.addCard(siteCard(site), {name: "show_website", input: {id}});
+      app.showSite?.(site);
+      return pictured("The page is whole now, and the owner sees it.", site);
     },
   },
   {
@@ -349,7 +368,9 @@ const TOOLS = [
       if (!site) throw new Refused(`There is no website ${id}. There are: ${app.sites.all.map(one => `${one.id} ${one.name}`).join(", ") || "none"}.`);
       const count = app.sites.change(site, find, replace);
       if (count !== 1) throw new Refused(count ? `That stands there ${count} times. Give a longer part.` : "That doesn't stand there. read_website shows the file.");
-      return pictured(`Changed. The button opens the new version.`, site);
+      app.showSite?.(site);
+      const isWhole = /<\/html>\s*$/i.test(site.html);
+      return isWhole ? pictured("Changed. The owner sees it.", site) : "Changed. The page isn't whole yet: go on with continue_website.";
     },
   },
   {
@@ -515,23 +536,30 @@ export function atOnce(words, contacts) {
     ?? /^record\s+(?:a\s+|me\s*|the\s+)?(front|selfie)?\s*(?:video)?(?:\s+(?:of me|now))*$/i.exec(said) ?? [null, null];
   if (isFront !== null) return {name: "record_video", input: {what: "start", front: Boolean(isFront)}, says: "Recording."};
   if (/^(?:stop|end|finish)\s+(?:the\s+)?(?:recording|video)$/i.test(said)) return {name: "record_video", input: {what: "stop"}, says: "Stopped."};
-  if (!phone) return null;
   const [, light] = /^(?:turn|switch)\s+(on|off)\s+(?:the\s+)?(?:torch|flashlight|flash light)$/i.exec(said) ?? /^(?:torch|flashlight)\s+(on|off)$/i.exec(said) ?? [];
-  if (light && !isMacApp) return {name: "phone_switch", input: {what: `torch_${light.toLowerCase()}`}, says: `Torch ${light.toLowerCase()}.`};
+  if (light && phone && !isMacApp) return {name: "phone_switch", input: {what: `torch_${light.toLowerCase()}`}, says: `Torch ${light.toLowerCase()}.`};
   const [, chat] = /^(?:open|show)\s+(?:the\s+|my\s+)?(?:whatsapp\s+)?chat\s+(?:of|with)\s+(.{2,40})$/i.exec(said) ?? /^(?:open|show)\s+(.{2,40}?)(?:'s)?\s+(?:whatsapp\s+)?chat(?:\s+(?:on|in)\s+whatsapp)?$/i.exec(said) ?? [];
   if (chat) {
     const person = contacts.only(chat);
-    return person?.numbers[0]?.startsWith("+") ? {name: "open_chat", input: {name: person.name, number: person.numbers[0]}, says: `Opening the chat with ${person.name}.`} : null;
+    return person?.numbers[0]?.startsWith("+") ? {name: "open_chat", card: () => chatCard({name: person.name, number: person.numbers[0]}), input: {name: person.name, number: person.numbers[0]}, says: `Opening the chat with ${person.name}.`} : null;
+  }
+  // "WhatsApp Vivek that I will call later" is plain, too. Anything longer or less clear is for Claude.
+  const [, who, words2] = /^(?:whatsapp|message|text|send\s+(?:a\s+)?(?:whatsapp\s+)?message\s+to|send\s+(?:a\s+)?whatsapp\s+to)\s+(?:to\s+)?(.{2,40}?)\s+(?:that|saying)\s+((?:i|i'm|i'll|i've|we|we'll|we're)\b.{2,200})$/i.exec(said) ?? [];
+  if (who) {
+    const person = contacts.only(who);
+    if (!person?.numbers[0]?.startsWith("+")) return null;
+    const input = {app: "whatsapp", name: person.name, number: person.numbers[0], text: words2[0].toUpperCase() + words2.slice(1)};
+    return {name: "message", card: () => messageCard(input), input, says: `Your message to ${person.name} is ready.`};
   }
   const [, called] = /^(?:call|phone|ring|dial|कॉल|फोन|फ़ोन)(?:\s+(?:to|up|करो))?\s+(.{2,40})$/i.exec(said)
     ?? /^(.{2,40}?)\s+(?:ko|को)\s+(?:call|phone|fon|कॉल|फोन|फ़ोन)(?:\s+(?:karo|kar do|kardo|karna|lagao|laga do|kijiye|करो|कर दो|करना|लगाओ|लगा दो|कीजिए))?$/i.exec(said) ?? [];
   if (called) {
     const person = contacts.only(called.replace(/^my\s+/i, ""));
-    if (!person || !JSON.parse(phone.permissions()).calls || !phone.isKnown(person.numbers[0])) return null;
-    return {name: "call", input: {name: person.name, number: person.numbers[0]}, says: `Calling ${person.name}.`};
+    if (!person?.numbers.length || (phone && (!JSON.parse(phone.permissions()).calls || !phone.isKnown(person.numbers[0])))) return null;
+    return {name: "call", card: () => callCard({name: person.name, number: person.numbers[0]}), input: {name: person.name, number: person.numbers[0]}, says: `Calling ${person.name}.`};
   }
   const [, app] = /^(?:open|launch|start|खोलो|ओपन)\s+(?:the\s+|my\s+)?([\p{L}\p{N} ]{2,25}?)(?:\s+app)?$/iu.exec(said) ?? /^([\p{L}\p{N} ]{2,25}?)\s+(?:kholo|khol do|open karo|खोलो|खोल दो|ओपन करो)$/iu.exec(said) ?? [];
-  return app ? {name: "open_app", input: {name: app}, says: `Opening ${app}.`} : null;
+  return app && phone ? {name: "open_app", input: {name: app}, says: `Opening ${app}.`} : null;
 }
 
 const isOnlySome = () => Boolean(phone && JSON.parse(phone.permissions()).onlySome);

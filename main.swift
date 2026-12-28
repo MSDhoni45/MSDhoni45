@@ -473,7 +473,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
         case "battery": return power()
         case "calendar": return calendar(number(0), number(1))
         case "report":
-            return "Jarvis for Mac 1.2, macOS \(ProcessInfo.processInfo.operatingSystemVersionString)\nAllowed: \(answer("permissions", []))\nContacts: \(People.all().count)\n"
+            return "Jarvis for Mac 1.3, macOS \(ProcessInfo.processInfo.operatingSystemVersionString)\nAllowed: \(answer("permissions", []))\nContacts: \(People.all().count)\n"
                 + "Listening: \(ear.isOn)\(ear.isPaused ? " (paused)" : ""), loudness \(Int(ear.loudness)), last score \(ear.score), of Jarvis alone \(ear.short), heard its name \(ear.times) times"
                 + (ear.trouble.isEmpty ? "" : ", trouble: \(ear.trouble)")
         case "notifications": return ""
@@ -596,6 +596,9 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
                     const {lookAt} = await import(location.origin + "/js/phone.js");
                     const site = await lookAt({address: "https://www.influnexus.com"}), own = await lookAt({html: "<!DOCTYPE html><html><body style='background:#fc0'><h1>Hello there</h1><script>nothingHere()</script></body></html>"});
                     out.push("SITE " + (site.error ?? site.picture.length + " " + site.facts.slice(0, 900)), "OWN " + (own.error ?? own.picture.length + " " + own.trouble + " " + own.facts.slice(0, 300)));
+                    const {Studio} = await import(location.origin + "/js/studio.js"); const {Sites} = await import(location.origin + "/js/sites.js");
+                    const live = new Studio({sites: new Sites({keep() {}}), onChange() {}}); live.write("make_website", '{"name":"Try","html":"<!DOCTYPE html><html><head><style>h1{color:rgb(1,2,3)}</style></head><body><h1>Growing</h1><p>and mo');
+                    await new Promise(done => setTimeout(done, 2500)); const seen = document.querySelector("#studio iframe").contentDocument; out.push("LIVE " + seen?.body?.innerText + " " + (seen?.querySelector("h1") && getComputedStyle(seen.querySelector("h1")).color)); live.close();
                     window.sitePicture = site.picture;
                     return out.join(" | ");
                     """, arguments: [:], inFrame: nil, in: .page) { result, error in

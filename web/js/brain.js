@@ -25,7 +25,7 @@ export const TOO_LONG_AGO = 8 * 3600_000;
 const MOMENT = 2000;
 const STRONGER = "claude-sonnet-5-6";
 const PLANNING = /\b(?:business|company|startup|marketing|launch|content)\s+(?:plan|strategy|idea|ideas|model)\b|\bhow (?:to|do i|can i|could i) (?:build|start|make|create)\b.*\b(?:company|startup|business|app|platform|product|like)\b/i;
-const BUILDING = /\b(?:web\s?-?site|web\s?-?page|landing\s?-?page|home\s?-?page|portfolio page)\b|वेबसाइट|वेब साइट/i;
+export const BUILDING = /\b(?:web\s?-?site|web\s?-?page|landing\s?-?page|home\s?-?page|portfolio page)\b|वेबसाइट|वेब साइट/i;
 const TITLE_LENGTH = 80;
 const ONLY_A_PHOTO = "Look at this photo and say what matters in it.";
 
@@ -140,6 +140,8 @@ export class Brain {
         this.#close(request, FAILED, problem("internal"));
       }
       for (const timer of request.moments.values()) clearTimeout(timer);
+      // If the owner has just asked for a change, the next request goes on with the same page.
+      if (!this.#waiting.length) this.#calls.onEnd?.(request.isWhole);
       this.#keep(request, false);
       this.#running = null;
     }
@@ -159,8 +161,8 @@ export class Brain {
     };
     request.talk = this.#talk;
     // The quick Claude is right for talking. A website or a plan for a company goes to a stronger one, and small talk after it back.
-    const isBig = BUILDING.test(request.text) || PLANNING.test(request.text);
-    if (BUILDING.test(request.text)) this.#talk.isBuilding = true;
+    const isBig = BUILDING.test(request.text) || request.isBuilding || PLANNING.test(request.text);
+    if (BUILDING.test(request.text) || request.isBuilding) this.#talk.isBuilding = true;
     else if (request.text.length > 12 && this.#talk.isBuilding && !/\b(?:page|site|colou?r|section|button|header|footer|font|design|picture|image|change|make|add|remove|logo|text)\b/i.test(request.text)) this.#talk.isBuilding = false;
     request.talk.history.use((isBig || this.#talk.isBuilding) && this.#settings.isStrongForBig && model === STANDARD_MODEL ? STRONGER : model);
   }
@@ -217,7 +219,7 @@ export class Brain {
     this.#startStretch(request);
     const {claudeKey} = this.#settings;
     // A page that is to look good is worth more thought than the weather.
-    const effort = request.talk.isBuilding ? "high" : this.#settings.effort;
+    const effort = request.talk.isBuilding ? "medium" : this.#settings.effort;
     return call(claudeKey, {...request.talk.history.toKeep(), effort}, request.stopper.signal, item => this.#take(request, item));
   }
 
@@ -247,6 +249,7 @@ export class Brain {
   #take(request, item) {
     // Shows a part of a reply that has just come in.
     if (request.stopper.signal.aborted) return;
+    if (item.writes) return this.#calls.onWrites?.(item.writes, item.json);
     if (item.text !== undefined) {
       const last = request.received.at(-1);
       if (last?.type === "text") last.text += item.text;
@@ -254,6 +257,7 @@ export class Brain {
       request.hasSpoken ||= request.isAloud;
       request.view.addText(item.text);
       this.#feed.add(item.text);
+      this.#calls.onText?.(last?.type === "text" ? last.text : item.text);
       return;
     }
     const block = item.starts ?? item.ends;
@@ -277,6 +281,7 @@ export class Brain {
 
   #startStep(request, id, label) {
     request.view.startStep(id, ...label);
+    this.#calls.onStep?.(...label);
     request.moments.set(id, setTimeout(() => {
       if (request.isAloud && !request.hasSpoken) this.#calls.sayLine(ONE_MOMENT, isHindi(request.text));
       request.hasSpoken = true;
@@ -321,6 +326,7 @@ export class Brain {
       return this.#close(request, CUT_OFF, problem("ended_early"));
     }
     request.talk.refusals = 0;
+    request.isWhole = true;
     request.view.close({sources: sourcesOf(request.replies)});
     return true;
   }
