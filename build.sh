@@ -21,5 +21,6 @@ done
 cp hey.wav out/iphonesimulator/Payload/Jarvis.app/
 codesign --force -s - out/iphonesimulator/Payload/Jarvis.app
 codesign --force -s - out/iphoneos/Payload/Jarvis.app
+otool -L out/iphoneos/Payload/Jarvis.app/Jarvis | grep swift
 file out/iphoneos/Payload/Jarvis.app/Jarvis
 (cd out/iphoneos && zip -qr ../Jarvis-iPhone.ipa Payload)

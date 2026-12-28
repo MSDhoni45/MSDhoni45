@@ -634,7 +634,7 @@ final class Jarvis: UIViewController, WKUIDelegate, WKNavigationDelegate, AVSpee
         func go() {
             self.page.evaluateJavaScript("JSON.stringify([document.body.dataset.state, document.querySelector('#panel-title').textContent, isSecureContext, speechSynthesis.getVoices().length, innerWidth, innerHeight, getComputedStyle(document.querySelector('#panel > header')).paddingTop, JarvisPhone.report()])") { found, error in
                 log("page \(found ?? "nil") \(error.map(String.init(describing:)) ?? "")")
-                self.page.callAsyncJavaScript("""
+                self.page.__callAsyncJavaScript("""
                     window.names = 0; const old = window.fromPhone; window.fromPhone = (a, b) => { if (a === "name") window.names++; old(a, b); };
                     const {run, schemas, atOnce} = await import(location.origin + "/js/tools.js"); const {Contacts} = await import(location.origin + "/js/contacts.js");
                     const contacts = new Contacts({people: [], keep() {}}); contacts.replace(JSON.parse(JarvisPhone.contacts()));
@@ -646,8 +646,8 @@ final class Jarvis: UIViewController, WKUIDelegate, WKNavigationDelegate, AVSpee
                     out.push("SITE " + (site.error ?? site.picture.length + " " + site.facts.slice(0, 900)), "OWN " + (own.error ?? own.picture.length + " " + own.trouble + " " + own.facts.slice(0, 300)));
                     window.sitePicture = site.picture;
                     return out.join(" | ");
-                    """, arguments: [:], in: nil, in: .page) { result in
-                    log("tools \(result)")
+                    """, arguments: [:], inFrame: nil, in: .page) { result, error in
+                    log("tools \(result ?? "nil") \(error.map(String.init(describing:)) ?? "")")
                     let bytes = (try? Data(contentsOf: resources.appendingPathComponent("hey.wav"))) ?? Data()
                     let sound = [Int16](repeating: 0, count: 32000) + bytes.dropFirst(44).withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }.map { Int16(Float($0) * 0.03) } + [Int16](repeating: 0, count: 16000)
                     self.ear.stop()
