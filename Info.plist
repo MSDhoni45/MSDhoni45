@@ -6,11 +6,12 @@
 <key>CFBundleExecutable</key><string>Jarvis</string>
 <key>CFBundleIconFile</key><string>Jarvis</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.1</string>
-<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleShortVersionString</key><string>1.2</string>
+<key>CFBundleVersion</key><string>3</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+<key>NSCameraUsageDescription</key><string>To take photos and record videos when you ask for it.</string>
 <key>NSMicrophoneUsageDescription</key><string>To hear "Hey Jarvis" and what you say after it.</string>
 <key>NSSpeechRecognitionUsageDescription</key><string>To turn what you say after "Hey Jarvis" into words.</string>
 <key>NSContactsUsageDescription</key><string>To find the number when you say a name.</string>

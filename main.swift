@@ -250,6 +250,8 @@ enum People {
 // How sure it has to be of "Jarvis" alone
 let SHORT: Float = 0.9
 
+let incoming = FileManager.default.temporaryDirectory.appendingPathComponent("incoming")
+
 func json(_ value: Any) -> String {
     guard let data = try? JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed]) else { return "null" }
     return String(decoding: data, as: UTF8.self)
@@ -259,7 +261,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
     let files = Files(), ear = Ear(), voice = AVSpeechSynthesizer()
     var window: NSWindow!, page: WKWebView!, sign: NSStatusItem!
     var isReady = false, waiting: [String] = [], spoken: [ObjectIdentifier: String] = [:]
-    static let methods = ["kind", "ready", "wake", "wakeWanted", "isListening", "listen", "stopListening", "abortListening", "voices", "speak", "hush", "contacts", "hints", "look", "showPage", "shareFile",
+    static let methods = ["kind", "ready", "wake", "wakeWanted", "isListening", "listen", "stopListening", "abortListening", "voices", "speak", "hush", "contacts", "hints", "look", "showPage", "shareFile", "saveChunk", "saveDone",
         "permissions", "allow", "open", "isKnown", "call", "sendWhatsApp", "sendSms", "openApp", "volume", "settingsPage", "battery", "calendar", "report",
         "notifications", "answer", "alarm", "timer", "play", "torch"]
 
@@ -413,6 +415,18 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
             guard let file = fileFor(text(0), text(1)) else { return false }
             give(file)
             return true
+        case "saveChunk":
+            guard let part = Data(base64Encoded: text(0)) else { return false }
+            if flag(1) { FileManager.default.createFile(atPath: incoming.path, contents: nil) }
+            guard let file = try? FileHandle(forWritingTo: incoming) else { return false }
+            defer { try? file.close() }
+            return (try? file.seekToEnd()) != nil && (try? file.write(contentsOf: part)) != nil
+        case "saveDone":
+            let named = FileManager.default.temporaryDirectory.appendingPathComponent(text(0).replacingOccurrences(of: "/", with: "-"))
+            try? FileManager.default.removeItem(at: named)
+            guard (try? FileManager.default.moveItem(at: incoming, to: named)) != nil else { return false }
+            give(named)
+            return true
         case "stopListening": ear.finish()
         case "abortListening": ear.abort()
         case "voices":
@@ -459,7 +473,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
         case "battery": return power()
         case "calendar": return calendar(number(0), number(1))
         case "report":
-            return "Jarvis for Mac 1.1, macOS \(ProcessInfo.processInfo.operatingSystemVersionString)\nAllowed: \(answer("permissions", []))\nContacts: \(People.all().count)\n"
+            return "Jarvis for Mac 1.2, macOS \(ProcessInfo.processInfo.operatingSystemVersionString)\nAllowed: \(answer("permissions", []))\nContacts: \(People.all().count)\n"
                 + "Listening: \(ear.isOn)\(ear.isPaused ? " (paused)" : ""), loudness \(Int(ear.loudness)), last score \(ear.score), of Jarvis alone \(ear.short), heard its name \(ear.times) times"
                 + (ear.trouble.isEmpty ? "" : ", trouble: \(ear.trouble)")
         case "notifications": return ""
@@ -553,7 +567,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
     }
     func webView(_ view: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
                  decisionHandler: @escaping (WKPermissionDecision) -> Void) {
-        decisionHandler(origin.host == "127.0.0.1" && type == .microphone ? .grant : .deny)
+        decisionHandler(origin.host == "127.0.0.1" ? .grant : .deny)
     }
     func webView(_ view: WKWebView, runOpenPanelWith wanted: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
         let panel = NSOpenPanel()
