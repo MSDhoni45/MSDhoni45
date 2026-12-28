@@ -488,3 +488,13 @@ ol.plain { list-style: decimal; }
 .report { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8125rem; }
 #panel textarea { padding: .6rem .7rem; }
 .recording video { width: 100%; max-height: 55vh; background: #000; }
+
+/* Phones whose part for web pages was never updated can't mix colours or measure a page as newer ones do. */
+@supports not (color: color-mix(in oklab, red, blue)) {
+  :root {
+    --field: #051021; --raised: #08182d; --text: #dcebfa; --muted: #8fb4d6; --edge: #2f86c9; --mid: #2874ae; --dim: #1a4a70; --deep: #0b2338; --rule: #0f2f4a;
+    --glass: rgba(60, 160, 255, .09); --haze: rgba(60, 160, 255, .2); --amber-edge: #9a6c20; --amber-field: #1b150e; --red-edge: #bf4149; --red-field: #1b0a10; --red-text: #ffccd0; --on-neon: #00121f;
+  }
+  .main:hover { background: var(--neon); }
+}
+@supports not (height: 1dvh) { :root { --seen: 100vh; } }
