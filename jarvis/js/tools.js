@@ -5,7 +5,7 @@
 // chooseContact(), setVoice(when).
 
 import {
-  calendarCard, callCard, contactCard, emailCard, mapCard, messageCard, NotPossible, openCard, photoCard, SEARCH_PLACES,
+  calendarCard, callCard, chatCard, contactCard, emailCard, mapCard, messageCard, MIND_NAMES, mindCard, NotPossible, PAY_NAMES, payCard, openCard, photoCard, SEARCH_PLACES,
   searchCard, textCard, tidyNumber,
 } from "./actions.js";
 import {battery, canPickContacts, deviceName, isComputer, isIPhoneApp, thisDevice, zone} from "./device.js";
@@ -13,6 +13,7 @@ import {goesAhead} from "./going.js";
 import {NotRemembered} from "./memory.js";
 import {isMacApp, lookAt, phone, sentByPhone} from "./phone.js";
 import {untrusted} from "./prompts.js";
+import {isRecording, record, stopRecording} from "./record.js";
 import {timeLeft, whenDue} from "./reminders.js";
 import {see, siteCard} from "./sites.js";
 
@@ -36,8 +37,9 @@ const TOOLS = [
   {
     name: "search_in",
     description: "Shows the results for some words in Google, YouTube or another site or its app. Use it when the owner "
-      + "wants to see or choose something there, such as a video, a song or a picture. To find something out yourself, use "
-      + "web_search.",
+      + "wants to see or choose something there, such as a video, a song or a picture, and for ordering and booking: food (swiggy, zomato), "
+      + "groceries (blinkit), shopping (amazon, flipkart), hotels (hotels, booking) and flights. The owner chooses and pays there. To find "
+      + "something out yourself, use web_search.",
     input: {where: {type: "string", enum: SEARCH_PLACES}, words: text("What to search for")},
     needs: ["where", "words"],
     label: input => ["Preparing a search", input.words],
@@ -77,6 +79,56 @@ const TOOLS = [
     needs: ["app", "text"],
     label: input => ["Preparing a message", input.name ?? input.number ?? ""],
     card: input => messageCard(input),
+  },
+  {
+    name: "open_chat",
+    description: "Opens the WhatsApp chat with somebody, without writing anything. You can't see what is in it. Look the number up with find_contact first.",
+    input: {number: text("With + and the country code"), name: text("Whose chat it is")},
+    needs: ["number"],
+    label: input => ["Opening a chat", input.name ?? input.number],
+    card: input => chatCard(input),
+  },
+  {
+    name: "pay",
+    description: "Prepares a UPI payment: puts a button on the screen that opens PhonePe, Google Pay, Paytm or another UPI app with the "
+      + "receiver and the amount filled in. The owner checks it and enters the PIN there. Only when the owner has asked in their own words "
+      + "to pay and has said the amount. The UPI ID comes from the owner, a remembered fact, or a payment QR code in a photo they have "
+      + "given you. If you have none, ask for a photo or screenshot of the QR code with ask_for_photo.",
+    input: {upi_id: text("Such as name@okaxis. In a QR code it stands behind pa="), name: text("Who gets it, as the QR code or the owner names them"),
+      amount: text("In rupees, as the owner said it, such as 5000"), note: text("What for, in a few words"), app: {type: "string", enum: PAY_NAMES, description: "any unless the owner names one"}},
+    needs: ["upi_id", "amount"],
+    label: input => ["Preparing a payment", input.name ?? input.upi_id],
+    card: input => payCard(input),
+    isForNow: true,
+  },
+  {
+    name: "give_to",
+    description: "Hands a task over to ChatGPT, Claude, Claude Code or Perplexity, when the owner asks for that one by name. Write the whole task as a "
+      + "good, complete prompt. The owner presses send there. You don't see the answer.",
+    input: {where: {type: "string", enum: MIND_NAMES}, task: text("The whole prompt")},
+    needs: ["where", "task"],
+    label: input => ["Handing a task over", input.where],
+    card: input => mindCard(input),
+  },
+  {
+    name: "record_video",
+    description: "Opens the camera and starts recording a video at once, or stops the one that runs. The owner sees it and can stop it, too. Afterwards they save or share it.",
+    input: {what: {type: "string", enum: ["start", "stop"]}, front: {type: "boolean", description: "true for the camera that looks at the owner"}, seconds: {type: "integer", description: "Stop by itself after so long. Leave it out if the owner didn't say."}},
+    needs: ["what"],
+    label: input => [input.what === "stop" ? "Stopping the video" : "Recording a video", ""],
+    run: async ({what, front = false, seconds = 0}, app) => {
+      if (what === "stop") return stopRecording() ? "Stopped. The owner can save it now." : "Nothing is being recorded.";
+      if (isRecording()) return "It is recording already.";
+      if (seconds < 0 || seconds > 600) throw new Refused("At most 600 seconds.");
+      phone?.wake?.(false);
+      try {
+        await record({front, seconds, onChange: () => app.recordingChanged?.()});
+      } catch (error) {
+        app.recordingChanged?.();
+        throw new Refused(error.name === "NotAllowedError" ? "The camera isn't allowed. The owner allows it for Jarvis in the settings of the device." : "The camera couldn't be opened.");
+      }
+      return "It is recording now. The owner touches Stop when it is enough.";
+    },
   },
   {
     name: "email",
@@ -449,15 +501,28 @@ PHONE_TOOLS.push(
     },
   },
 );
+// The Android app from the internet has no right to read notifications or to press send, or Google's protection would block it.
+const canNotify = Boolean(phone && JSON.parse(phone.permissions()).canNotify);
 const NOT_WITH_APPLE = ["set_clock", "play_music", "read_notifications", "answer_notification"];
-if (phone) TOOLS.push(...PHONE_TOOLS.filter(({name}) => !(isMacApp || isIPhoneApp) || !NOT_WITH_APPLE.includes(name)));
+if (phone) TOOLS.push(...PHONE_TOOLS.filter(({name}) => !(isMacApp || isIPhoneApp) || !NOT_WITH_APPLE.includes(name)).filter(({name}) => canNotify || !/notification/.test(name)));
 
 export function atOnce(words, contacts) {
   // "Call Myra" and "open YouTube" need no thinking, so in the Android app they are done straight away. Gives back {name, input,
   // says}, or null for everything that isn't as plain as that.
-  if (!phone) return null;
   const said = words.trim().replace(/[.!?।]+$/, "").replace(/^(?:(?:hey|hi|ok|okay|हे|ओके)[\s,]+)?(?:jarvis|jarvi|javis|जार्विस|जारविस)[\s,.!?]+/i, "")
-    .replace(/[\s,]+(?:jarvis|जार्विस|जारविस|please|plz|प्लीज)$/i, "").replace(/^(?:please|can you|could you)\s+/i, "");
+    .replace(/[\s,]+(?:jarvis|जार्विस|जारविस|please|plz|प्लीज)$/i, "").replace(/^(?:(?:please|can you|could you|will you|just|now)\s+)+/i, "");
+  const [, isFront] = /^(?:open|start|turn on|switch on)?\s*(?:the\s+|my\s+)?(front|selfie)?\s*(?:camera|video)?\s*(?:and\s+)?(?:then\s+)?(?:start|begin)?\s*(?:recording|to record|record)(?:\s+(?:it|a video|the video|video|me|now))*$/i.exec(said)
+    ?? /^record\s+(?:a\s+|me\s*|the\s+)?(front|selfie)?\s*(?:video)?(?:\s+(?:of me|now))*$/i.exec(said) ?? [null, null];
+  if (isFront !== null) return {name: "record_video", input: {what: "start", front: Boolean(isFront)}, says: "Recording."};
+  if (/^(?:stop|end|finish)\s+(?:the\s+)?(?:recording|video)$/i.test(said)) return {name: "record_video", input: {what: "stop"}, says: "Stopped."};
+  if (!phone) return null;
+  const [, light] = /^(?:turn|switch)\s+(on|off)\s+(?:the\s+)?(?:torch|flashlight|flash light)$/i.exec(said) ?? /^(?:torch|flashlight)\s+(on|off)$/i.exec(said) ?? [];
+  if (light && !isMacApp) return {name: "phone_switch", input: {what: `torch_${light.toLowerCase()}`}, says: `Torch ${light.toLowerCase()}.`};
+  const [, chat] = /^(?:open|show)\s+(?:the\s+|my\s+)?(?:whatsapp\s+)?chat\s+(?:of|with)\s+(.{2,40})$/i.exec(said) ?? /^(?:open|show)\s+(.{2,40}?)(?:'s)?\s+(?:whatsapp\s+)?chat(?:\s+(?:on|in)\s+whatsapp)?$/i.exec(said) ?? [];
+  if (chat) {
+    const person = contacts.only(chat);
+    return person?.numbers[0]?.startsWith("+") ? {name: "open_chat", input: {name: person.name, number: person.numbers[0]}, says: `Opening the chat with ${person.name}.`} : null;
+  }
   const [, called] = /^(?:call|phone|ring|dial|कॉल|फोन|फ़ोन)(?:\s+(?:to|up|करो))?\s+(.{2,40})$/i.exec(said)
     ?? /^(.{2,40}?)\s+(?:ko|को)\s+(?:call|phone|fon|कॉल|फोन|फ़ोन)(?:\s+(?:karo|kar do|kardo|karna|lagao|laga do|kijiye|करो|कर दो|करना|लगाओ|लगा दो|कीजिए))?$/i.exec(said) ?? [];
   if (called) {
@@ -501,7 +566,7 @@ async function doneByPhone(name, input, app) {
     return outcome === "sent" ? `Sent to ${who} on WhatsApp.`
       : "WhatsApp is open with the words, but send wasn't pressed. The owner has to press it. It has not been sent.";
   }
-  const card = {search_in: searchCard, open_map: mapCard, email: given => emailCard(given, app.mailApp), message: messageCard, open_it: input.text ? messageCard : null, open_address: openCard}[name]?.(input);
+  const card = {open_chat: chatCard, give_to: input.where === "claude_code" ? null : mindCard, search_in: searchCard, open_map: mapCard, email: given => emailCard(given, app.mailApp), message: messageCard, open_it: input.text ? messageCard : null, open_address: openCard}[name]?.(input);
   if (!card) return null;
   if (name === "open_it") name = "message";
   // An address could carry something private to a stranger's site, so a long one is shown before.

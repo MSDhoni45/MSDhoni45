@@ -59,6 +59,16 @@ const PLACES = {
   spotify: ["Spotify", words => `https://open.spotify.com/search/${encodeURIComponent(words)}`],
   amazon: ["Amazon", words => `https://www.amazon.${/Kolkata|Calcutta/.test(zone()) ? "in" : "com"}/s?${query({k: words})}`],
   wikipedia: ["Wikipedia", words => `https://en.wikipedia.org/w/index.php?${query({search: words})}`],
+  maps_food: ["Google Maps", words => `https://www.google.com/maps/search/?api=1&${query({query: words})}`],
+  swiggy: ["Swiggy", words => `https://www.swiggy.com/search?${query({query: words})}`],
+  zomato: ["Zomato", words => `https://www.google.com/search?${query({q: `zomato ${words}`})}`],
+  blinkit: ["Blinkit", words => `https://blinkit.com/s/?${query({q: words})}`],
+  flipkart: ["Flipkart", words => `https://www.flipkart.com/search?${query({q: words})}`],
+  hotels: ["Google Hotels", words => `https://www.google.com/travel/search?${query({q: words})}`],
+  booking: ["Booking.com", words => `https://www.booking.com/searchresults.html?${query({ss: words})}`],
+  flights: ["Google Flights", words => `https://www.google.com/travel/flights?${query({q: words})}`],
+  instagram: ["Instagram", words => `https://www.instagram.com/explore/search/keyword/?${query({q: words})}`],
+  linkedin: ["LinkedIn", words => `https://www.linkedin.com/search/results/all/?${query({keywords: words})}`],
   ...(isAndroid ? {play_store: ["Play Store", words => `https://play.google.com/store/search?${query({c: "apps", q: words})}`]} : {}),
 };
 export const SEARCH_PLACES = Object.keys(PLACES);
@@ -125,6 +135,48 @@ export function messageCard({app, number, name, text}) {
     icon: "message", title: `Text message${name ? ` to ${name}` : ""}`, facts: to, text,
     note: "Opens Messages with these words. You press send there.",
     button: {label: "Open Messages", href: `sms:${tidy}${isApple ? "&" : "?"}${query({body: text})}`},
+  };
+}
+
+export function chatCard({number, name}) {
+  const tidy = tidyNumber(number);
+  if (!/^\+\d{8,15}$/.test(tidy)) throw new NotPossible("WhatsApp needs the whole number with + and the country code.");
+  return {icon: "message", title: `WhatsApp chat with ${name || tidy}`, facts: [["Number", tidy]], note: "Opens the chat.",
+    button: {label: "Open the chat", href: `https://wa.me/${tidy.slice(1)}`}};
+}
+
+const MINDS = {
+  chatgpt: ["ChatGPT", words => `https://chatgpt.com/?${query({q: words})}`], claude: ["Claude", words => `https://claude.ai/new?${query({q: words})}`],
+  claude_code: ["Claude Code", () => "https://claude.ai/code"], perplexity: ["Perplexity", words => `https://www.perplexity.ai/search?${query({q: words})}`],
+};
+export const MIND_NAMES = Object.keys(MINDS);
+
+export function mindCard({where, task}) {
+  // The task is copied, too, because an address can carry only so much and Claude Code takes none that way.
+  const [name, addressFor] = MINDS[where];
+  const address = addressFor(task);
+  const copy = {label: "Copy the task", act: () => navigator.clipboard.writeText(task).then(() => true), done: "Copied"};
+  return {icon: "share", title: `For ${name}`, facts: [], text: task,
+    note: where === "claude_code" ? "Copy the task first, then open Claude Code and paste it." : `Opens ${name} with these words. You press send there.`,
+    button: {label: `Open ${name}`, href: address.length > 6000 ? address.split("?")[0] : address}, others: [copy]};
+}
+
+const PAY_APPS = {any: ["your UPI app", "upi://pay"], phonepe: ["PhonePe", "phonepe://pay"], gpay: ["Google Pay", isIOS ? "gpay://upi/pay" : "tez://upi/pay"], paytm: ["Paytm", "paytmmp://pay"]};
+export const PAY_NAMES = Object.keys(PAY_APPS);
+const MOST_RUPEES = 100_000;
+
+export function payCard({upi_id: id, name = "", amount, note = "", app = "any"}) {
+  // Always a button, never by itself: the owner sees who gets how much, and gives the PIN in the UPI app.
+  const to = id.trim();
+  if (!/^[\w.-]{2,}@[a-z][a-z0-9.-]{1,}$/i.test(to)) throw new NotPossible(`"${id}" isn't a UPI ID, such as name@okaxis.`);
+  const rupees = Number(String(amount).replace(/[,₹\s]/g, ""));
+  if (!(rupees > 0) || rupees > MOST_RUPEES || !/^\d+(\.\d{1,2})?$/.test(String(rupees))) throw new NotPossible(`The amount must be from 1 to ${MOST_RUPEES} rupees.`);
+  const [label, address] = PAY_APPS[app];
+  const shownAmount = `₹${rupees.toLocaleString("en-IN")}`;
+  return {
+    icon: "send", title: `Pay ${shownAmount}`, facts: [["To", name ? `${name}, ${to}` : to], ["Amount", shownAmount], ...(note ? [["For", note]] : [])],
+    note: `Opens ${label} with this filled in. Check the name it shows, then enter your UPI PIN there. Never say the PIN aloud.`,
+    button: {label: `Pay in ${label}`, href: `${address}?${query({pa: to, pn: name || to, am: rupees.toFixed(2), cu: "INR", tn: note.slice(0, 50)})}`},
   };
 }
 

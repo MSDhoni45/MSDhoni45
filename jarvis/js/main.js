@@ -17,11 +17,13 @@ import {onPhone, otherHearings, phone} from "./phone.js";
 import {watchPresses} from "./press.js";
 import {MODELS, STANDARD_MODEL} from "./prices.js";
 import {Reminders, whenDue} from "./reminders.js";
+import {isRecording} from "./record.js";
 import {chime, unlock} from "./sound.js";
 import {SpeechFeed, speakable, splitSentences} from "./speech.js";
 import {allTalks, dropTalk, forgetEverything, keepTalk, read, write} from "./store.js";
 import {Sites} from "./sites.js";
 import {atOnce, contactWords, run, useSites} from "./tools.js";
+import {untrusted} from "./prompts.js";
 import {Updates} from "./updates.js";
 import {Screen} from "./view.js";
 import {Voice} from "./voice.js";
@@ -38,7 +40,7 @@ const EXAMPLES = [
 
 const settings = {
   claudeKey: "", model: STANDARD_MODEL, effort: "low", wakeWord: true, isQuick: false, readAloud: "when_spoken_to", listensAgain: true, elevenKey: "",
-  elevenVoice: null, elevenCannotHear: false, deviceVoices: {}, look: "", lookStays: false, ownWords: FIRST_WORDS, mailApp: "gmail",
+  elevenVoice: null, elevenCannotHear: false, isStrongForBig: true, deviceVoices: {}, look: "", lookStays: false, ownWords: FIRST_WORDS, mailApp: "gmail",
   language: navigator.language.startsWith("hi") ? "hi" : "en",
   ...await read("settings", {}),
 };
@@ -125,7 +127,7 @@ const brain = new Brain({
   settings, memory, screen, feed,
   tools: {
     memory, reminders, contacts, sites, get mailApp() { return settings.mailApp; }, addCard: (card, made) => screen.addCard(card, made), takePhoto: from => bar.pick(from),
-    chooseContact: canPickContacts ? chooseContact : null, isStopped: () => brain.isStopped, setVoice: readAloud => save({readAloud}),
+    chooseContact: canPickContacts ? chooseContact : null, isStopped: () => brain.isStopped, setVoice: readAloud => save({readAloud}), recordingChanged: () => refresh(),
   },
   calls: {onChange: refresh, sayLine, keep: keepTalk, spent, buttons: () => screen.buttons()},
 });
@@ -135,7 +137,7 @@ async function doAtOnce({name, input, says}, text) {
   lastWords = {spoken: false, inHindi: false};
   showHint(says);
   if (name === "call") voice.say(says);
-  const {text: answer, isError} = await run({name, input}, {isStopped: () => false, addCard() {}, contacts, mailApp: settings.mailApp});
+  const {text: answer, isError} = await run({name, input}, {isStopped: () => false, addCard() {}, contacts, mailApp: settings.mailApp, recordingChanged: () => refresh()});
   if (!isError) return true;
   if (/stopped/.test(answer)) showHint("Stopped.");
   return /stopped/.test(answer);
@@ -144,6 +146,8 @@ async function doAtOnce({name, input, says}, text) {
 async function ask(text, {photos = [], spoken = false, heardAs = "", extra = "", others = []} = {}) {
   const act = !photos.length && !extra && !brain.isBusy ? atOnce(text, contacts) : null;
   if (act && await doAtOnce(act, text)) return;
+  const codes = photos.map(({code}) => code).filter(Boolean);
+  if (codes.length) extra = [extra, untrusted("the QR code in the photo", codes.join("\n"))].filter(Boolean).join("\n");
   if (!settings.claudeKey) {
     if (!bar.text) bar.text = text;
     return panel.open("key");
@@ -177,6 +181,8 @@ function spent(dollars) {
 
 const listener = new Listener(settings, {
   onChange: refresh, onLevel: showLevel, onWords: words => showHint(words, true),
+  // An app's name can still grow, as from "open Google" to "open Google Maps", so only orders with a person or a camera are sure.
+  isOrder: words => { const act = atOnce(putRight(words, readWords(settings.ownWords)), contacts); return Boolean(act) && act.name !== "open_app"; },
   onSaid(text, heardAs) {
     const words = readWords(settings.ownWords);
     const all = [text, ...listener.usesPhone ? otherHearings : []].map(one => putRight(one, words));
@@ -207,7 +213,7 @@ const wake = new (phone ? PhoneWakeEar : WakeEar)({onChange: refresh, onName(how
 function heedTheName() {
   // An iPhone makes its voice quiet while a microphone is on, so it doesn't listen for the name while it speaks.
   wake.want(canWake && settings.wakeWord && Boolean(settings.claudeKey) && listener.canHearItsName && (phone || !document.hidden)
-    && !listener.isOn && (phone || !panel.isOpen) && !get("alarm").open && (phone || isAndroid || isComputer || !voice.isSpeaking));
+    && !listener.isOn && !isRecording() && (phone || !panel.isOpen) && !get("alarm").open && (phone || isAndroid || isComputer || !voice.isSpeaking));
 }
 
 function stopEverything() {
@@ -496,6 +502,12 @@ if (window !== window.top) {
   } else if (!settings.claudeKey) panel.open("key");
   if (phone) {
     phone.wakeWanted(settings.wakeWord);
+    onPhone("photo", data => {
+      // A picture that another app has shared to Jarvis, such as a QR code from WhatsApp
+      const bytes = Uint8Array.from(atob(data), sign => sign.charCodeAt(0));
+      bar.addPhotos([new File([bytes], "shared.jpg", {type: "image/jpeg"})]);
+      showHint("Your picture is here. Say or type what to do with it.");
+    });
     onPhone("wakeOff", () => save({wakeWord: false}));
     onPhone("level", value => { if (listener.isOn) showLevel(Number(value)); });
     const readContacts = () => {
