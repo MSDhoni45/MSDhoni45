@@ -15,7 +15,10 @@ final class NameSpotter implements AutoCloseable {
     static final int PIECE = 1280;
     private static final int BEFORE = 480, TONES = 32, WINDOW = 76, NUMBERS = 96, STEPS = 16;
     private final OrtEnvironment env = OrtEnvironment.getEnvironment();
-    private final OrtSession picture, meaning, name;
+    private final OrtSession picture, meaning, name, alone;
+    /** How sure the last push was of "Jarvis" without "Hey". */
+    float shorter;
+    private float lastShort;
     private final float[] before = new float[BEFORE];
     private final ArrayDeque<float[]> frames = new ArrayDeque<>(), meanings = new ArrayDeque<>();
 
@@ -26,6 +29,7 @@ final class NameSpotter implements AutoCloseable {
         picture = env.createSession(read(context, "melspectrogram"), options);
         meaning = env.createSession(read(context, "embedding_model"), options);
         name = env.createSession(read(context, "hey_jarvis_v0.1"), options);
+        alone = env.createSession(read(context, "jarvis"), options);
     }
 
     private static byte[] read(Context context, String file) throws Exception {
@@ -40,10 +44,12 @@ final class NameSpotter implements AutoCloseable {
     void reset() {
         java.util.Arrays.fill(before, 0);
         frames.clear();
+        lastShort = 0;
         meanings.clear();
     }
 
     float push(short[] piece) throws Exception {
+        shorter = 0;
         float[] sound = new float[BEFORE + PIECE];
         System.arraycopy(before, 0, sound, 0, BEFORE);
         for (int n = 0; n < PIECE; n++) sound[BEFORE + n] = piece[n];
@@ -58,7 +64,12 @@ final class NameSpotter implements AutoCloseable {
         if (frames.size() < WINDOW) return 0;
         meanings.add(run(meaning, joined(frames, TONES), 1, WINDOW, TONES, 1));
         while (meanings.size() > STEPS) meanings.poll();
-        return meanings.size() < STEPS ? 0 : run(name, joined(meanings, NUMBERS), 1, STEPS, NUMBERS)[0];
+        if (meanings.size() < STEPS) return 0;
+        // A short word has to sound right twice in a row.
+        float now = run(alone, joined(meanings, NUMBERS), 1, STEPS, NUMBERS)[0];
+        shorter = Math.min(now, lastShort);
+        lastShort = now;
+        return run(name, joined(meanings, NUMBERS), 1, STEPS, NUMBERS)[0];
     }
 
     private static float[] joined(ArrayDeque<float[]> rows, int width) {
@@ -78,5 +89,5 @@ final class NameSpotter implements AutoCloseable {
         }
     }
 
-    @Override public void close() throws Exception { picture.close(); meaning.close(); name.close(); }
+    @Override public void close() throws Exception { picture.close(); meaning.close(); name.close(); alone.close(); }
 }

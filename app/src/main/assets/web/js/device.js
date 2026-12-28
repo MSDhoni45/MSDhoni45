@@ -23,6 +23,11 @@ export const isSamsung = /SamsungBrowser/.test(agent);
 export const isInsideApp = !phone && /; wv\)|FBAN|FBAV|Instagram|Line\/|Snapchat|MicroMessenger|GSA\/|LinkedInApp/.test(agent);
 export const isSafari = isApple && !/CriOS|FxiOS|EdgiOS|OPiOS|Chrome|Firefox|DuckDuckGo/.test(agent);
 
+// The recognition that Safari gives a web app: since iOS 26 it goes deaf after the first time, unless it is handled with care
+// (WebKit bug 321436). The Jarvis app for the iPhone has Apple's real one.
+export const isFragile = isIOS && !phone;
+export const isIPhoneApp = isIOS && Boolean(phone);
+
 export const isInstalled = Boolean(phone) || navigator.standalone === true
   || ["standalone", "fullscreen", "minimal-ui"].some(mode => matchMedia(`(display-mode: ${mode})`).matches);
 

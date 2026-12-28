@@ -27,13 +27,13 @@ import java.util.ArrayDeque;
 /** Listens for "Hey Jarvis", also while other apps are open. The sound stays in memory for two seconds and goes nowhere. */
 public class WakeService extends Service {
     private static final String LISTENING = "listening", CALLED = "called";
-    private static final float SURE = .3f;
+    private static final float SURE = .3f, SURE_ALONE = .9f;
     private static final int KEPT = 27, OPEN_FOR = 32, REST = 25;
 
     static volatile WakeService running;
     /** Something else in Jarvis needs the microphone. */
     static volatile boolean paused;
-    static volatile float lastScore, lastLoud;
+    static volatile float lastScore, lastAlone, lastLoud;
     static volatile int timesCalled;
     static volatile String trouble = "";
 
@@ -100,7 +100,7 @@ public class WakeService extends Service {
         manager.createNotificationChannel(new NotificationChannel(CALLED, "When you call Jarvis", NotificationManager.IMPORTANCE_HIGH));
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         PendingIntent stop = PendingIntent.getService(this, 1, new Intent(this, WakeService.class).setAction("stop"), PendingIntent.FLAG_IMMUTABLE);
-        return new Notification.Builder(this, LISTENING).setSmallIcon(R.drawable.ic_ear).setContentTitle("Say \"Hey Jarvis\"")
+        return new Notification.Builder(this, LISTENING).setSmallIcon(R.drawable.ic_ear).setContentTitle("Say \"Jarvis\"")
             .setContentText("The sound stays on this phone until it hears its name.").setContentIntent(open).setOngoing(true)
             .addAction(new Notification.Action.Builder(null, "Stop listening", stop).build()).build();
     }
@@ -147,15 +147,17 @@ public class WakeService extends Service {
                 lastLoud = loud;
                 kept.add(piece);
                 if (kept.size() > KEPT) kept.poll();
-                float sure = 0;
-                if (open > 0) sure = spotter.push(piece);
+                float sure = 0, alone = 0;
+                if (open > 0) { sure = spotter.push(piece); alone = spotter.shorter; }
                 else if (isLoud) {
                     spotter.reset();
-                    for (short[] old : kept) sure = Math.max(sure, spotter.push(old));
+                    for (short[] old : kept) { sure = Math.max(sure, spotter.push(old)); alone = Math.max(alone, spotter.shorter); }
                 }
                 open = isLoud ? OPEN_FOR : Math.max(0, open - 1);
                 if (sure > .05f) lastScore = sure;
-                if (rest == 0 && sure >= SURE) {
+                if (alone > .3f) lastAlone = alone;
+                // Jarvis says its own name now and then. While it speaks, only "Hey Jarvis" counts.
+                if (rest == 0 && (sure >= SURE || alone >= SURE_ALONE && !MainActivity.isSpeaking())) {
                     rest = REST;
                     timesCalled++;
                     paused = true;

@@ -479,3 +479,11 @@ ol.plain { list-style: decimal; }
 .going > * { display: block; margin: 0 0 .9rem; }
 .going blockquote { padding: .7rem .9rem; border-left: 3px solid currentColor; overflow-wrap: anywhere; max-height: 40vh; overflow-y: auto; }
 .going button { width: 100%; }
+
+/* The people Jarvis knows, and the report */
+.people { display: grid; gap: .2rem; }
+.person { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .3rem 1rem; padding: .5rem 0; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; }
+.person .row { display: flex; gap: 1.2rem; }
+.person a { display: inline-block; padding: .5rem 0; }
+.report { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8125rem; }
+#panel textarea { padding: .6rem .7rem; }

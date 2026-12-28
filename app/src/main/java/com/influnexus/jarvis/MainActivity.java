@@ -22,6 +22,7 @@ import android.os.Looper;
 import android.content.ContentUris;
 import android.provider.AlarmClock;
 import android.provider.CalendarContract;
+import android.provider.ContactsContract.CommonDataKinds.Email;
 import android.provider.ContactsContract.CommonDataKinds.Phone;
 import android.provider.MediaStore;
 import android.provider.Settings;
@@ -64,6 +65,8 @@ public class MainActivity extends Activity {
     private static MainActivity now;
 
     WebView page;
+    private android.widget.FrameLayout room;
+    private volatile List<String> hints = new ArrayList<>();
     private boolean isReady;
     private final ArrayDeque<String> waiting = new ArrayDeque<>();
     private SpeechRecognizer ears;
@@ -78,7 +81,9 @@ public class MainActivity extends Activity {
         now = this;
         page = new WebView(this);
         page.setBackgroundColor(0xff02040a);
-        setContentView(page);
+        room = new android.widget.FrameLayout(this);
+        room.addView(page);
+        setContentView(room);
         WebSettings settings = page.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -189,6 +194,8 @@ public class MainActivity extends Activity {
         tell("permissions", "");
     }
 
+    static boolean isSpeaking() { MainActivity app = now; return app != null && app.canSpeak && app.voice.isSpeaking(); }
+
     static void answerCall() {
         MainActivity app = now;
         if (app == null) return;
@@ -241,6 +248,10 @@ public class MainActivity extends Activity {
         String kind = uri.getScheme() == null ? "" : uri.getScheme();
         switch (kind) {
             case "tel": return start(new Intent(Intent.ACTION_DIAL, uri));
+            case "gmail":
+                // The draft opens in Gmail, and without Gmail in the mail app.
+                Uri mail = Uri.parse("mailto:" + address.substring(6));
+                return start(new Intent(Intent.ACTION_SENDTO, mail).setPackage("com.google.android.gm")) || start(new Intent(Intent.ACTION_SENDTO, mail));
             case "sms": case "mailto": return start(new Intent(Intent.ACTION_SENDTO, uri));
             case "https": case "http": case "geo": return start(new Intent(Intent.ACTION_VIEW, uri));
             default: return false;
@@ -262,6 +273,7 @@ public class MainActivity extends Activity {
             }
             private void words(Bundle found, String kind) {
                 ArrayList<String> all = found.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                if (all != null && all.size() > 1 && kind.equals("final")) tell("ear", say(id, "others", new JSONArray(all.subList(1, Math.min(6, all.size()))).toString()));
                 if (all != null && !all.isEmpty() && !all.get(0).trim().isEmpty()) tell("ear", say(id, kind, all.get(0)));
             }
             @Override public void onReadyForSpeech(Bundle params) { tell("ear", say(id, "open", "")); }
@@ -282,10 +294,10 @@ public class MainActivity extends Activity {
         });
         Intent wanted = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         // So that it writes the names as they stand in the contacts
-        if (Build.VERSION.SDK_INT >= 33) wanted.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, new ArrayList<>(people().keySet().stream().limit(500).toList()));
+        if (Build.VERSION.SDK_INT >= 33) wanted.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, new ArrayList<>(hints));
         ears.startListening(wanted
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, language).putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, language).putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true).putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 6)
             .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName())
             .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L)
             .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L));
@@ -306,6 +318,18 @@ public class MainActivity extends Activity {
             while (rows != null && rows.moveToNext()) {
                 String name = rows.getString(0), number = rows.getString(1);
                 if (name != null && number != null) found.computeIfAbsent(name, n -> new ArrayList<>()).add(number);
+            }
+        }
+        return found;
+    }
+
+    private Map<String, List<String>> emails() {
+        Map<String, List<String>> found = new LinkedHashMap<>();
+        if (!has(Manifest.permission.READ_CONTACTS)) return found;
+        try (Cursor rows = getContentResolver().query(Email.CONTENT_URI, new String[]{Email.DISPLAY_NAME_PRIMARY, Email.ADDRESS}, null, null, null)) {
+            while (rows != null && rows.moveToNext()) {
+                String name = rows.getString(0), address = rows.getString(1);
+                if (name != null && address != null) found.computeIfAbsent(name, n -> new ArrayList<>()).add(address);
             }
         }
         return found;
@@ -392,13 +416,28 @@ public class MainActivity extends Activity {
                 return voice.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) == TextToSpeech.SUCCESS;
             });
         }
+        @JavascriptInterface public void hints(String given) {
+            List<String> all = new ArrayList<>();
+            try { JSONArray list = new JSONArray(given); for (int n = 0; n < list.length(); n++) all.add(list.getString(n)); } catch (JSONException ignored) { }
+            hints = all;
+        }
+        @JavascriptInterface public void look(String id, String address, String html, String script) {
+            MAIN.post(() -> new Looker(MainActivity.this, room, address, html, script, found -> {
+                try { tell("look", found.put("id", id).toString()); } catch (JSONException ignored) { }
+            }));
+        }
+        @JavascriptInterface public boolean showPage(String name, String html) { return here(() -> { Looker.show(MainActivity.this, name, html); return true; }); }
+        @JavascriptInterface public boolean shareFile(String name, String html) { return here(() -> Looker.share(MainActivity.this, name, html)); }
         @JavascriptInterface public void hush() { MAIN.post(() -> voice.stop()); }
 
         @JavascriptInterface public String contacts() {
             JSONArray all = new JSONArray();
             try {
-                for (Map.Entry<String, List<String>> person : people().entrySet()) {
-                    all.put(new JSONObject().put("name", person.getKey()).put("numbers", new JSONArray(person.getValue())));
+                Map<String, List<String>> people = people(), emails = emails();
+                for (String name : emails.keySet()) people.putIfAbsent(name, new ArrayList<>());
+                for (Map.Entry<String, List<String>> person : people.entrySet()) {
+                    all.put(new JSONObject().put("name", person.getKey()).put("numbers", new JSONArray(person.getValue()))
+                        .put("emails", new JSONArray(emails.getOrDefault(person.getKey(), new ArrayList<>()))));
                 }
             } catch (JSONException ignored) { }
             return all.toString();
@@ -468,9 +507,9 @@ public class MainActivity extends Activity {
 
         /** For the owner to pass on when something doesn't work. Nothing private is in it. */
         @JavascriptInterface public String report() {
-            return "Jarvis 1.1, " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + "\nAllowed: " + permissions()
+            return "Jarvis 1.2, " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + "\nAllowed: " + permissions()
                 + "\nContacts: " + people().size() + "\nListening: " + (WakeService.running != null) + (WakeService.paused ? " (paused)" : "") + ", loudness " + Math.round(WakeService.lastLoud)
-                + ", last score " + WakeService.lastScore + ", heard its name " + WakeService.timesCalled + " times" + (WakeService.trouble.isEmpty() ? "" : ", trouble: " + WakeService.trouble)
+                + ", last score " + WakeService.lastScore + ", of Jarvis alone " + WakeService.lastAlone + ", heard its name " + WakeService.timesCalled + " times" + (WakeService.trouble.isEmpty() ? "" : ", trouble: " + WakeService.trouble)
                 + "\nSpeech recognition: " + SpeechRecognizer.isRecognitionAvailable(MainActivity.this) + ", last error " + lastEarError + "\nVoice: " + canSpeak;
         }
 

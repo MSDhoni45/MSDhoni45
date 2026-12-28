@@ -54,9 +54,24 @@ public class PhoneTest {
         return best;
     }
 
+    private float hearAlone(String file) throws Exception {
+        short[] all = sound(file, .3f);
+        float best = 0;
+        try (NameSpotter spotter = new NameSpotter(app)) {
+            for (int at = 0; at + NameSpotter.PIECE <= all.length; at += NameSpotter.PIECE) {
+                spotter.push(java.util.Arrays.copyOfRange(all, at, at + NameSpotter.PIECE));
+                best = Math.max(best, spotter.shorter);
+            }
+        }
+        android.util.Log.i("JarvisTest", file + " alone " + best);
+        return best;
+    }
+
     @Test public void itKnowsItsName() throws Exception {
         assertTrue(hear("hey.wav") > .9f);
         assertTrue(hear("hey2.wav") > .9f);
+        assertTrue(hearAlone("jarvis.wav") > .9f);
+        assertTrue(hearAlone("hey.wav") >= 0);
     }
 
     private String page(String script) throws Exception {
@@ -71,7 +86,7 @@ public class PhoneTest {
 
     private String tool(String name, String input) throws Exception {
         page("window.res=null;import(location.origin+'/web/js/tools.js').then(t=>t.run({name:'" + name + "',input:" + input
-            + "},{addCard(c){window.card=c.title},isStopped:()=>false,contacts:{count:1,find:()=>[]}})).then(r=>{window.res=r.text},e=>{window.res='ERR '+e});0");
+            + "},{addCard(c){window.card=c.title},isStopped:()=>false,contacts:{count:1,find:()=>[],use(){},isCalled(){}}})).then(r=>{window.res=r.text},e=>{window.res='ERR '+e});0");
         for (int n = 0; n < 60; n++) { String got = page("window.res"); if (!got.equals("null")) { android.util.Log.i("JarvisTest", name + " -> " + got); return got; } Thread.sleep(300); }
         return "nothing";
     }
@@ -90,6 +105,12 @@ public class PhoneTest {
         assertTrue(page("JarvisPhone.isKnown('+919000000000')").equals("false"));
         String notes = tool("read_notifications", "{}");
         assertTrue(notes, notes.contains("Kahan ho") && notes.contains("[hidden]") && !notes.contains("483920"));
+        page("window.seen=null;import(location.origin+'/web/js/phone.js').then(m=>m.lookAt({html:'<!DOCTYPE html><html><body style=\"background:#fc0\"><h1>Hello there</h1></body></html>'})).then(r=>{window.seen=(r.error||'')+' '+(r.picture||'').length+' '+r.facts});0");
+        String seen = "null";
+        for (int n = 0; n < 60 && seen.equals("null"); n++) { Thread.sleep(500); seen = page("window.seen"); }
+        android.util.Log.i("JarvisTest", "look " + seen);
+        assertTrue(seen, seen.contains("Hello there"));
+        assertTrue(page("JarvisPhone.contacts()").contains("emails"));
         String days = tool("read_calendar", "{from:'2026-12-27',to:'2026-12-29'}");
         assertTrue(days, days.contains("Nothing is in it"));
         android.util.Log.i("JarvisTest", "report " + page("JarvisPhone.report()"));
