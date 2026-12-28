@@ -25,7 +25,9 @@ const WAIT_FOR_LAST_WORDS = 2200;
 const LOUDER_THAN_THE_ROOM = 9;
 const QUIETEST_SPEECH = -50;
 // The recognition of a browser likes to stop at the first pause. A sentence is over only after this long without a word.
-const PAUSE_ON_DEVICE = 1900;
+const PAUSE_ON_DEVICE = 1400;
+// After a whole order such as "call Vivek" there is nothing to wait for.
+const PAUSE_AFTER_ORDER = 600;
 // Somebody is speaking, but the words aren't there yet.
 const WORDS_ARE_COMING = 5000;
 const BEFORE_ANOTHER_START = 150;
@@ -333,6 +335,10 @@ export class DeviceEar {
     return [this.#said, this.#now].filter(Boolean).join(" ").trim();
   }
 
+  get #pauseNow() {
+    return this.#calls.isOrder?.(this.#words) ? PAUSE_AFTER_ORDER : PAUSE_ON_DEVICE;
+  }
+
   #open() {
     if (this.#isOver) return;
     if (this.#isOpen) return;
@@ -380,7 +386,7 @@ export class DeviceEar {
     this.#calls.onWords(this.#words);
     if (this.#isReleased) this.#watch(WAIT_FOR_LAST_WORDS, () => this.#end({text: this.#words}));
     else if (performance.now() - this.#openedAt > LONGEST) this.release();
-    else if (!this.isHeld) this.#watch(PAUSE_ON_DEVICE, () => this.#sentenceIsOver());
+    else if (!this.isHeld) this.#watch(this.#pauseNow, () => this.#sentenceIsOver());
   }
 
   #stumble(error) {
@@ -403,7 +409,7 @@ export class DeviceEar {
     this.#now = "";
     this.#isLate = true;
     const now = performance.now();
-    const left = this.#words ? PAUSE_ON_DEVICE - (now - this.#wordAt) : this.#patience - (now - this.#openedAt);
+    const left = this.#words ? this.#pauseNow - (now - this.#wordAt) : this.#patience - (now - this.#openedAt);
     // The recognition of the Android app is asked to wait long enough itself, and each new start beeps.
     const isWhole = this.#words && (phone ? left < 900 : left < 2 * BEFORE_ANOTHER_START);
     // Each new start is a risk on an iPhone, so what was heard counts, and without a word there is one more try.

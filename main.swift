@@ -276,6 +276,8 @@ enum People {
 // How sure it has to be of "Jarvis" alone
 let SHORT: Float = 0.9
 
+let incoming = FileManager.default.temporaryDirectory.appendingPathComponent("incoming")
+
 func json(_ value: Any) -> String {
     guard let data = try? JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed]) else { return "null" }
     return String(decoding: data, as: UTF8.self)
@@ -320,7 +322,7 @@ final class Jarvis: UIViewController, WKUIDelegate, WKNavigationDelegate, AVSpee
     var isReady = false, waiting: [String] = [], spoken: [ObjectIdentifier: String] = [:]
     // What the owner's touch on the notification does: open an address, or begin to listen
     var toOpen: URL?, hasCalled = false
-    static let methods = ["kind", "ready", "wake", "wakeWanted", "isListening", "listen", "stopListening", "abortListening", "voices", "speak", "hush", "contacts", "hints", "look", "showPage", "shareFile",
+    static let methods = ["kind", "ready", "wake", "wakeWanted", "isListening", "listen", "stopListening", "abortListening", "voices", "speak", "hush", "contacts", "hints", "look", "showPage", "shareFile", "saveChunk", "saveDone",
         "permissions", "allow", "open", "isKnown", "call", "sendWhatsApp", "sendSms", "openApp", "volume", "settingsPage", "battery", "calendar", "report",
         "notifications", "answer", "alarm", "timer", "play", "torch"]
 
@@ -465,6 +467,18 @@ final class Jarvis: UIViewController, WKUIDelegate, WKNavigationDelegate, AVSpee
             guard let file = fileFor(text(0), text(1)) else { return false }
             give(file)
             return true
+        case "saveChunk":
+            guard let part = Data(base64Encoded: text(0)) else { return false }
+            if flag(1) { FileManager.default.createFile(atPath: incoming.path, contents: nil) }
+            guard let file = try? FileHandle(forWritingTo: incoming) else { return false }
+            defer { try? file.close() }
+            return (try? file.seekToEnd()) != nil && (try? file.write(contentsOf: part)) != nil
+        case "saveDone":
+            let named = FileManager.default.temporaryDirectory.appendingPathComponent(text(0).replacingOccurrences(of: "/", with: "-"))
+            try? FileManager.default.removeItem(at: named)
+            guard (try? FileManager.default.moveItem(at: incoming, to: named)) != nil else { return false }
+            give(named)
+            return true
         case "stopListening": ear.finish()
         case "abortListening": ear.abort()
         case "voices":
@@ -514,7 +528,7 @@ final class Jarvis: UIViewController, WKUIDelegate, WKNavigationDelegate, AVSpee
             return "\(level < 0 ? 100 : Int((level * 100).rounded())),\([.charging, .full].contains(UIDevice.current.batteryState))"
         case "calendar": return calendar(number(0), number(1))
         case "report":
-            return "Jarvis for iPhone 1.1, iOS \(UIDevice.current.systemVersion)\nAllowed: \(answer("permissions", []))\nContacts: \(People.all().count)\n"
+            return "Jarvis for iPhone 1.2, iOS \(UIDevice.current.systemVersion)\nAllowed: \(answer("permissions", []))\nContacts: \(People.all().count)\n"
                 + "Listening: \(ear.isOn)\(ear.isPaused ? " (paused)" : ""), loudness \(Int(ear.loudness)), last score \(ear.score), of Jarvis alone \(ear.short), heard its name \(ear.times) times"
                 + (ear.trouble.isEmpty ? "" : ", trouble: \(ear.trouble)")
         case "notifications": return ""
@@ -544,7 +558,7 @@ final class Jarvis: UIViewController, WKUIDelegate, WKNavigationDelegate, AVSpee
             let phone = url.path.dropFirst(), parts = [phone.isEmpty ? nil : "phone=\(phone)", url.query].compactMap { $0 }
             if let app = URL(string: "whatsapp://send?" + parts.joined(separator: "&")) { return shown(app) }
         }
-        guard let url = URL(string: address), ["https", "http", "mailto", "tel", "sms"].contains(url.scheme ?? "") else { return false }
+        guard let url = URL(string: address), ["https", "http", "mailto", "tel", "sms", "upi", "phonepe", "gpay", "paytmmp"].contains(url.scheme ?? "") else { return false }
         return shown(url)
     }
 

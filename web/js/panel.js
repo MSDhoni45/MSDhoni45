@@ -265,6 +265,8 @@ export class Panel {
   // The model
 
   #model() {
+    const {settings: now, save: keep} = this.#app;
+    this.#add(toggle("Stronger Claude for big jobs", "Websites and business plans go to Sonnet 5.6 instead of the quick one. They get much better, and one costs roughly 10 to 50 cents instead of a few.", now.isStrongForBig, isStrongForBig => keep({isStrongForBig})));
     const {settings, save} = this.#app;
     this.#add(
       text("It counts from your next message on. The prices are what Anthropic takes for a million tokens, which are pieces of "
@@ -466,20 +468,23 @@ export class Panel {
       this.#add(heading(`${isOn ? "✓ " : ""}${title}`), text(about, "small"));
       if (!isOn) this.#add(row(makeButton("main", label, act)));
     };
-    step("Microphone, contacts, calls, SMS and calendar", has.contacts ? `Jarvis knows ${contacts.count} people from your contacts, and always the newest.`
-      : "To hear you, to find numbers by name, and to call.", has.microphone && has.contacts && has.calls && has.notes && has.sms && has.calendar, "Allow", () => phone.allow("basics"));
+    step("Microphone, camera, contacts, calls and calendar", has.contacts ? `Jarvis knows ${contacts.count} people from your contacts, and always the newest.`
+      : "To hear you, to find numbers by name, and to call.", has.microphone && has.contacts && has.calls && has.notes && has.calendar, "Allow", () => phone.allow("basics"));
     step("Open by itself", "When you say \"Jarvis\" in another app, Jarvis comes to the front. Android calls it \"Display over other apps\".",
       has.front, "Open that page", () => phone.allow("front"));
     if (/xiaomi|redmi|poco|oppo|realme|vivo|oneplus|huawei|honor/i.test(has.maker)) {
       this.#add(text("Phones of this maker have more switches. Touch App info below. Allow Autostart, set the battery to No restrictions, and under Other "
         + "permissions allow windows from the background, if you find them. Otherwise the phone ends the listening.", "small"));
     }
-    step("Read notifications", "So that you can ask \"What's new on WhatsApp?\" and answer. Touch \"Jarvis reads notifications\" in the list. What it reads goes "
-      + "to Claude only when you ask. One-time codes are hidden.", has.notifications, "Open that page", () => phone.allow("notifications"));
-    step("Press send in WhatsApp", has.send ? "Jarvis shows the message for four seconds, then sends it. To end it, switch it off under Accessibility in Android's settings."
-      : "Optional. In the list that opens, touch \"Jarvis sends WhatsApp messages\" and switch it on. If Android says the setting is "
-        + "restricted: open App info below, touch the three dots at the top, then Allow restricted settings, and try again. Some bank "
-        + "and payment apps don't open while such a switch is on.", has.send, "Open that page", () => phone.allow("send"));
+    step("Stay awake", "Android ends apps to save battery, and with them the listening. Allow Jarvis to go on.", has.unlimited, "Allow", () => phone.allow("battery"));
+    if (has.canNotify) {
+      step("Read notifications", "So that you can ask \"What's new on WhatsApp?\" and answer. Touch \"Jarvis reads notifications\" in the list. What it reads goes "
+        + "to Claude only when you ask. One-time codes are hidden.", has.notifications, "Open that page", () => phone.allow("notifications"));
+      step("Press send in WhatsApp", has.send ? "Jarvis shows the message for four seconds, then sends it. To end it, switch it off under Accessibility in Android's settings."
+        : "Optional. In the list that opens, touch \"Jarvis sends WhatsApp messages\" and switch it on. If Android says the setting is "
+          + "restricted: open App info below, touch the three dots at the top, then Allow restricted settings, and try again. Some bank "
+          + "and payment apps don't open while such a switch is on.", has.send, "Open that page", () => phone.allow("send"));
+    }
     this.#report();
     this.#add(row(makeButton("", "App info", () => phone.allow("app"))));
     this.#add(row(makeButton(settings.claudeKey ? "" : "main large", settings.claudeKey ? "Finished" : "Next: put in the Claude key",

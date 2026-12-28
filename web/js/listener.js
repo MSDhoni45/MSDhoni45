@@ -58,6 +58,7 @@ export class Listener {
       onOpen: () => { this.#set("open"); },
       onLevel: value => this.#calls.onLevel(value),
       onWords: text => this.#calls.onWords(text),
+      isOrder: text => this.#calls.isOrder?.(text) ?? false,
       onDone: result => this.#finish(ear, result, wasAsked),
     };
     const ear = this.kind === "eleven" ? new LiveEar(this.#settings.elevenKey, calls) : new DeviceEar(this.#settings.language, calls);
