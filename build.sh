@@ -18,7 +18,7 @@ for K in iphonesimulator iphoneos; do
   xcrun --sdk $K swiftc -O -swift-version 5 -sdk $S -target $T -module-name Jarvis -import-objc-header spot.h main.swift look.swift spot.o $F/libonnxruntime.a -framework CoreML -lc++ -o $A/Jarvis
   plutil -convert binary1 $A/Info.plist; plutil -lint $A/Info.plist
 done
-cp hey.wav out/iphonesimulator/Payload/Jarvis.app/
+cp hey.wav jarvis.wav out/iphonesimulator/Payload/Jarvis.app/
 codesign --force -s - out/iphonesimulator/Payload/Jarvis.app
 codesign --force -s - out/iphoneos/Payload/Jarvis.app
 otool -L out/iphoneos/Payload/Jarvis.app/Jarvis | grep swift

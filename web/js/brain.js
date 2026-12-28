@@ -328,7 +328,7 @@ export class Brain {
       this.#startStep(request, id, labelFor(name, input));
       const outcome = reason ? {text: reason, isError: true} : await run({name, input}, this.#tools);
       this.#endStep(request, id, reason ? "not_run" : outcome.isError ? "failed" : "done");
-      results.push({type: "tool_result", tool_use_id: id, content: [{type: "text", text: outcome.text}, ...(outcome.picture ? [asBlock({type: "image/jpeg", data: outcome.picture})] : [])],
+      results.push({type: "tool_result", tool_use_id: id, content: [{type: "text", text: outcome.text}, ...[outcome.picture, outcome.more].filter(Boolean).map(data => asBlock({type: "image/jpeg", data}))],
         ...(outcome.isError ? {is_error: true} : {})});
       if (outcome.summary) request.actions.push({id, summary: outcome.summary, outcome: "done"});
     }

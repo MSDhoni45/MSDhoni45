@@ -49,6 +49,7 @@ export class NameSpotter {
   #meanings = [];
   // How sure it was of "Jarvis" alone in the last sound
   short = 0;
+  #lastShort = 0;
 
   constructor(given) {
     this.#models = given;
@@ -86,7 +87,10 @@ export class NameSpotter {
     if (this.#meanings.length < STEPS) return 0;
     const heard = new Float32Array(STEPS * NUMBERS);
     this.#meanings.forEach((numbers, n) => heard.set(numbers, n * NUMBERS));
-    this.short = Math.max(this.short, (await run(short, new ort.Tensor("float32", heard.slice(), [1, STEPS, NUMBERS])))[0]);
+    // A short word has to sound right twice in a row.
+    const now = (await run(short, new ort.Tensor("float32", heard.slice(), [1, STEPS, NUMBERS])))[0];
+    this.short = Math.max(this.short, Math.min(now, this.#lastShort));
+    this.#lastShort = now;
     return (await run(name, new ort.Tensor("float32", heard, [1, STEPS, NUMBERS])))[0];
   }
 }

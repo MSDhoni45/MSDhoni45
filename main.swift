@@ -656,6 +656,12 @@ final class Jarvis: UIViewController, WKUIDelegate, WKNavigationDelegate, AVSpee
                         self.page.evaluateJavaScript("window.names") { found, _ in
                             log("name heard \(self.ear.times) times, score \(self.ear.score), page told \(found ?? "nil")")
                             self.ear.start()
+                            let alone = (try? Data(contentsOf: resources.appendingPathComponent("jarvis.wav"))) ?? Data()
+                            let second = [Int16](repeating: 0, count: 40000) + alone.dropFirst(44).withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }.map { Int16(Float($0) * 0.05) } + [Int16](repeating: 0, count: 16000)
+                            let before = self.ear.times
+                            self.ear.trial(second.map { $0 &+ Int16.random(in: -8...8) })
+                            Thread.sleep(forTimeInterval: 1.5)
+                            log("alone: heard \(self.ear.times - before), sure \(self.ear.short)")
                             log("microphone on \(self.ear.isOn) \(self.ear.trouble)")
                             self.page.evaluateJavaScript("window.sitePicture ?? ''") { found, _ in
                                 log("PICTURE \(found ?? "") END")
