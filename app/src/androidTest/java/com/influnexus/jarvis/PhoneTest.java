@@ -113,7 +113,7 @@ public class PhoneTest {
         android.util.Log.i("JarvisTest", "look " + seen);
         assertTrue(seen, seen.contains("Hello there"));
         assertTrue(page("JarvisPhone.contacts()").contains("emails"));
-        page("window.live=null;(async()=>{const {Studio}=await import(location.origin+'/web/js/studio.js');const {Sites}=await import(location.origin+'/web/js/sites.js');const l=new Studio({sites:new Sites({keep(){}}),onChange(){}});l.write('make_website',JSON.stringify({name:'Try',html:'<html><head><style>h1{color:rgb(1,2,3)}</style></head><body><h1>Growing</h1><p>x'}));await new Promise(d=>setTimeout(d,3000));const s=document.querySelector('#studio iframe').contentDocument;window.live=s.body.innerText+' '+getComputedStyle(s.querySelector('h1')).color+' bridge '+(typeof s.defaultView.JarvisPhone);l.close()})().catch(e=>{window.live='ERR '+e});0");
+        page("window.live=null;(async()=>{const {Studio}=await import(location.origin+'/web/js/studio.js');const {Sites}=await import(location.origin+'/web/js/sites.js');const l=new Studio({sites:new Sites({keep(){}}),onChange(){}});l.write('make_website',JSON.stringify({name:'Try',html:'<html><head><style>h1{color:rgb(1,2,3)}</style></head><body><h1>Growing</h1><p>x'}));await new Promise(d=>setTimeout(d,3000));const s=[...document.querySelectorAll('#studio iframe')].pop().contentDocument;window.live=s.body.innerText+' '+getComputedStyle(s.querySelector('h1')).color+' bridge '+(typeof s.defaultView.JarvisPhone);l.close()})().catch(e=>{window.live='ERR '+e});0");
         String live = "null";
         for (int n = 0; n < 30 && live.equals("null"); n++) { Thread.sleep(500); live = page("window.live"); }
         android.util.Log.i("JarvisTest", "live " + live);
