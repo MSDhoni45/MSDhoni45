@@ -598,7 +598,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
                     out.push("SITE " + (site.error ?? site.picture.length + " " + site.facts.slice(0, 900)), "OWN " + (own.error ?? own.picture.length + " " + own.trouble + " " + own.facts.slice(0, 300)));
                     const {Studio} = await import(location.origin + "/js/studio.js"); const {Sites} = await import(location.origin + "/js/sites.js");
                     const live = new Studio({sites: new Sites({keep() {}}), onChange() {}}); live.write("make_website", '{"name":"Try","html":"<!DOCTYPE html><html><head><style>h1{color:rgb(1,2,3)}</style></head><body><h1>Growing</h1><p>and mo');
-                    await new Promise(done => setTimeout(done, 2500)); const seen = document.querySelector("#studio iframe").contentDocument; out.push("LIVE " + seen?.body?.innerText + " " + (seen?.querySelector("h1") && getComputedStyle(seen.querySelector("h1")).color)); live.close();
+                    await new Promise(done => setTimeout(done, 2500)); const seen = [...document.querySelectorAll("#studio iframe")].at(-1).contentDocument; out.push("LIVE " + seen?.body?.innerText + " " + (seen?.querySelector("h1") && getComputedStyle(seen.querySelector("h1")).color)); live.close();
                     window.sitePicture = site.picture;
                     return out.join(" | ");
                     """, arguments: [:], inFrame: nil, in: .page) { result, error in
