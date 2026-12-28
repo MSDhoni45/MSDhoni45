@@ -43,7 +43,7 @@ final class Looker: NSObject, WKNavigationDelegate {
         Looker.running.append(self)
         if !html.isEmpty { page.loadHTMLString(html, baseURL: nil) }
         else if let url = URL(string: address), isPublic(url) { page.load(URLRequest(url: url)) }
-        else { return end("not a public address") }
+        else { end("not a public address"); return }
         // Some pages never finish loading. What is there by then has to do.
         DispatchQueue.main.asyncAfter(deadline: .now() + 14) { self.begin() }
     }
