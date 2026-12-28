@@ -78,8 +78,8 @@ const EARS = {
   no_ears: "This browser can't turn speech into words by itself. Type, use the microphone key on the keyboard, or put in "
     + "an ElevenLabs key in the settings under Voice.",
   deaf: `The speech recognition of this ${thisDevice} didn't answer. `
-    + (isIOS ? "That is a known fault of iOS 27: close the app fully and open it again, or use the microphone key on the "
-      + "keyboard. With an ElevenLabs key Jarvis hears you without it." : "Press again, or type."),
+    + (isIOS ? "That is a known fault of iPhones: wait a minute, or use the microphone key on the keyboard. "
+      + "With a free ElevenLabs key Jarvis hears you without it." : "Press again, or type."),
   offline: "Your words couldn't be recognised, because there is no connection. Check the internet, then press again.",
   no_language: "This browser doesn't know the language you speak to Jarvis in. Choose another one in the settings under Voice.",
 };

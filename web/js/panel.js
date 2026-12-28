@@ -2,14 +2,16 @@
 
 import {checkKey, CallFailed} from "./claude.js";
 import {
-  canPickContacts, canRecord, canSpeak, deviceName, isAndroid, isApple, isComputer, isFirefox, isInsideApp, isInstalled, isIOS, isLinux, isMac,
+  canPickContacts, canRecord, canSpeak, deviceName, isAndroid, isApple, isComputer, isFirefox, isFragile, isInsideApp, isInstalled, isIOS, isIPhoneApp, isLinux, isMac,
   isSafari, isSamsung, isWindows, iosVersion, Recognition, thisDevice,
 } from "./device.js";
 import {readCards} from "./contacts.js";
+import {siteCard} from "./sites.js";
 import {apart, get, icon, make, makeButton} from "./dom.js";
 import {ElevenFailed, voices} from "./eleven.js";
 import {LOOKS} from "./looks.js";
 import {isMacApp, phone} from "./phone.js";
+import {earLog} from "./ear.js";
 import {MODELS, nameOf} from "./prices.js";
 import {elevenProblem, problem} from "./problems.js";
 import {whenDue} from "./reminders.js";
@@ -99,7 +101,7 @@ export class Panel {
     const [title, fill] = {
       menu: ["Settings", this.#menu], key: ["Connect Jarvis to Claude", this.#key], model: ["Which Claude thinks", this.#model],
       voice: ["Voice", this.#voice], memory: ["What Jarvis remembers", this.#memory],
-      contacts: ["Contacts", this.#contacts], phone: [`This ${thisDevice}`, this.#phone],
+      contacts: ["Contacts", this.#contacts], words: ["Names and words", this.#words], sites: ["Websites", this.#sites], trouble: ["Something doesn't work", this.#trouble], phone: [`This ${thisDevice}`, this.#phone],
       talks: ["Earlier conversations", this.#talks], install: [`Jarvis on this ${thisDevice}`, this.#install],
       colours: ["Colours", this.#colours], about: ["What Jarvis can do here", this.#about], forget: ["Forget everything", this.#forget],
     }[page];
@@ -134,7 +136,7 @@ export class Panel {
   // The overview
 
   #menu() {
-    const {settings, memory, contacts, spent} = this.#app;
+    const {settings, memory, contacts, sites, spent} = this.#app;
     const lists = make("ul", "menu");
     const entry = (page, label, value) => {
       const button = makeButton("", "", () => this.open(page));
@@ -155,8 +157,11 @@ export class Panel {
     if (!phone) entry("contacts", "Contacts", contacts.count ? `${contacts.count} people. Say "WhatsApp" or "call" and a name`
       : "Give them to Jarvis once, and it finds everybody by name");
     entry("memory", "What Jarvis remembers", facts ? `${facts} ${facts === 1 ? "fact" : "facts"}` : "Nothing yet");
+    entry("words", "Names and words", "How they are spelled, such as Higgsfield, and where emails open");
+    if (sites.all.length) entry("sites", "Websites", `${sites.all.length} made by Jarvis`);
     entry("talks", "Earlier conversations", "Read, carry on, delete");
     if (!isInstalled) entry("install", `Install on this ${thisDevice}`, "With its own icon, full screen, also without a connection");
+    if (!phone) entry("trouble", "Something doesn't work", "Makes a short report that you can send");
     entry("about", "What Jarvis can do here", "And what it can't, and what goes where");
     entry("forget", "Forget everything", "Keys, settings, facts and conversations");
     this.#add(lists);
@@ -274,9 +279,9 @@ export class Panel {
   #voice() {
     const {settings, save} = this.#app;
     if (canWake) {
-      this.#add(heading("Hey Jarvis"), toggle("Listen for \"Hey Jarvis\"", (phone ? "Say \"Hey Jarvis\" or only \"Jarvis\", wait for the sound, then speak. It works while "
-        + `other apps are open, too, and uses some battery. ${isMacApp ? "" : "After the phone has been switched off, open Jarvis once. "}`
-        : "Say it, wait for the two notes, then speak. It works while Jarvis is open on the screen, which then stays on and uses "
+      this.#add(heading("Say its name"), toggle("Listen for \"Jarvis\"", (phone ? "Say \"Jarvis\" or \"Hey Jarvis\", wait for the sound, then speak. It works while "
+        + `other apps are open, too, and uses some battery. ${isMacApp ? "" : isIPhoneApp ? "An iPhone doesn't let it come to the front, so you may have to touch its notification. If you swipe Jarvis away, it stops. " : "After the phone has been switched off, open Jarvis once. "}`
+        : (isFragile && !settings.elevenKey ? `On this ${thisDevice} it needs an ElevenLabs key, see below. ` : "") + "Say it, wait for the two notes, then speak. It works while Jarvis is open on the screen, which then stays on and uses "
         + "more battery. The first time it loads about 18 MB. ")
         + `The sound is checked on this ${thisDevice} only, until it hears the name.`, settings.wakeWord,
       wakeWord => save({wakeWord})));
@@ -415,16 +420,28 @@ export class Panel {
     this.#add(box);
   }
 
+  #trouble() {
+    const {settings, contacts} = this.#app;
+    const report = [`Jarvis on the web, ${navigator.userAgent}`, `Installed: ${isInstalled}, listens with: ${settings.elevenKey && canRecord ? "ElevenLabs" : Recognition ? "the browser" : "nothing"}`,
+      `Contacts: ${contacts.count}, Claude key: ${settings.claudeKey ? "there" : "missing"}, Hey Jarvis: ${settings.wakeWord}`, ...earLog].join("\n");
+    const status = this.#status();
+    this.#add(text("Try once what doesn't work, come back here, copy this report and send it. It has no keys, no names and none of your words in it."),
+      row(makeButton("main large", "Copy the report", async () => {
+        const isCopied = await navigator.clipboard.writeText(report).then(() => true, () => false);
+        status.say(isCopied ? "Copied." : "It couldn't be copied. Take a screenshot instead.");
+      })), status, make("pre", "report", report));
+  }
+
   #report() {
     const status = this.#status();
-    this.#add(text(phone.isListening() ? "It is listening for \"Hey Jarvis\" and \"Jarvis\" now." : "It isn't listening for its name now.", "small"),
+    this.#add(text(phone.isListening() ? "It is listening for \"Jarvis\" now." : "It isn't listening for its name now.", "small"),
       row(makeButton("", "Something doesn't work: copy a report", async () => {
         await navigator.clipboard.writeText(phone.report()).catch(() => {});
         status.say(phone.report());
       })), status);
   }
 
-  #mac(has) {
+  #apple(has) {
     const {contacts, settings} = this.#app;
     const step = (title, about, isOn, label, act) => {
       this.#add(heading(`${isOn ? "✓ " : ""}${title}`), text(about, "small"));
@@ -433,7 +450,8 @@ export class Panel {
     this.#add(text("Allow these once, and Jarvis remembers it."));
     step("Microphone, speech, contacts and calendar", has.contacts ? `Jarvis knows ${contacts.count} people from your contacts, and always the newest.`
       : "To hear you, to find numbers by name, and to know what is in your calendar.", has.microphone && has.speech && has.contacts && has.calendar, "Allow", () => phone.allow("basics"));
-    step("Start when you log in", "Then it listens for \"Hey Jarvis\" as soon as the Mac is on. The sign in the menu bar at the top ends it.", has.login, "Switch on", () => phone.allow("login"));
+    if (has.onlySome) step("All contacts", `The iPhone shows Jarvis only the ${contacts.count} contacts you picked, so it can't find the others. Touch the button, then Contacts, then Full Access.`, false, "Open that page", () => phone.allow("app"));
+    if (isMacApp) step("Start when you log in", "Then it listens for \"Jarvis\" as soon as the Mac is on. The sign in the menu bar at the top ends it.", has.login, "Switch on", () => phone.allow("login"));
     this.#report();
     this.#add(row(makeButton(settings.claudeKey ? "" : "main large", settings.claudeKey ? "Finished" : "Next: put in the Claude key",
       () => { if (settings.claudeKey) this.close(); else this.open("key"); })));
@@ -442,7 +460,7 @@ export class Panel {
   #phone() {
     const {contacts, settings} = this.#app;
     const has = JSON.parse(phone.permissions());
-    if (isMacApp) return this.#mac(has);
+    if (isMacApp || isIPhoneApp) return this.#apple(has);
     this.#add(text("Allow these once, and Jarvis remembers it."));
     const step = (title, about, isOn, label, act) => {
       this.#add(heading(`${isOn ? "✓ " : ""}${title}`), text(about, "small"));
@@ -450,7 +468,7 @@ export class Panel {
     };
     step("Microphone, contacts, calls, SMS and calendar", has.contacts ? `Jarvis knows ${contacts.count} people from your contacts, and always the newest.`
       : "To hear you, to find numbers by name, and to call.", has.microphone && has.contacts && has.calls && has.notes && has.sms && has.calendar, "Allow", () => phone.allow("basics"));
-    step("Open by itself", "When you say \"Hey Jarvis\" in another app, Jarvis comes to the front. Android calls it \"Display over other apps\".",
+    step("Open by itself", "When you say \"Jarvis\" in another app, Jarvis comes to the front. Android calls it \"Display over other apps\".",
       has.front, "Open that page", () => phone.allow("front"));
     if (/xiaomi|redmi|poco|oppo|realme|vivo|oneplus|huawei|honor/i.test(has.maker)) {
       this.#add(text("Phones of this maker have more switches. Touch App info below. Allow Autostart, set the battery to No restrictions, and under Other "
@@ -491,7 +509,7 @@ export class Panel {
       })), text("Touch \"Select all\" at the top of the list, then Done.", "small"));
     }
     const input = make("input");
-    Object.assign(input, {id: "contacts-file", type: "file", accept: ".vcf,text/vcard,text/x-vcard", hidden: true});
+    Object.assign(input, {id: "contacts-file", type: "file", hidden: true});
     input.addEventListener("change", async () => {
       const [file] = input.files;
       if (file) take(readCards(await file.text()));
@@ -501,6 +519,8 @@ export class Panel {
       "Touch Export again, then Save to Files.", "Come back here, touch the button and choose that file.",
     ] : ["In your contacts app, choose Export. It saves a file that ends in .vcf.", "Come back here, touch the button and choose that file."], "ol"),
     row(makeButton(canPickContacts ? "" : "main large", "Choose the contacts file", () => input.click())), input, status);
+    if (contacts.count) this.#people();
+    this.#one(take);
     if (contacts.count) {
       this.#add(row(makeButton("", "Remove all contacts from Jarvis", () => {
         contacts.clear();
@@ -509,6 +529,70 @@ export class Panel {
     }
     this.#add(text(`They stay on this ${thisDevice}. When you name somebody, only the people whose names fit go to Claude. New `
       + "contacts aren't added by themselves: do this again now and then.", "small"));
+  }
+
+  #people() {
+    // Everybody Jarvis knows, so that the owner sees that it worked
+    const {contacts} = this.#app;
+    const search = make("input");
+    Object.assign(search, {type: "search", placeholder: "Search a name", autocomplete: "off"});
+    search.setAttribute("aria-label", "Search a name");
+    const place = make("div", "people");
+    const show = () => {
+      const found = contacts.list(search.value);
+      place.replaceChildren(...found.map(({name, numbers}) => {
+        const line = make("div", "person");
+        const links = make("span", "row");
+        for (const [label, href] of [["Call", `tel:${numbers[0]}`], ["WhatsApp", `https://wa.me/${numbers[0].replace("+", "")}`]]) {
+          const link = make("a", "", label);
+          link.href = href;
+          link.setAttribute("aria-label", `${label} ${name}`);
+          links.append(link);
+        }
+        line.append(make("span", "", `${name} ${numbers[0]}`), links);
+        return line;
+      }), text(found.length ? found.length < contacts.count && !search.value ? `The first ${found.length} of ${contacts.count}. Search for the others.` : ""
+        : "Nobody with this name.", "small"));
+    };
+    search.addEventListener("input", show);
+    this.#add(heading("Who Jarvis knows"), search, place);
+    show();
+  }
+
+  #one(take) {
+    const [name, number] = ["Name", "Number"].map(label => {
+      const input = make("input");
+      Object.assign(input, {type: label === "Name" ? "text" : "tel", placeholder: label, autocomplete: "off"});
+      input.setAttribute("aria-label", label);
+      return input;
+    });
+    this.#add(heading("Add one person"), name, number, row(makeButton("", "Add", () => {
+      if (name.value.trim() && number.value.trim()) take([{name: name.value, numbers: [number.value]}]);
+    })));
+  }
+
+  #words() {
+    const {settings, save} = this.#app;
+    this.#add(text("Write names of brands, people and places the way they are spelled, one in each line. Jarvis then listens for them and puts them right."),
+      text("If one is still written wrongly, add how it comes out behind an equals sign: Higgsfield = hicks field, higgs field", "small"));
+    const box = make("textarea");
+    Object.assign(box, {value: settings.ownWords, rows: 8, autocapitalize: "off", spellcheck: false});
+    box.setAttribute("aria-label", "Names and words");
+    const status = this.#status();
+    this.#add(box, row(makeButton("main", "Save", () => {
+      save({ownWords: box.value});
+      status.say("Saved. It counts from the next thing you say.");
+    })), status);
+    this.#add(heading("Emails"), choices("Emails open in", [
+      {value: "gmail", label: "Gmail", about: "The draft is kept in Gmail."}, {value: "mail", label: `The mail app of this ${thisDevice}`},
+    ], settings.mailApp, mailApp => save({mailApp})));
+  }
+
+  #sites() {
+    for (const site of this.#app.sites.all) {
+      const {button, others} = siteCard(site);
+      this.#add(heading(site.name), text(whenDue(site.at), "small"), row(...[button, ...others].map(({label, act}, n) => makeButton(n ? "" : "main", label, act))));
+    }
   }
 
   async #talks() {
@@ -593,7 +677,7 @@ export class Panel {
       ] : [
         `open another app without your touch. That's a rule of every ${isComputer ? "browser" : "phone"}, so Jarvis puts a large button on the screen and says what it does`,
         "send, call or save by itself. The last touch is yours, in the other app",
-        "hear \"Hey Jarvis\", ring or work while it is closed, in the background or the screen is locked",
+        "hear its name, ring or work while it is closed, in the background or the screen is locked",
         `read your messages, mail or files, or change the settings of this ${thisDevice}`,
         "control the computer. Only the Windows version of Jarvis does that, and only on Windows",
         ...(isIOS ? ["tell you the battery. The iPhone and iPad keep that from web apps"] : []),
@@ -649,8 +733,9 @@ function whatWorksHere() {
     return "This browser can't turn speech into words by itself. You can type, use the microphone key on the keyboard, or put in an "
       + `ElevenLabs key${canRecord ? "" : ", but this browser doesn't let a page use the microphone at all"}.`;
   }
-  const ios = "The recognition of this " + thisDevice + " works, but not always: since iOS 27 it sometimes stops hearing until you close "
-    + "the app fully and open it again. The microphone key on the keyboard always works.";
+  const ios = "Apple's recognition often goes deaf in web apps. Jarvis says a few words before it listens, because that helps, and it "
+    + "stops at your first long pause. Its name and good listening need an ElevenLabs key here, and the free plan is enough. The "
+    + "microphone key on the keyboard always works.";
   return `Jarvis listens with the recognition of this browser, which understands one language at a time. ${isIOS ? ios
     : isAndroid ? "It needs a connection." : ""}`.trim();
 }

@@ -5,11 +5,13 @@
 enum { PIECE = 1280, BEFORE = 480, TONES = 32, WINDOW = 76, NUMBERS = 96, STEPS = 16 };
 static const OrtApi *ort;
 static OrtEnv *env;
-static OrtSession *model[3];
-static char *in_name[3], *out_name[3], trouble[400];
+static OrtSession *model[4];
+static char *in_name[4], *out_name[4], trouble[400];
 static OrtMemoryInfo *memory;
 static float before[BEFORE], frames[WINDOW][TONES], meanings[STEPS][NUMBERS];
 static int frame_count, meaning_count;
+static float shorter;
+float spot_short(void) { return shorter; }
 
 static int bad(OrtStatus *status) {
     if (!status) return 0;
@@ -19,7 +21,7 @@ static int bad(OrtStatus *status) {
 }
 const char *spot_trouble(void) { return trouble; }
 int spot_open(const char *folder) {
-    static const char *files[3] = {"melspectrogram", "embedding_model", "hey_jarvis_v0.1"};
+    static const char *files[4] = {"melspectrogram", "embedding_model", "hey_jarvis_v0.1", "jarvis"};
     ort = OrtGetApiBase()->GetApi(ORT_API_VERSION);
     if (!ort) return 0;
     OrtSessionOptions *options;
@@ -27,7 +29,7 @@ int spot_open(const char *folder) {
     if (bad(ort->CreateEnv(ORT_LOGGING_LEVEL_ERROR, "jarvis", &env)) || bad(ort->CreateSessionOptions(&options))) return 0;
     if (bad(ort->SetIntraOpNumThreads(options, 1)) || bad(ort->SetInterOpNumThreads(options, 1))) return 0;
     if (bad(ort->GetAllocatorWithDefaultOptions(&allocator)) || bad(ort->CreateCpuMemoryInfo(OrtArenaAllocator, OrtMemTypeDefault, &memory))) return 0;
-    for (int n = 0; n < 3; n++) {
+    for (int n = 0; n < 4; n++) {
         char path[2000];
         snprintf(path, sizeof path, "%s/%s.onnx", folder, files[n]);
         if (bad(ort->CreateSession(env, path, options, &model[n]))) return 0;
@@ -60,6 +62,7 @@ static int run(int n, float *values, size_t count, const int64_t *shape, size_t 
 
 float spot_push(const short *piece) {
     float sound[BEFORE + PIECE], drawn[16 * TONES], score = 0;
+    shorter = 0;
     memcpy(sound, before, sizeof before);
     for (int n = 0; n < PIECE; n++) sound[BEFORE + n] = piece[n];
     memcpy(before, sound + PIECE, sizeof before);
@@ -74,5 +77,6 @@ float spot_push(const short *piece) {
     if (run(1, &frames[0][0], WINDOW * TONES, (int64_t[]){1, WINDOW, TONES, 1}, 4, meanings[meaning_count], NUMBERS) != NUMBERS) return 0;
     if (++meaning_count < STEPS) return 0;
     run(2, &meanings[0][0], STEPS * NUMBERS, (int64_t[]){1, STEPS, NUMBERS}, 3, &score, 1);
+    run(3, &meanings[0][0], STEPS * NUMBERS, (int64_t[]){1, STEPS, NUMBERS}, 3, &shorter, 1);
     return score;
 }

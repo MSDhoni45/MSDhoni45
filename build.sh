@@ -11,7 +11,7 @@ sips -z 512 512 web/icons/icon-512.png --out Jarvis.iconset/icon_256x256@2x.png 
 iconutil -c icns Jarvis.iconset -o $A/Resources/Jarvis.icns
 cp -L $O/lib/libonnxruntime.$V.dylib $A/Frameworks/
 clang -c -O2 -target arm64-apple-macos13 -I$O/include spot.c -o spot.o
-swiftc -O -swift-version 5 -target arm64-apple-macos13 -import-objc-header spot.h main.swift spot.o $A/Frameworks/libonnxruntime.$V.dylib -Xlinker -rpath -Xlinker @executable_path/../Frameworks -o $A/MacOS/Jarvis
+swiftc -O -swift-version 5 -target arm64-apple-macos13 -import-objc-header spot.h main.swift look.swift spot.o $A/Frameworks/libonnxruntime.$V.dylib -Xlinker -rpath -Xlinker @executable_path/../Frameworks -o $A/MacOS/Jarvis
 codesign --force --deep -s - out/Jarvis.app
 codesign -dv out/Jarvis.app
 (cd out && ditto -c -k --keepParent Jarvis.app Jarvis-Mac.zip)

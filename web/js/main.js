@@ -5,21 +5,23 @@ import {Bar} from "./bar.js";
 import {Brain, TOO_LONG_AGO} from "./brain.js";
 import {Contacts} from "./contacts.js";
 import {drawCore, showLevel, showState} from "./core.js";
-import {canPickContacts, isAndroid, isComputer, isInstalled, isIOS, thisDevice} from "./device.js";
+import {bestOf, FIRST_WORDS, putRight, readWords} from "./hearing.js";
+import {canPickContacts, isAndroid, isComputer, isFragile, isInstalled, isIPhoneApp, thisDevice} from "./device.js";
 import {get, make, makeButton} from "./dom.js";
 import {hasDevanagari, languageOf} from "./language.js";
 import {Listener} from "./listener.js";
 import {Looks} from "./looks.js";
 import {Memory} from "./memory.js";
 import {Panel} from "./panel.js";
-import {onPhone, phone} from "./phone.js";
+import {onPhone, otherHearings, phone} from "./phone.js";
 import {watchPresses} from "./press.js";
 import {MODELS, STANDARD_MODEL} from "./prices.js";
 import {Reminders, whenDue} from "./reminders.js";
 import {chime, unlock} from "./sound.js";
 import {SpeechFeed, speakable, splitSentences} from "./speech.js";
 import {allTalks, dropTalk, forgetEverything, keepTalk, read, write} from "./store.js";
-import {atOnce, contactWords, run} from "./tools.js";
+import {Sites} from "./sites.js";
+import {atOnce, contactWords, run, useSites} from "./tools.js";
 import {Updates} from "./updates.js";
 import {Screen} from "./view.js";
 import {Voice} from "./voice.js";
@@ -36,7 +38,7 @@ const EXAMPLES = [
 
 const settings = {
   claudeKey: "", model: STANDARD_MODEL, effort: "low", wakeWord: true, isQuick: false, readAloud: "when_spoken_to", listensAgain: true, elevenKey: "",
-  elevenVoice: null, elevenCannotHear: false, deviceVoices: {}, look: "", lookStays: false,
+  elevenVoice: null, elevenCannotHear: false, deviceVoices: {}, look: "", lookStays: false, ownWords: FIRST_WORDS, mailApp: "gmail",
   language: navigator.language.startsWith("hi") ? "hi" : "en",
   ...await read("settings", {}),
 };
@@ -100,6 +102,9 @@ const memory = new Memory({...await read("memory", {facts: [], next: 1}), keep: 
 
 const contacts = new Contacts({people: [], ...await read("contacts", {}), keep: kept => write("contacts", kept)});
 
+const sites = new Sites({...await read("sites", {}), keep: kept => write("sites", kept)});
+useSites(sites);
+
 const alarm = new Alarm({
   onRing: () => { listener.cancel(); hush(); },
   say: (line, text) => sayLine(line, text ? isHindi(text) : lastWords.inHindi),
@@ -119,7 +124,7 @@ const reminders = new Reminders({
 const brain = new Brain({
   settings, memory, screen, feed,
   tools: {
-    memory, reminders, contacts, addCard: (card, made) => screen.addCard(card, made), takePhoto: from => bar.pick(from),
+    memory, reminders, contacts, sites, get mailApp() { return settings.mailApp; }, addCard: (card, made) => screen.addCard(card, made), takePhoto: from => bar.pick(from),
     chooseContact: canPickContacts ? chooseContact : null, isStopped: () => brain.isStopped, setVoice: readAloud => save({readAloud}),
   },
   calls: {onChange: refresh, sayLine, keep: keepTalk, spent, buttons: () => screen.buttons()},
@@ -130,13 +135,13 @@ async function doAtOnce({name, input, says}, text) {
   lastWords = {spoken: false, inHindi: false};
   showHint(says);
   if (name === "call") voice.say(says);
-  const {text: answer, isError} = await run({name, input}, {isStopped: () => false, addCard() {}});
+  const {text: answer, isError} = await run({name, input}, {isStopped: () => false, addCard() {}, contacts, mailApp: settings.mailApp});
   if (!isError) return true;
   if (/stopped/.test(answer)) showHint("Stopped.");
   return /stopped/.test(answer);
 }
 
-async function ask(text, {photos = [], spoken = false, heardAs = "", extra = ""} = {}) {
+async function ask(text, {photos = [], spoken = false, heardAs = "", extra = "", others = []} = {}) {
   const act = !photos.length && !extra && !brain.isBusy ? atOnce(text, contacts) : null;
   if (act && await doAtOnce(act, text)) return;
   if (!settings.claudeKey) {
@@ -146,7 +151,7 @@ async function ask(text, {photos = [], spoken = false, heardAs = "", extra = ""}
   hush();
   lastWords = {spoken, inHindi: isHindi(text)};
   const isAloud = settings.readAloud === "always" || (settings.readAloud === "when_spoken_to" && spoken);
-  brain.ask({text, photos, spoken, heardAs, extra, isAloud});
+  brain.ask({text, photos, spoken, heardAs, extra, others, isAloud});
 }
 
 async function chooseContact() {
@@ -172,14 +177,23 @@ function spent(dollars) {
 
 const listener = new Listener(settings, {
   onChange: refresh, onLevel: showLevel, onWords: words => showHint(words, true),
-  onSaid: (text, heardAs) => ask(text, {spoken: true, heardAs}),
+  onSaid(text, heardAs) {
+    const words = readWords(settings.ownWords);
+    const all = [text, ...listener.usesPhone ? otherHearings : []].map(one => putRight(one, words));
+    const best = bestOf(all[0], all.slice(1), contacts);
+    // What came only from its name being called twice is no request.
+    if (/^\W*(?:(?:hey|hi|ok|okay|hello)\W+)?jarvis\W*$/i.test(best)) return begin(false);
+    ask(best, {spoken: true, heardAs, others: [...new Set(all)].filter(one => one !== best).slice(0, 3)});
+  },
   onProblem: found => screen.addNotice("ear", found),
   onNothing: wasAsked => { if (!wasAsked) showHint("I didn't hear anything."); },
 });
 
 const isBusy = () => brain.isBusy || voice.isSpeaking;
 
-const wake = new (phone ? PhoneWakeEar : WakeEar)({onChange: refresh, onName() {
+const wake = new (phone ? PhoneWakeEar : WakeEar)({onChange: refresh, onName(how) {
+  // Jarvis says its own name now and then. While it speaks, only the longer "Hey Jarvis" counts.
+  if (how === "short" && voice.isSpeaking) return;
   // The microphone has to be free before the words can be heard.
   if (listener.isOn) return;
   if (!settings.claudeKey) return panel.open("key");
@@ -192,8 +206,8 @@ const wake = new (phone ? PhoneWakeEar : WakeEar)({onChange: refresh, onName() {
 
 function heedTheName() {
   // An iPhone makes its voice quiet while a microphone is on, so it doesn't listen for the name while it speaks.
-  wake.want(canWake && settings.wakeWord && Boolean(settings.claudeKey) && Boolean(listener.kind) && (phone || !document.hidden)
-    && !listener.isOn && (phone || !panel.isOpen) && !get("alarm").open && !(voice.isSpeaking && !isAndroid && !isComputer));
+  wake.want(canWake && settings.wakeWord && Boolean(settings.claudeKey) && listener.canHearItsName && (phone || !document.hidden)
+    && !listener.isOn && (phone || !panel.isOpen) && !get("alarm").open && (phone || isAndroid || isComputer || !voice.isSpeaking));
 }
 
 function stopEverything() {
@@ -234,6 +248,7 @@ watchPresses({
 });
 
 function begin(isHeld, wasAsked = false) {
+  phone?.hints?.(JSON.stringify([...readWords(settings.ownWords).map(({word}) => word), ...contacts.names(80)].slice(0, 100)));
   screen.removeNotice("ear");
   hintUntil = 0;
   listener.start({isHeld, wasAsked});
@@ -244,7 +259,7 @@ function listenAgain() {
   const isOver = !voice.isSpeaking && !brain.isBusy;
   const hasAsked = isOver && lastWords.spoken && /[?？]["'”’)]*$/.test(lastSentence);
   if (!hasAsked || !settings.listensAgain || document.hidden || panel.isOpen || get("alarm").open || !bar.isEmpty) return;
-  if (listener.kind === "eleven" || (listener.kind && !isIOS)) {
+  if (listener.kind === "eleven" || (listener.kind && !isFragile)) {
     lastSentence = "";
     begin(false, true);
   }
@@ -260,7 +275,7 @@ bar.onChange = refresh;
 const looks = new Looks(settings, save);
 
 const panel = new Panel({
-  settings, save, looks, memory, contacts, screen, brain, voice, reminders, spent: () => spent(), openTalk: talk => { hush(); brain.open(talk); refresh(); },
+  settings, save, looks, memory, contacts, sites, screen, brain, voice, reminders, spent: () => spent(), openTalk: talk => { hush(); brain.open(talk); refresh(); },
   sayTry: words => { hush(); voice.say(words); }, onChange: refresh,
   install: {get prompt() { return installPrompt; }, set prompt(value) { installPrompt = value; }},
   async forgetAll() {
@@ -279,8 +294,8 @@ function wordsFor(state) {
   const press = `${TOUCH} and speak${listener.canHold ? isComputer ? ", or hold the space bar while you speak" : ", or hold while you speak" : ""}`;
   return {
     no_key: ["Not connected yet", `${TOUCH} to put in your Claude key`, "Put in your Claude key"],
-    idle: ["Ready", wake.state === "on" ? `Say "Hey Jarvis", or ${TOUCH.toLowerCase()} and speak` : wake.state === "blocked"
-      ? `${TOUCH} the screen once, then say "Hey Jarvis"` : listener.kind ? press : "Type below. This browser can't listen by itself.", "Talk to Jarvis"],
+    idle: ["Ready", wake.state === "on" ? `Say "Jarvis", or ${TOUCH.toLowerCase()} and speak` : wake.state === "blocked"
+      ? `${TOUCH} the screen once, then say "Jarvis"` : listener.kind ? press : "Type below. This browser can't listen by itself.", "Talk to Jarvis"],
     opening: ["One moment", "The microphone is being switched on", "Cancel"],
     listening: ["Listening", listener.isHeld ? "Let go when you have finished" : "I notice when you have finished", "I have finished speaking"],
     thinking: ["Thinking", `${TOUCH} to stop me`, "Stop Jarvis"],
@@ -382,7 +397,8 @@ function start() {
   let isUnlocked = false;
   for (const kind of ["touchend", "click", "keydown"]) {
     document.addEventListener(kind, () => {
-      unlock();
+      // The app for the iPhone makes all sounds itself, and a second player would take its microphone away.
+      if (!isIPhoneApp) unlock();
       if (!isUnlocked && !listener.isOn) voice.unlock();
       isUnlocked = true;
       wake.touched();
@@ -406,7 +422,7 @@ function start() {
   document.addEventListener("visibilitychange", () => {
     // Nobody wants a microphone that stays on in a pocket.
     if (document.hidden) {
-      listener.cancel();
+      if (!isIPhoneApp) listener.cancel();
       heedTheName();
     }
     else {

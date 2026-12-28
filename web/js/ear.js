@@ -6,7 +6,7 @@
 // Both tell the page: onOpen() when they hear, onLevel(0 to 20), onWords(text so far), and once onDone({text, heardAs,
 // problem, isCancelled}). isHeld: the owner keeps the finger on the rings, so a pause doesn't end it; release() does.
 
-import {isComputer, isIOS, Recognition} from "./device.js";
+import {canSpeak, isComputer, isFragile, Recognition} from "./device.js";
 import {wait} from "./dom.js";
 import {ElevenFailed, HEARD_RATE, hear, openLive, readyToken, reasonFor} from "./eleven.js";
 import {earProblem, elevenProblem} from "./problems.js";
@@ -32,6 +32,31 @@ const BEFORE_ANOTHER_START = 150;
 const LONGEST_WAKING = 1500;
 const LEAST_SPEECH = 200;
 const FINAL = new Set(["bad_key", "no_permission", "no_credit"]);
+
+// What helps the recognition of an iPhone, as others have found out: a few spoken words before it, a short rest, and never to
+// cut it short. Without them it looks as if it listened, and hears nothing.
+const REST_BEFORE_LISTENING = 400;
+const LONGEST_GREETING = 3000;
+const LONGEST_STILL_RUNNING = 6000;
+
+// What happened while listening, without any of the words, for the report in the settings
+export const earLog = [];
+const note = what => { earLog.push(`${new Date().toLocaleTimeString("en-GB")} ${what}`); earLog.splice(0, earLog.length - 30); };
+
+let stillRunning = Promise.resolve();
+
+async function greet(words) {
+  useSound("auto");
+  await Promise.race([stillRunning, wait(LONGEST_STILL_RUNNING)]);
+  if (!canSpeak) return;
+  await Promise.race([wait(LONGEST_GREETING), new Promise(resolve => {
+    const said = new SpeechSynthesisUtterance(words);
+    said.lang = "en-GB";
+    said.onend = said.onerror = resolve;
+    window.speechSynthesis.speak(said);
+  })]);
+  await wait(REST_BEFORE_LISTENING);
+}
 
 const SOUND_WANTED = {audio: {channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true}};
 const REFUSALS = {
@@ -252,6 +277,7 @@ export class DeviceEar {
   #openedAt = 0;
   #wordAt = 0;
   #isLate = false;
+  #starts = 0;
 
   constructor(language, calls) {
     // language: "en" or "hi"
@@ -259,20 +285,29 @@ export class DeviceEar {
     this.#calls = calls;
   }
 
-  start() {
+  async start() {
+    if (isFragile) {
+      await greet(this.#starts++ ? "I'm listening." : "Yes sir, I'm listening.");
+      if (this.#isOver) return;
+    }
     const recognition = this.#recognition = new Recognition();
+    note(`start ${this.#starts}`);
+    let hasEnded = () => {};
+    if (isFragile) stillRunning = new Promise(resolve => { hasEnded = resolve; });
     recognition.lang = this.#language === "hi" ? "hi-IN" : englishHere();
     recognition.interimResults = true;
     // On an iPhone it has to end by itself, or the next one hears nothing.
-    recognition.continuous = !isIOS;
-    recognition.onaudiostart = () => this.#open();
+    recognition.continuous = !isFragile;
+    recognition.onaudiostart = () => { note("open"); this.#open(); };
     recognition.onspeechstart = () => { if (this.#words && !this.isHeld && !this.#isReleased) this.#watch(WORDS_ARE_COMING, () => this.release()); };
     recognition.onresult = event => this.#take(event.results);
-    recognition.onerror = event => this.#stumble(event.error);
-    recognition.onend = () => this.#pause();
+    recognition.onerror = event => { note(`error ${event.error}`); this.#stumble(event.error); };
+    recognition.onend = () => { note("end"); hasEnded(); this.#pause(); };
     try {
       recognition.start();
-    } catch {
+    } catch (error) {
+      note(`refused ${error.name}`);
+      hasEnded();
       this.#end({problem: earProblem("not_allowed")});
     }
   }
@@ -284,7 +319,7 @@ export class DeviceEar {
     if (!this.#isOpen) return void (wasHeld || this.cancel());
     this.#isReleased = true;
     // On an iPhone a recognition that is cut short makes the next ones deaf, so it may end by itself.
-    if (!isIOS) this.#recognition.stop();
+    if (!isFragile) this.#recognition.stop();
     this.#watch(WAIT_FOR_LAST_WORDS, () => this.#end({text: this.#words}));
   }
 
@@ -324,11 +359,12 @@ export class DeviceEar {
 
   #sentenceIsOver() {
     // An iPhone can't be asked for the last words, so there is nothing to wait for.
-    if (isIOS) this.#end({text: this.#words});
+    if (isFragile) this.#end({text: this.#words});
     else this.release();
   }
 
   #take(results) {
+    if (!this.#words) note("words");
     clearTimeout(this.#timer);
     // Android tells what was said again and again, each time with a little more. Only the last of such a row counts.
     const parts = [];
@@ -370,6 +406,8 @@ export class DeviceEar {
     const left = this.#words ? PAUSE_ON_DEVICE - (now - this.#wordAt) : this.#patience - (now - this.#openedAt);
     // The recognition of the Android app is asked to wait long enough itself, and each new start beeps.
     const isWhole = this.#words && (phone ? left < 900 : left < 2 * BEFORE_ANOTHER_START);
+    // Each new start is a risk on an iPhone, so what was heard counts, and without a word there is one more try.
+    if (isFragile && (this.#words || this.#starts > 1)) return this.#end({text: this.#words});
     if (this.#isReleased || (!this.isHeld && (isWhole || left < 2 * BEFORE_ANOTHER_START))) return this.#end({text: this.#words});
     if (!this.isHeld) this.#watch(left, () => this.#giveUp());
     setTimeout(() => { if (!this.#isOver && !this.#isReleased) this.start(); }, BEFORE_ANOTHER_START);
@@ -379,7 +417,7 @@ export class DeviceEar {
     if (this.#isOver) return;
     this.#isOver = true;
     clearTimeout(this.#timer);
-    if (!isIOS || result.problem || !result.text) this.#recognition.abort();
+    if (!isFragile) this.#recognition?.abort();
     this.#calls.onDone({text: "", heardAs: this.#language === "hi" ? "Hindi" : "English", ...result});
   }
 }

@@ -8,12 +8,13 @@ import {
   calendarCard, callCard, contactCard, emailCard, mapCard, messageCard, NotPossible, openCard, photoCard, SEARCH_PLACES,
   searchCard, textCard, tidyNumber,
 } from "./actions.js";
-import {battery, canPickContacts, deviceName, isComputer, thisDevice, zone} from "./device.js";
+import {battery, canPickContacts, deviceName, isComputer, isIPhoneApp, thisDevice, zone} from "./device.js";
 import {goesAhead} from "./going.js";
 import {NotRemembered} from "./memory.js";
-import {isMacApp, phone, sentByPhone} from "./phone.js";
+import {isMacApp, lookAt, phone, sentByPhone} from "./phone.js";
 import {untrusted} from "./prompts.js";
 import {timeLeft, whenDue} from "./reminders.js";
+import {see, siteCard} from "./sites.js";
 
 const LONGEST_TIMER = 24 * 3600;
 const PLACE_SECONDS = 12;
@@ -79,7 +80,9 @@ const TOOLS = [
   },
   {
     name: "email",
-    description: "Puts a button on the screen that opens a filled-in draft in the mail app. The owner presses send there.",
+    description: "Opens a filled-in draft in Gmail or the mail app the owner uses. Gmail keeps it among the drafts, and the owner "
+      + "presses send there. Use it whenever the owner wants an email written, drafted or answered: write the whole email yourself. "
+      + "Without an address it opens too, so don't ask for one first. find_contact knows the addresses in the contacts.",
     input: {
       to: text("One or more addresses with commas between them. Leave it out if you don't know it."),
       cc: text("Who gets a copy"),
@@ -88,7 +91,7 @@ const TOOLS = [
     },
     needs: ["subject", "text"],
     label: input => ["Preparing an email", input.subject],
-    card: input => emailCard(input),
+    card: (input, app) => emailCard(input, app?.mailApp),
   },
   {
     name: "add_to_calendar",
@@ -232,8 +235,90 @@ const TOOLS = [
           + `${phone ? `This ${thisDevice}` : "Contacts"}. Until then use a remembered number, or a message without a number.`;
       }
       const found = app.contacts.find(name);
-      return found.length ? contactWords(found.map(person => ({name: [person.name], tel: person.numbers})))
-        : `Nobody in the contacts is called something like "${name}".`;
+      const some = isOnlySome() ? " The iPhone shows Jarvis only some of the contacts. The owner can allow all of them: the settings at the top right, then This iPhone." : "";
+      if (!found.length) return `Nobody in the contacts is called or sounds like "${name}".${some} If the words were spoken, try once more with another spelling of the name that sounds alike.`;
+      const isSure = found.some(person => app.contacts.isCalled(person, name));
+      return (isSure ? "" : `Nobody is called exactly "${name}", but the name was probably misheard. These sound alike, the closest first. If one clearly fits, use it and say the name; else ask which one.${some}\n`)
+        + contactWords(found.map(person => ({name: [person.name], tel: person.numbers, email: person.emails})));
+    },
+  },
+  {
+    name: "look_through_contacts",
+    description: "Tells how many contacts there are and lists names from them, without numbers. For questions about the contacts as a "
+      + "whole, such as \"how many Vivek do I have\" or \"who in my contacts works at ADCB\", because many save the company with the name.",
+    input: {part: text("Only names that contain this. Leave it out for the first ones of all."), from: {type: "integer", description: "To go on: how many to skip"}},
+    needs: [],
+    label: input => ["Looking through the contacts", input.part ?? ""],
+    run: ({part = "", from = 0}, app) => {
+      const all = app.contacts.namesLike(part);
+      if (!all.length) return app.contacts.count ? `None of the ${app.contacts.count} names contains that.` : "The owner hasn't given you the contacts yet.";
+      const shown = all.slice(from, from + 150);
+      return `${all.length} of ${app.contacts.count} contacts${part ? " fit" : ""}. ${shown.length < all.length ? `Numbers ${from + 1} to ${from + shown.length}:` : ""}\n${untrusted("the contacts", shown.join("\n"))}`;
+    },
+  },
+  ...(phone?.look ? [{
+    name: "look_at_website",
+    description: "Loads a web page and shows you how it looks on a phone: a picture of it from top to bottom, and its colours, fonts, "
+      + "sizes, texts, links and picture addresses. Use it before you build a page that should look like an existing one, and whenever "
+      + "the owner asks what a site looks like. web_fetch gives only the text.",
+    input: {address: text("The whole address, beginning with https://")},
+    needs: ["address"],
+    label: input => ["Looking at a website", hostOf(input.address)],
+    run: async ({address}) => {
+      const {button} = openCard({address, name: ""});
+      const found = await lookAt({address: button.href});
+      if (!found || found.error) throw new Refused(`The page couldn't be shown: ${found?.error ?? "unknown"}. Try web_fetch.`);
+      return {text: untrusted(button.href, found.facts), picture: found.picture};
+    },
+  }] : []),
+  {
+    name: "make_website",
+    description: "Makes a finished web page and puts a button on the screen that opens it. Give the whole page as one HTML file with its "
+      + "own CSS and script inside. " + (phone?.look ? "You get a picture of the result: compare it with what was asked and put "
+      + "differences right with change_website." : ""),
+    input: {name: text("A short name for it"), html: text("The whole file, from <!DOCTYPE html> to </html>")},
+    needs: ["name", "html"],
+    label: input => ["Building the website", input.name ?? ""],
+    run: async ({name, html}, app) => {
+      if (!/<\/html>\s*$/i.test(html)) throw new Refused("The file isn't whole: it must end with </html>. Make it a little shorter.");
+      const site = app.sites.add(name, html);
+      app.addCard(siteCard(site), {name: "show_website", input: {id: site.id}});
+      return pictured(`Made as ${site.id}. The button "Open the website" is on the screen. It is not online.`, site);
+    },
+  },
+  {
+    name: "change_website",
+    description: "Changes one place in a page made with make_website. For several changes, call it several times. For a new design, use make_website again.",
+    input: {id: text("Its id, such as w1"), find: text("A part of the file, exactly as it stands there and only once"), replace: text("What comes in its place")},
+    needs: ["id", "find"],
+    label: input => ["Improving the website", input.id ?? ""],
+    run: async ({id, find, replace = ""}, app) => {
+      const site = app.sites.find(id);
+      if (!site) throw new Refused(`There is no website ${id}. There are: ${app.sites.all.map(one => `${one.id} ${one.name}`).join(", ") || "none"}.`);
+      const count = app.sites.change(site, find, replace);
+      if (count !== 1) throw new Refused(count ? `That stands there ${count} times. Give a longer part.` : "That doesn't stand there. read_website shows the file.");
+      return pictured(`Changed. The button opens the new version.`, site);
+    },
+  },
+  {
+    name: "read_website",
+    description: "Gives back the file of a page made with make_website, and without an id the list of them. Use it before changing an older one.",
+    input: {id: text("Its id, such as w1")},
+    needs: [],
+    label: () => ["Looking at the website", ""],
+    run: ({id = ""}, app) => app.sites.find(id)?.html ?? (app.sites.all.map(one => `${one.id}: ${one.name}`).join("\n") || "There are none yet."),
+  },
+  {
+    name: "show_website",
+    description: "Puts the button on the screen again that opens a page made with make_website, or lets the owner share its file.",
+    input: {id: text("Its id, such as w1")},
+    needs: ["id"],
+    label: () => ["Showing the website", ""],
+    run: ({id}, app) => {
+      const site = app.sites.find(id);
+      if (!site) throw new Refused(`There is no website ${id}.`);
+      app.addCard(siteCard(site), {name: "show_website", input: {id}});
+      return "The button is on the screen.";
     },
   },
   ...(canPickContacts ? [{
@@ -364,14 +449,14 @@ PHONE_TOOLS.push(
     },
   },
 );
-const NOT_ON_A_MAC = ["set_clock", "play_music", "read_notifications", "answer_notification"];
-if (phone) TOOLS.push(...PHONE_TOOLS.filter(({name}) => !isMacApp || !NOT_ON_A_MAC.includes(name)));
+const NOT_WITH_APPLE = ["set_clock", "play_music", "read_notifications", "answer_notification"];
+if (phone) TOOLS.push(...PHONE_TOOLS.filter(({name}) => !(isMacApp || isIPhoneApp) || !NOT_WITH_APPLE.includes(name)));
 
 export function atOnce(words, contacts) {
   // "Call Myra" and "open YouTube" need no thinking, so in the Android app they are done straight away. Gives back {name, input,
   // says}, or null for everything that isn't as plain as that.
   if (!phone) return null;
-  const said = words.trim().replace(/[.!?।]+$/, "").replace(/^(?:(?:hey|hi|ok|okay|हे|ओके)[\s,]+)?(?:jarvis|जार्विस|जारविस)[\s,]+/i, "")
+  const said = words.trim().replace(/[.!?।]+$/, "").replace(/^(?:(?:hey|hi|ok|okay|हे|ओके)[\s,]+)?(?:jarvis|jarvi|javis|जार्विस|जारविस)[\s,.!?]+/i, "")
     .replace(/[\s,]+(?:jarvis|जार्विस|जारविस|please|plz|प्लीज)$/i, "").replace(/^(?:please|can you|could you)\s+/i, "");
   const [, called] = /^(?:call|phone|ring|dial|कॉल|फोन|फ़ोन)(?:\s+(?:to|up|करो))?\s+(.{2,40})$/i.exec(said)
     ?? /^(.{2,40}?)\s+(?:ko|को)\s+(?:call|phone|fon|कॉल|फोन|फ़ोन)(?:\s+(?:karo|kar do|kardo|karna|lagao|laga do|kijiye|करो|कर दो|करना|लगाओ|लगा दो|कीजिए))?$/i.exec(said) ?? [];
@@ -382,6 +467,14 @@ export function atOnce(words, contacts) {
   }
   const [, app] = /^(?:open|launch|start|खोलो|ओपन)\s+(?:the\s+|my\s+)?([\p{L}\p{N} ]{2,25}?)(?:\s+app)?$/iu.exec(said) ?? /^([\p{L}\p{N} ]{2,25}?)\s+(?:kholo|khol do|open karo|खोलो|खोल दो|ओपन करो)$/iu.exec(said) ?? [];
   return app ? {name: "open_app", input: {name: app}, says: `Opening ${app}.`} : null;
+}
+
+const isOnlySome = () => Boolean(phone && JSON.parse(phone.permissions()).onlySome);
+
+async function pictured(words, site) {
+  const found = await see(site);
+  if (!found) return words;
+  return {text: found.error ? `${words} (No picture of it: ${found.error})` : `${words}\n${found.trouble ? `Errors in its script: ${found.trouble}\n` : ""}This is how it looks on a phone:`, picture: found.picture};
 }
 
 async function doneByPhone(name, input, app) {
@@ -398,7 +491,9 @@ async function doneByPhone(name, input, app) {
     if (!isCall) messageCard(input);
     const goes = await goesAhead({title: isCall ? "Calling" : isSms ? "Sending as SMS" : "Sending on WhatsApp", facts: [who], text: isCall ? "" : input.text});
     if (!goes || app.isStopped()) throw new Refused(`The owner stopped it. Nothing was ${isCall ? "called" : "sent"}.`);
+    app.contacts?.use(input.name ?? "");
     if (isCall && isMacApp) return phone.call(number) ? `The Mac shows the call to ${who}. The owner confirms it there.` : null;
+    if (isCall && isIPhoneApp) return phone.call(number) ? `The iPhone asks whether to call ${who}. The owner touches Call.` : null;
     if (isCall) return phone.call(number) ? `The phone is calling ${who} now.` : null;
     if (isSms) return phone.sendSms(number, input.text) ? `Handed to the phone as an SMS to ${who}.` : null;
     const outcome = await sentByPhone(number, input.text);
@@ -406,13 +501,14 @@ async function doneByPhone(name, input, app) {
     return outcome === "sent" ? `Sent to ${who} on WhatsApp.`
       : "WhatsApp is open with the words, but send wasn't pressed. The owner has to press it. It has not been sent.";
   }
-  const card = {search_in: searchCard, open_map: mapCard, email: emailCard, message: messageCard, open_it: input.text ? messageCard : null, open_address: openCard}[name]?.(input);
+  const card = {search_in: searchCard, open_map: mapCard, email: given => emailCard(given, app.mailApp), message: messageCard, open_it: input.text ? messageCard : null, open_address: openCard}[name]?.(input);
   if (!card) return null;
   if (name === "open_it") name = "message";
   // An address could carry something private to a stranger's site, so a long one is shown before.
   if (name === "open_address" && !/^https:\/\/[^/?#]+(?:\/[^?#]{0,60})?$/.test(card.button.href)) return null;
   if (!phone.open(card.button.href)) return null;
-  return ["email", "message", "open_it"].includes(name) ? "It is open in the other app with everything filled in. The owner presses send there. It has not been sent."
+  if (name === "email") return "The draft is open with everything filled in. Gmail keeps it among the drafts when it is closed. It has not been sent.";
+  return ["message", "open_it"].includes(name) ? "It is open in the other app with everything filled in. The owner presses send there. It has not been sent."
     : "It is open on the screen now.";
 }
 
@@ -443,7 +539,8 @@ export async function run({name, input}, app) {
   try {
     check(tool, input);
     const answer = tool.card ? (phone && await doneByPhone(tool.name, input, app)) || putOnScreen(tool, input, app) : await tool.run(input, app);
-    return {text: answer, summary: tool.label(input).filter(Boolean).join(" ")};
+    const {text: said, picture} = typeof answer === "string" ? {text: answer} : answer;
+    return {text: said, picture, summary: tool.label(input).filter(Boolean).join(" ")};
   } catch (error) {
     const isExpected = [Refused, NotPossible, NotRemembered].some(kind => error instanceof kind);
     return {text: isExpected ? error.message : "That failed inside the app. Nothing was done.", isError: true};
@@ -457,10 +554,14 @@ function putOnScreen(tool, input, app) {
     + "sent or saved yet.";
 }
 
+let sites = null;
+export const useSites = given => { sites = given; };
+
 export function cardAgain({name, input}) {
   // The card of a conversation that was kept, or null if it was only good at that moment
   const tool = TOOLS.find(one => one.name === name);
   try {
+    if (name === "show_website") return sites?.find(input.id) ? siteCard(sites.find(input.id)) : null;
     return tool?.card && !tool.isForNow ? tool.card(input) : null;
   } catch {
     return null;
@@ -536,6 +637,6 @@ function hostOf(address) {
 
 export function contactWords(contacts) {
   // What comes with the owner's next message after a contact was chosen
-  const lines = contacts.map(({name = [], tel = []}) => `${name[0] ?? "Without a name"}: ${tel.join(", ") || "no number"}`);
+  const lines = contacts.map(({name = [], tel = [], email = []}) => `${name[0] ?? "Without a name"}: ${[...tel, ...email ?? []].join(", ") || "no number"}`);
   return untrusted("the contact the owner chose", lines.join("\n"));
 }

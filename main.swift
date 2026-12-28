@@ -66,12 +66,14 @@ final class Files {
 // One microphone for both: the name, and what is said after it
 
 final class Ear {
-    var onName: () -> Void = {}
+    // "" for "Hey Jarvis", "short" for "Jarvis" alone
+    var onName: (String) -> Void = { _ in }
+    var hints: [String] = []
     var tell: (String, String, String) -> Void = { _, _, _ in }
     var isWanted = true
     var isPaused = false
     private(set) var isOn = false
-    private(set) var (score, loudness, times): (Float, Float, Int) = (0, 0, 0)
+    private(set) var (score, short, loudness, times): (Float, Float, Float, Int) = (0, 0, 0, 0)
     var trouble = ""
 
     private let engine = AVAudioEngine()
@@ -137,19 +139,21 @@ final class Ear {
             let isLoud = loud > max(room * 1.35, 12)
             kept.append(piece)
             if kept.count > 27 { kept.removeFirst() }
-            var sure: Float = 0
-            if open > 0 { sure = spot_push(piece) }
+            var sure: Float = 0, sureShort: Float = 0
+            if open > 0 { sure = spot_push(piece); sureShort = spot_short() }
             else if isLoud {
                 spot_reset()
-                for old in kept { sure = max(sure, spot_push(old)) }
+                for old in kept { sure = max(sure, spot_push(old)); sureShort = max(sureShort, spot_short()) }
             }
             open = isLoud ? 32 : max(0, open - 1)
             if sure > 0.05 { score = sure }
-            if rest == 0 && sure >= 0.3 {
+            if sureShort > 0.3 { short = sureShort }
+            if rest == 0 && (sure >= 0.3 || sureShort >= SHORT) {
                 rest = 25
                 times += 1
                 namedAt = Date()
-                DispatchQueue.main.async(execute: onName)
+                let how = sure >= 0.3 ? "" : "short"
+                DispatchQueue.main.async { self.onName(how) }
             }
         }
     }
@@ -167,7 +171,8 @@ final class Ear {
         guard isOn else { tell(id, "error", "audio-capture"); tell(id, "end", ""); return }
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
-        request.contextualStrings = Array(People.all().keys.prefix(500))
+        request.contextualStrings = hints
+        request.addsPunctuation = false
         work.sync {
             // What was said in the same breath as the name
             if Date().timeIntervalSince(namedAt) < 2 { for (at, buffer) in recent where at > namedAt { request.append(buffer) } }
@@ -180,6 +185,7 @@ final class Ear {
                 guard let self, self.request === request else { return }
                 if let result, !result.bestTranscription.formattedString.isEmpty {
                     if !hasSpoken { hasSpoken = true; self.tell(id, "speech", "") }
+                    if result.isFinal { self.tell(id, "others", json(result.transcriptions.dropFirst().prefix(5).map(\.formattedString))) }
                     self.tell(id, result.isFinal ? "final" : "words", result.bestTranscription.formattedString)
                 }
                 if error != nil || result?.isFinal == true {
@@ -210,17 +216,23 @@ final class Ear {
 
 enum People {
     private static var kept: (Date, [String: [String]])?
+    private(set) static var emails: [String: [String]] = [:]
 
     static func all() -> [String: [String]] {
         if let kept, Date().timeIntervalSince(kept.0) < 60 { return kept.1 }
         guard CNContactStore.authorizationStatus(for: .contacts) == .authorized else { return [:] }
-        var found: [String: [String]] = [:]
-        let wanted = [CNContactFormatter.descriptorForRequiredKeys(for: .fullName), CNContactPhoneNumbersKey as CNKeyDescriptor, CNContactOrganizationNameKey as CNKeyDescriptor]
+        var found: [String: [String]] = [:], mails: [String: [String]] = [:]
+        let wanted = [CNContactFormatter.descriptorForRequiredKeys(for: .fullName), CNContactPhoneNumbersKey as CNKeyDescriptor, CNContactEmailAddressesKey as CNKeyDescriptor, CNContactNicknameKey as CNKeyDescriptor, CNContactOrganizationNameKey as CNKeyDescriptor]
         try? CNContactStore().enumerateContacts(with: CNContactFetchRequest(keysToFetch: wanted)) { one, _ in
             let name = CNContactFormatter.string(from: one, style: .fullName) ?? one.organizationName
-            if !name.isEmpty && !one.phoneNumbers.isEmpty { found[name, default: []] += one.phoneNumbers.map(\.value.stringValue) }
+            guard !name.isEmpty, !(one.phoneNumbers.isEmpty && one.emailAddresses.isEmpty) else { return }
+            // Whoever is saved with a nickname is found by it, too.
+            let label = one.nickname.isEmpty || name.contains(one.nickname) ? name : "\(name) (\(one.nickname))"
+            found[label, default: []] += one.phoneNumbers.map(\.value.stringValue)
+            mails[label, default: []] += one.emailAddresses.map { $0.value as String }
         }
         kept = (Date(), found)
+        emails = mails
         return found
     }
 
@@ -235,6 +247,9 @@ enum People {
     }
 }
 
+// How sure it has to be of "Jarvis" alone
+let SHORT: Float = 0.9
+
 func json(_ value: Any) -> String {
     guard let data = try? JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed]) else { return "null" }
     return String(decoding: data, as: UTF8.self)
@@ -244,7 +259,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
     let files = Files(), ear = Ear(), voice = AVSpeechSynthesizer()
     var window: NSWindow!, page: WKWebView!, sign: NSStatusItem!
     var isReady = false, waiting: [String] = [], spoken: [ObjectIdentifier: String] = [:]
-    static let methods = ["kind", "ready", "wake", "wakeWanted", "isListening", "listen", "stopListening", "abortListening", "voices", "speak", "hush", "contacts",
+    static let methods = ["kind", "ready", "wake", "wakeWanted", "isListening", "listen", "stopListening", "abortListening", "voices", "speak", "hush", "contacts", "hints", "look", "showPage", "shareFile",
         "permissions", "allow", "open", "isKnown", "call", "sendWhatsApp", "sendSms", "openApp", "volume", "settingsPage", "battery", "calendar", "report",
         "notifications", "answer", "alarm", "timer", "play", "torch"]
 
@@ -253,7 +268,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
         ear.isWanted = UserDefaults.standard.bool(forKey: "wake")
         if spot_open(resources.appendingPathComponent("models").path) == 0 { ear.trouble = String(cString: spot_trouble()) }
         ear.tell = { [weak self] id, kind, text in self?.tell("ear", json(["id": id, "kind": kind, "text": text])) }
-        ear.onName = { [weak self] in self?.called() }
+        ear.onName = { [weak self] how in self?.called(how) }
         voice.delegate = self
         makeMenu()
         makeWindow()
@@ -319,7 +334,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
         sign.button?.image = NSImage(systemSymbolName: "circle.circle", accessibilityDescription: "Jarvis")
         let menu = NSMenu()
         menu.addItem(withTitle: "Open Jarvis", action: #selector(show), keyEquivalent: "")
-        menu.addItem(withTitle: "Listen for \"Hey Jarvis\"", action: #selector(switchEar), keyEquivalent: "")
+        menu.addItem(withTitle: "Listen for \"Jarvis\"", action: #selector(switchEar), keyEquivalent: "")
         menu.addItem(withTitle: "Start when I log in", action: #selector(switchLogin), keyEquivalent: "")
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit", action: #selector(quit), keyEquivalent: "")
@@ -351,10 +366,12 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
         drawMenu()
     }
 
-    func called() {
+    func called(_ how: String) {
+        // It says its own name now and then.
+        if how == "short" && voice.isSpeaking { return }
         NSSound(named: "Tink")?.play()
         show()
-        tell("name", "")
+        tell("name", how)
     }
 
     func tell(_ what: String, _ value: String) {
@@ -387,6 +404,15 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
         case "wakeWanted": if flag(0) != ear.isWanted || (flag(0) && !ear.isOn && !isTest) { wants(flag(0)) }
         case "isListening": return ear.isWanted && (ear.isOn || isTest)
         case "listen": ear.listen(text(0), text(1))
+        case "hints": ear.hints = (try? JSONSerialization.jsonObject(with: Data(text(0).utf8))) as? [String] ?? []
+        case "look":
+            let id = text(0)
+            _ = Looker(address: text(1), html: text(2), script: text(3)) { [weak self] found in self?.tell("look", json(found.merging(["id": id]) { one, _ in one })) }
+        case "showPage": showPage(text(0), text(1)); return true
+        case "shareFile":
+            guard let file = fileFor(text(0), text(1)) else { return false }
+            give(file)
+            return true
         case "stopListening": ear.finish()
         case "abortListening": ear.abort()
         case "voices":
@@ -399,7 +425,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
             voice.speak(words)
             return true
         case "hush": voice.stopSpeaking(at: .immediate)
-        case "contacts": return json(People.all().map { ["name": $0.key, "numbers": $0.value] as [String: Any] })
+        case "contacts": return json(People.all().map { ["name": $0.key, "numbers": $0.value, "emails": People.emails[$0.key] ?? []] as [String: Any] })
         case "permissions":
             var hasCalendar = EKEventStore.authorizationStatus(for: .event) == .authorized
             if #available(macOS 14, *) { hasCalendar = EKEventStore.authorizationStatus(for: .event) == .fullAccess }
@@ -433,8 +459,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
         case "battery": return power()
         case "calendar": return calendar(number(0), number(1))
         case "report":
-            return "Jarvis for Mac 1.0, macOS \(ProcessInfo.processInfo.operatingSystemVersionString)\nAllowed: \(answer("permissions", []))\nContacts: \(People.all().count)\n"
-                + "Listening: \(ear.isOn)\(ear.isPaused ? " (paused)" : ""), loudness \(Int(ear.loudness)), last score \(ear.score), heard its name \(ear.times) times"
+            return "Jarvis for Mac 1.1, macOS \(ProcessInfo.processInfo.operatingSystemVersionString)\nAllowed: \(answer("permissions", []))\nContacts: \(People.all().count)\n"
+                + "Listening: \(ear.isOn)\(ear.isPaused ? " (paused)" : ""), loudness \(Int(ear.loudness)), last score \(ear.score), of Jarvis alone \(ear.short), heard its name \(ear.times) times"
                 + (ear.trouble.isEmpty ? "" : ", trouble: \(ear.trouble)")
         case "notifications": return ""
         default: return false
@@ -442,7 +468,22 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
         return NSNull()
     }
 
+    func showPage(_ name: String, _ html: String) { if let file = fileFor(name, html) { NSWorkspace.shared.open(file) } }
+
+    func give(_ file: URL) {
+        let there = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0].appendingPathComponent(file.lastPathComponent)
+        try? FileManager.default.removeItem(at: there)
+        try? FileManager.default.copyItem(at: file, to: there)
+        NSWorkspace.shared.activateFileViewerSelecting([there])
+    }
+
     func opened(_ address: String) -> Bool {
+        if address.hasPrefix("gmail:"), let parts = URLComponents(string: "mailto:" + address.dropFirst(6)) {
+            // Gmail in the browser. What is written there is kept among the drafts.
+            let rest = (parts.percentEncodedQuery ?? "").replacingOccurrences(of: "subject=", with: "su=")
+            guard let url = URL(string: "https://mail.google.com/mail/?view=cm&fs=1&to=" + parts.percentEncodedPath + "&" + rest) else { return false }
+            return NSWorkspace.shared.open(url)
+        }
         guard let url = URL(string: address), ["https", "http", "mailto", "tel", "sms"].contains(url.scheme ?? "") else { return false }
         if url.host == "wa.me", let app = URL(string: "whatsapp://send?phone=\(url.path.dropFirst())&\(url.query ?? "")"), NSWorkspace.shared.urlForApplication(toOpen: app) != nil {
             return NSWorkspace.shared.open(app)
@@ -538,6 +579,10 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
                     const {run, schemas} = await import(location.origin + "/js/tools.js"); const app = {isStopped: () => false, addCard(c) { this.card = c.title; }, contacts: {count: 0, find: () => []}};
                     const out = [schemas.map(one => one.name).join()];
                     for (const [name, input] of [["open_app", {name: "Calculator"}], ["open_app", {name: "Zzz"}], ["phone_switch", {what: "volume", percent: 30}], ["device_status", {}], ["read_calendar", {from: "2026-12-28", to: "2026-12-29"}]]) out.push((await run({name, input}, app)).text);
+                    const {lookAt} = await import(location.origin + "/js/phone.js");
+                    const site = await lookAt({address: "https://www.influnexus.com"}), own = await lookAt({html: "<!DOCTYPE html><html><body style='background:#fc0'><h1>Hello there</h1><script>nothingHere()</script></body></html>"});
+                    out.push("SITE " + (site.error ?? site.picture.length + " " + site.facts.slice(0, 900)), "OWN " + (own.error ?? own.picture.length + " " + own.trouble + " " + own.facts.slice(0, 300)));
+                    window.sitePicture = site.picture;
                     return out.join(" | ");
                     """, arguments: [:], in: nil, in: .page) { result in
                     log("tools \(result)")
@@ -551,7 +596,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
                         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
                             self.page.evaluateJavaScript("window.names") { found, _ in
                                 log("name heard \(self.ear.times) times, score \(self.ear.score), page told \(found ?? "nil"), window in front \(self.window.isVisible)")
-                                picture("two.png") { log("over"); exit(0) }
+                                self.page.evaluateJavaScript("window.sitePicture ?? ''") { found, _ in log("PICTURE \(found ?? "") END"); picture("two.png") { log("over"); exit(0) } }
                             }
                         }
                     }
