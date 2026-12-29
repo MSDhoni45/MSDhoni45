@@ -535,6 +535,32 @@ function arrange() {
   document.body.classList.toggle("lowest", room.high < least && document.activeElement === get("say"));
 }
 
+function saidOutside() {
+  // What an iPhone shortcut has written down after "Hey Jarvis": the address ends in #say= and the words.
+  const [, words = ""] = /^#say=(.{1,600})$/s.exec(location.hash) ?? [];
+  try {
+    return decodeURIComponent(words.replace(/\+/g, " ")).trim();
+  } catch {
+    return "";
+  }
+}
+
+function takeOrder(words) {
+  // Any site could lead to such an address, so only a call goes on by itself, and it still needs a touch on its button.
+  // Everything else waits in the line until the owner sends it.
+  if (panel.isOpen) panel.close();
+  if (!phone && wantsCall(words)) return helpCall(wantsCall(words));
+  bar.text = words;
+  showHint("Touch the arrow to send it.");
+}
+
+window.addEventListener("hashchange", () => {
+  const words = isThere ? saidOutside() : "";
+  if (!words) return;
+  history.replaceState(null, "", location.pathname);
+  takeOrder(words);
+});
+
 async function takeUp() {
   // The conversation goes on where it was, if that isn't long ago. Of the older ones the last hundred stay.
   const talks = await allTalks();
@@ -557,10 +583,14 @@ if (window !== window.top) {
   updates.start();
   // Whoever comes from the page for all devices wants to install it.
   const wantsInstall = location.hash === "#install" && !isInstalled;
+  const order = saidOutside();
   if (location.hash) history.replaceState(null, "", location.pathname);
-  if (wantsInstall) panel.open("install");
-  else if (phone && !settings.hasSeenPhone) {
-    save({hasSeenPhone: true});
+  const allowed = phone ? JSON.parse(phone.permissions()) : {};
+  const isHeld = Boolean(phone) && !isIPhoneApp && isAndroid && !(allowed.front && allowed.unlimited);
+  if (order) takeOrder(order);
+  else if (wantsInstall) panel.open("install");
+  else if (phone && (!settings.hasSeenPhone || isHeld && !settings.hasSeenAlways)) {
+    save({hasSeenPhone: true, hasSeenAlways: true});
     panel.open("phone");
   } else if (!phone && !contacts.count && !settings.hasSeenContacts && (settings.claudeKey || settings.hasSeenKey || isInstalled)) {
     save({hasSeenContacts: true});

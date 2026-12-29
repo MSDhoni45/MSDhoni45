@@ -101,7 +101,7 @@ export class Panel {
   open(page) {
     const [title, fill] = {
       menu: ["Settings", this.#menu], key: ["Connect Jarvis to Claude", this.#key], model: ["Which Claude thinks", this.#model],
-      check: ["Check Jarvis", this.#check], voice: ["Voice", this.#voice], memory: ["What Jarvis remembers", this.#memory],
+      check: ["Check Jarvis", this.#check], always: ["\"Hey Jarvis\", always", this.#always], voice: ["Voice", this.#voice], memory: ["What Jarvis remembers", this.#memory],
       contacts: ["Contacts", this.#contacts], words: ["Names and words", this.#words], sites: ["Websites", this.#sites], trouble: ["Something doesn't work", this.#trouble], phone: [`This ${thisDevice}`, this.#phone],
       talks: ["Earlier conversations", this.#talks], install: [`Jarvis on this ${thisDevice}`, this.#install],
       colours: ["Colours", this.#colours], about: ["What Jarvis can do here", this.#about], forget: ["Forget everything", this.#forget],
@@ -150,6 +150,7 @@ export class Panel {
     };
     const facts = memory.facts.length;
     if (phone?.health) entry("check", "Check Jarvis", "Finds what doesn't work, and how to put it right");
+    if (isIOS && !phone) entry("always", "\"Hey Jarvis\", always", "Also while you use other apps");
     entry("key", "Claude key", settings.claudeKey ? "Connected" : "Missing. Jarvis can't think without it.");
     entry("model", "Model", nameOf(settings.model));
     entry("voice", "Voice", settings.elevenKey ? `ElevenLabs${settings.elevenVoice ? `, ${settings.elevenVoice.name}` : ""}`
@@ -276,6 +277,30 @@ export class Panel {
       choices("Model", MODELS.map(({id, name, about, price}) => (
         {value: id, label: name, about, note: `$${price.input} / $${price.output}`})), settings.model, id => save({model: id})),
     );
+  }
+
+  // "Hey Jarvis" on an iPhone without the app: the iPhone itself listens, and hands the words over
+
+  #always() {
+    const status = this.#status();
+    const address = `${location.origin}${location.pathname}#say=`;
+    this.#add(text("A page can't listen while it is closed, but the iPhone can. You set it up once, with iOS 18 or later."),
+      heading("1. Copy this address"), text(address, "small"), row(makeButton("main large", "Copy the address", async () => {
+        try {
+          await navigator.clipboard.writeText(address);
+          status.say("Copied.", "good");
+        } catch {
+          status.say("It couldn't be copied. Hold your finger on the address above.", "bad");
+        }
+      })), status,
+      heading("2. Make the shortcut"), list(["Open the app Shortcuts, touch +, and name it Jarvis.", "Add the action Dictate Text.",
+        "Add the action URL Encode. It takes the dictated text by itself.", "Add the action Open URLs. Paste the address there, and directly behind it put URL Encoded Text, without a space.",
+        "Touch the play button once, speak, and allow what the iPhone asks."], "ol"),
+      heading("3. Give it its name"), list(["Open Settings, Accessibility, Vocal Shortcuts, and touch Set Up or Add Action.", "Choose the shortcut Jarvis.",
+        "Type Hey Jarvis, then say it three times."], "ol"),
+      text("From then on say \"Hey Jarvis\", wait a moment, and say \"Call\" and a name. Touch the button to call."),
+      text("The shortcut opens Safari, so give Jarvis your contacts there, too. Without iOS 18, say \"Hey Siri, Jarvis\" instead of step 3.", "small"),
+      row(makeButton("", "Contacts", () => this.open("contacts"))));
   }
 
   // The voice
@@ -507,6 +532,9 @@ export class Panel {
     if (/xiaomi|redmi|poco|oppo|realme|vivo|oneplus|huawei|honor/i.test(has.maker)) {
       this.#add(text("Phones of this maker have more switches. Touch App info below. Allow Autostart, set the battery to No restrictions, and under Other "
         + "permissions allow windows from the background, if you find them. Otherwise the phone ends the listening.", "small"));
+    }
+    if (/samsung/i.test(has.maker)) {
+      this.#add(text("On a Samsung, open Settings, Battery, Background usage limits, and add Jarvis to Never sleeping apps.", "small"));
     }
     step("Stay awake", "Android ends apps to save battery, and with them the listening. Allow Jarvis to go on.", has.unlimited, "Allow", () => phone.allow("battery"));
     if (has.canNotify) {
