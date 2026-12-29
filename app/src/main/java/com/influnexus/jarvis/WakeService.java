@@ -62,7 +62,12 @@ public class WakeService extends Service {
 
     @Override public IBinder onBind(Intent intent) { return null; }
 
+    /** Android began it again by itself after it had ended Jarvis. It may then get no sound until Jarvis is opened once. */
+    private volatile boolean isRevived;
+
     @Override public int onStartCommand(Intent intent, int flags, int id) {
+        if (!isWanted(this)) { stopSelf(); return START_NOT_STICKY; }
+        isRevived = intent == null;
         if (intent != null && "stop".equals(intent.getAction())) {
             prefs(this).edit().putBoolean("wake", false).apply();
             MainActivity.tell("wakeOff", "");
@@ -76,6 +81,7 @@ public class WakeService extends Service {
         } catch (RuntimeException error) {
             trouble = "foreground: " + error;
             Log.w("Jarvis", "No listening in the foreground", error);
+            if (!MainActivity.isSeen) StartReceiver.ask(this);
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -86,7 +92,7 @@ public class WakeService extends Service {
             ear = new Thread(this::keepListening, "ear");
             ear.start();
         }
-        return START_NOT_STICKY;
+        return START_STICKY;
     }
 
     @Override public void onDestroy() {
@@ -109,7 +115,7 @@ public class WakeService extends Service {
 
     private void keepListening() {
         // Whatever ends the listening, it begins again after a moment.
-        for (int faults = 0; !isOver && faults < 20; faults++) {
+        for (int faults = 0; !isOver; faults = Math.min(faults + 1, 100)) {
             listen();
             if (isOver) return;
             try { Thread.sleep(Math.min(30, 2 + 3 * faults) * 1000L); } catch (InterruptedException error) { return; }
@@ -160,6 +166,7 @@ public class WakeService extends Service {
                     silent = 0;
                     isSilent = true;
                     trouble = "microphone silent";
+                    if (isRevived) { isRevived = false; StartReceiver.ask(this); }
                     record = release(record);
                     kept.clear();
                     Thread.sleep(1000);
@@ -205,6 +212,15 @@ public class WakeService extends Service {
     }
     static void tryWith(short[] sound) { trialAt = 0; trial = sound; }
 
+    @SuppressWarnings("deprecation")
+    private void wakeScreen() {
+        PowerManager power = getSystemService(PowerManager.class);
+        if (power.isInteractive()) return;
+        try {
+            power.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP, "jarvis:screen").acquire(8000);
+        } catch (RuntimeException ignored) { }
+    }
+
     private static AudioRecord release(AudioRecord record) {
         if (record != null) record.release();
         return null;
@@ -219,6 +235,11 @@ public class WakeService extends Service {
             new Handler(Looper.getMainLooper()).postDelayed(tone::release, 400);
         } catch (RuntimeException ignored) { }
         MainActivity.isCalled = true;
+        if (!MainActivity.isSeen) {
+            // On a locked phone the screen goes on, so that a finger or a face is enough. An old call isn't answered later.
+            wakeScreen();
+            new Handler(Looper.getMainLooper()).postDelayed(() -> { if (!MainActivity.isSeen) MainActivity.isCalled = false; }, 20000);
+        }
         if (MainActivity.isSeen) { MainActivity.answerCall(); return; }
         Intent front = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
         if (Settings.canDrawOverlays(this)) { startActivity(front); return; }

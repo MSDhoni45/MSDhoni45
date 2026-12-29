@@ -11,6 +11,10 @@ import android.content.Intent;
 /** After the phone was switched off, Android lets no app use the microphone until it is opened once. This makes it one touch. */
 public class StartReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context context, Intent intent) {
+        ask(context);
+    }
+
+    static void ask(Context context) {
         if (!WakeService.isWanted(context)) return;
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel("start", "After switching the phone on", NotificationManager.IMPORTANCE_HIGH));

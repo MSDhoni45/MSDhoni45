@@ -143,6 +143,23 @@ public class PhoneTest {
         shell("screencap -p /sdcard/three.png");
         assertTrue("comes to the front", MainActivity.isSeen);
         assertEquals("1", page("window.names"));
+        // Jarvis swiped away from the list and the screen off: it still hears its name.
+        page("JarvisPhone.abortListening();0");
+        shell("input keyevent KEYCODE_HOME");
+        Thread.sleep(2500);
+        shell("input keyevent KEYCODE_SLEEP");
+        Thread.sleep(3000);
+        assertNotNull("listening with the screen off", WakeService.running);
+        int before = WakeService.timesCalled;
+        WakeService.tryWith(sound("hey.wav", .1f));
+        Thread.sleep(8000);
+        boolean isAwake = app.getSystemService(android.os.PowerManager.class).isInteractive();
+        android.util.Log.i("JarvisTest", "screen off: called " + (WakeService.timesCalled - before) + ", screen on " + isAwake + ", seen " + MainActivity.isSeen);
+        assertEquals(before + 1, WakeService.timesCalled);
+        assertTrue("the screen goes on", isAwake);
+        shell("wm dismiss-keyguard");
+        app.startActivity(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        Thread.sleep(2500);
         String alarm = tool("set_clock", "{kind:'alarm',time:'06:30',label:'gym'}");
         assertTrue(alarm, alarm.contains("clock") || alarm.contains("take it"));
         app.startActivity(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

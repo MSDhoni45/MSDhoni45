@@ -192,6 +192,7 @@ public class MainActivity extends Activity {
         super.onResume();
         isSeen = true;
         getSystemService(android.app.NotificationManager.class).cancel(2);
+        getSystemService(android.app.NotificationManager.class).cancel(3);
         if (WakeService.isWanted(this) && WakeService.running == null) WakeService.begin(this);
         tell("permissions", "");
         if (isCalled) answerCall();
@@ -600,7 +601,7 @@ public class MainActivity extends Activity {
 
         /** For the owner to pass on when something doesn't work. Nothing private is in it. */
         @JavascriptInterface public String report() {
-            return "Jarvis 1.6, " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + "\nAllowed: " + permissions()
+            return "Jarvis 1.7, " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + "\nAllowed: " + permissions()
                 + "\nContacts: " + people().size() + "\nListening: " + (WakeService.running != null) + (WakeService.paused ? " (paused)" : "") + ", loudness " + Math.round(WakeService.lastLoud)
                 + ", last score " + WakeService.lastScore + ", of Jarvis alone " + WakeService.lastAlone + ", heard its name " + WakeService.timesCalled + " times" + (WakeService.trouble.isEmpty() ? "" : ", trouble: " + WakeService.trouble)
                 + "\nSpeech recognition: " + SpeechRecognizer.isRecognitionAvailable(MainActivity.this) + ", last error " + lastEarError + "\nVoice: " + canSpeak;
