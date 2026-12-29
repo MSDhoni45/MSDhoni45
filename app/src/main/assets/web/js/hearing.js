@@ -82,6 +82,6 @@ export function withoutClaude(text, phone) {
   if (/\b(?:what(?:'s| is)? (?:the |today's )?(?:date|day)|which day|today's date|aaj kya (?:din|tareekh|date))\b|आज क्या (?:दिन|तारीख)/i.test(text)) {
     return `It is ${now.toLocaleDateString("en-GB", {weekday: "long", day: "numeric", month: "long"})}.`;
   }
-  if (/\bbattery\b|बैटरी/i.test(text)) return `The battery is at ${phone.battery().split(",")[0]} percent.`;
+  if (phone && /\bbattery\b|बैटरी/i.test(text)) return `The battery is at ${phone.battery().split(",")[0]} percent.`;
   return /^\W*(?:hello|hi|hey|namaste|are you there|can you hear me|नमस्ते)\W*$/i.test(text) ? "Yes sir, I can hear you." : "";
 }
