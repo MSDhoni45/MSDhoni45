@@ -551,15 +551,27 @@ export function atOnce(words, contacts) {
     const input = {app: "whatsapp", name: person.name, number: person.numbers[0], text: words2[0].toUpperCase() + words2.slice(1)};
     return {name: "message", card: () => messageCard(input), input, says: `Your message to ${person.name} is ready.`};
   }
-  const [, called] = /^(?:call|phone|ring|dial|कॉल|फोन|फ़ोन)(?:\s+(?:to|up|करो))?\s+(.{2,40})$/i.exec(said)
-    ?? /^(.{2,40}?)\s+(?:ko|को)\s+(?:call|phone|fon|कॉल|फोन|फ़ोन)(?:\s+(?:karo|kar do|kardo|karna|lagao|laga do|kijiye|करो|कर दो|करना|लगाओ|लगा दो|कीजिए))?$/i.exec(said) ?? [];
+  const called = wantsCall(said);
   if (called) {
-    const person = contacts.only(called.replace(/^my\s+/i, ""));
+    const person = contacts.only(called);
     if (!person?.numbers.length || (phone && (!JSON.parse(phone.permissions()).calls || !phone.isKnown(person.numbers[0])))) return null;
     return {name: "call", card: () => callCard({name: person.name, number: person.numbers[0]}), input: {name: person.name, number: person.numbers[0]}, says: `Calling ${person.name}.`};
   }
   const [, app] = /^(?:open|launch|start|खोलो|ओपन)\s+(?:the\s+|my\s+)?([\p{L}\p{N} ]{2,25}?)(?:\s+app)?$/iu.exec(said) ?? /^([\p{L}\p{N} ]{2,25}?)\s+(?:kholo|khol do|open karo|खोलो|खोल दो|ओपन करो)$/iu.exec(said) ?? [];
   return app && phone ? {name: "open_app", input: {name: app}, says: `Opening ${app}.`} : null;
+}
+
+export function wantsCall(words) {
+  // Whom the owner wants to call, as they said it, or ""
+  const said = words.trim().replace(/[.!?।]+$/, "").replace(/^(?:(?:hey|hi|ok|okay|हे|ओके)[\s,]+)?(?:jarvis|jarvi|javis|जार्विस|जारविस)[\s,.!?]+/i, "")
+    .replace(/[\s,]+(?:jarvis|जार्विस|जारविस|please|plz|प्लीज|for me|right now|now|abhi|अभी)$/i, "")
+    .replace(/^(?:(?:please|can you|could you|will you|just|now|i want to|i want you to|i need to|i have to)\s+)+/i, "")
+    .replace(/\s+on\s+(?:(?:her|his|the|their|my)\s+)?(?:phone|mobile|number|cell)$/i, "");
+  if (/whats\s?app|वॉट्सऐप|व्हाट्सएप/i.test(said)) return "";
+  const [, who] = /^(?:call|calling|phone|ring|dial|कॉल|फोन|फ़ोन)(?:\s+(?:to|up|करो|karo))?\s+(.{2,40})$/i.exec(said)
+    ?? /^(?:make|give|place|start)\s+(?:a\s+)?(?:phone\s+)?call\s+to\s+(.{2,40})$/i.exec(said) ?? /^give\s+(.{2,40}?)\s+a\s+(?:phone\s+)?(?:call|ring)$/i.exec(said)
+    ?? /^(.{2,40}?)\s+(?:ko|को)\s+(?:call|phone|fon|कॉल|फोन|फ़ोन)(?:\s+(?:karo|kar do|kardo|karna|kar|lagao|laga do|kijiye|करो|कर दो|करना|लगाओ|लगा दो|कीजिए))?$/i.exec(said) ?? [];
+  return who ? who.replace(/^my\s+/i, "").replace(/\s+(?:ko|को)$/i, "") : "";
 }
 
 const isOnlySome = () => Boolean(phone && JSON.parse(phone.permissions()).onlySome);
