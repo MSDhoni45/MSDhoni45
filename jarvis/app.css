@@ -514,3 +514,10 @@ ol.plain { list-style: decimal; }
 .studio #state { display: none; }
 #studio > header p.said { color: var(--text); max-height: 4.2em; overflow-y: auto; min-height: 0; }
 .studio #language { display: none; }
+
+/* The page "Check Jarvis" */
+.checks { display: grid; gap: .8rem; }
+.check { padding: .8rem 1rem; border: 1px solid var(--edge); border-left: 4px solid var(--neon); }
+.check h3 { margin: 0 0 .25rem; }
+.check[data-kind="bad"] { border-left-color: var(--red-text); }
+.check[data-kind="bad"] h3 { color: var(--red-text); }

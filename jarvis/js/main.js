@@ -5,7 +5,7 @@ import {Bar} from "./bar.js";
 import {Brain, BUILDING, TOO_LONG_AGO} from "./brain.js";
 import {Contacts} from "./contacts.js";
 import {drawCore, showLevel, showState} from "./core.js";
-import {bestOf, FIRST_WORDS, putRight, readWords} from "./hearing.js";
+import {bestOf, FIRST_WORDS, putRight, readWords, withoutClaude} from "./hearing.js";
 import {canPickContacts, isAndroid, isComputer, isFragile, isInstalled, isIPhoneApp, thisDevice} from "./device.js";
 import {get, make, makeButton} from "./dom.js";
 import {hasDevanagari, languageOf} from "./language.js";
@@ -164,6 +164,12 @@ async function ask(text, {photos = [], spoken = false, heardAs = "", extra = "",
   const codes = photos.map(({code}) => code).filter(Boolean);
   if (codes.length) extra = [extra, untrusted("the QR code in the photo", codes.join("\n"))].filter(Boolean).join("\n");
   if (!settings.claudeKey) {
+    const answer = phone?.health ? withoutClaude(text, phone) : "";
+    if (answer) {
+      showHint(answer);
+      return voice.say(answer);
+    }
+    if (phone?.health && spoken) voice.say("I heard you, but to answer that I need your Claude key. Please put it in.");
     if (!bar.text) bar.text = text;
     return panel.open("key");
   }
@@ -225,6 +231,8 @@ const listener = new Listener(settings, {
   onNothing: wasAsked => { if (!wasAsked) showHint("I didn't hear anything."); },
 });
 
+// In the Android app the plain orders, such as "open WhatsApp" or "call Vivek", need no Claude.
+const canTalk = () => Boolean(settings.claudeKey || phone?.health);
 const isBusy = () => brain.isBusy || voice.isSpeaking;
 
 const wake = new (phone ? PhoneWakeEar : WakeEar)({onChange: refresh, onName(how) {
@@ -232,7 +240,7 @@ const wake = new (phone ? PhoneWakeEar : WakeEar)({onChange: refresh, onName(how
   if (how === "short" && voice.isSpeaking) return;
   // The microphone has to be free before the words can be heard.
   if (listener.isOn) return;
-  if (!settings.claudeKey) return panel.open("key");
+  if (!canTalk()) return panel.open("key");
   if (panel.isOpen) panel.close();
   if (isBuilding()) hush();
   else if (isBusy()) stopEverything();
@@ -243,7 +251,7 @@ const wake = new (phone ? PhoneWakeEar : WakeEar)({onChange: refresh, onName(how
 
 function heedTheName() {
   // An iPhone makes its voice quiet while a microphone is on, so it doesn't listen for the name while it speaks.
-  wake.want(canWake && settings.wakeWord && Boolean(settings.claudeKey) && listener.canHearItsName && (phone || !document.hidden)
+  wake.want(canWake && settings.wakeWord && canTalk() && listener.canHearItsName && (phone || !document.hidden)
     && !listener.isOn && !isRecording() && (phone || !panel.isOpen) && !get("alarm").open && (phone || isAndroid || isComputer || !voice.isSpeaking));
 }
 
@@ -257,7 +265,7 @@ let press = "";
 watchPresses({
   canHold: () => listener.canHold,
   down() {
-    if (!settings.claudeKey) press = "key";
+    if (!canTalk()) press = "key";
     else if (listener.isOn) press = "finish";
     else {
       press = isBusy() && !isBuilding() ? "stop" : "talk";
@@ -274,7 +282,7 @@ watchPresses({
     else listener.letGoAtOnce();
   },
   tap() {
-    if (!settings.claudeKey) panel.open("key");
+    if (!canTalk()) panel.open("key");
     else if (listener.isOn) listener.finish();
     else if (isBusy() && !isBuilding()) stopEverything();
     else {
@@ -335,7 +343,7 @@ function wordsFor(state) {
   const press = `${TOUCH} and speak${listener.canHold ? isComputer ? ", or hold the space bar while you speak" : ", or hold while you speak" : ""}`;
   return {
     no_key: ["Not connected yet", `${TOUCH} to put in your Claude key`, "Put in your Claude key"],
-    idle: ["Ready", wake.state === "on" ? `Say "Jarvis", or ${TOUCH.toLowerCase()} and speak` : wake.state === "blocked"
+    idle: [settings.claudeKey ? "Ready" : "Claude key missing", !settings.claudeKey ? `Say "Jarvis, open WhatsApp". For answers, put in your Claude key` : wake.state === "on" ? `Say "Jarvis", or ${TOUCH.toLowerCase()} and speak` : wake.state === "blocked"
       ? `${TOUCH} the screen once, then say "Jarvis"` : listener.kind ? press : "Type below. This browser can't listen by itself.", "Talk to Jarvis"],
     opening: ["One moment", "The microphone is being switched on", "Cancel"],
     listening: ["Listening", listener.isHeld ? "Let go when you have finished" : "I notice when you have finished", "I have finished speaking"],
@@ -358,7 +366,7 @@ function refresh() {
   // Whoever begins to type before the last conversation is there would lose either of them.
   if (!isThere) return;
   heedTheName();
-  const state = !settings.claudeKey ? "no_key" : listener.state === "open" ? "listening" : listener.isOn ? "opening"
+  const state = !canTalk() ? "no_key" : listener.state === "open" ? "listening" : listener.isOn ? "opening"
     : voice.isSpeaking ? "speaking" : brain.isBusy ? "thinking" : navigator.onLine === false ? "offline" : "idle";
   if (state !== "listening" && hintUntil === Infinity) hintUntil = 0;
   const [word, plainLine, name] = wordsFor(state);
@@ -378,7 +386,7 @@ function refresh() {
   const isQuiet = settings.readAloud === "never";
   get("sound").setAttribute("aria-pressed", String(!isQuiet));
   get("sound").querySelector("use").setAttribute("href", isQuiet ? "#i-quiet" : "#i-speaker");
-  const usesDevice = listener.kind === "device" && settings.claudeKey;
+  const usesDevice = listener.kind === "device" && canTalk();
   get("language").hidden = !usesDevice;
   get("language").textContent = settings.language === "hi" ? "मैं हिन्दी सुन रहा हूँ" : "Listening for English";
   get("language").lang = settings.language;
