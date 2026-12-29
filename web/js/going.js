@@ -2,6 +2,7 @@
 // or hears that it is wrong can stop it.
 
 import {make, makeButton} from "./dom.js";
+import {phone} from "./phone.js";
 
 const SECONDS = 4;
 
@@ -16,6 +17,29 @@ export function offer(card) {
   go.addEventListener("click", () => setTimeout(close, 300));
   box.append(make("h2", "", card.title), ...card.facts.map(([, value]) => make("p", "", value)), ...(card.text ? [make("blockquote", "", card.text)] : []),
     go, makeButton("large", "Close", close));
+  document.body.append(box);
+  box.showModal();
+}
+
+export function whomToCall(people, act) {
+  // One large button for each number. In a browser only a link that is touched may open the phone app.
+  const box = make("dialog", "going");
+  const close = () => { box.close(); box.remove(); };
+  const all = people.flatMap(person => person.numbers.slice(0, 3).map(number => ({person, number}))).slice(0, 6);
+  box.append(make("h2", "", people.length > 1 ? "Whom shall I call?" : `Call ${people[0].name}`));
+  for (const {person, number} of all) {
+    const label = `${person.name}, ${number}`;
+    if (phone) {
+      box.append(makeButton("main large", label, () => { close(); act(person, number); }));
+      continue;
+    }
+    const link = make("a", "button main large", label);
+    link.href = `tel:${number}`;
+    link.addEventListener("click", () => { act(person, number); setTimeout(close, 300); });
+    box.append(link);
+  }
+  box.append(makeButton("large", "Close", close));
+  box.addEventListener("cancel", event => { event.preventDefault(); close(); });
   document.body.append(box);
   box.showModal();
 }

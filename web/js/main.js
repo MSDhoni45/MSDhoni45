@@ -5,7 +5,7 @@ import {Bar} from "./bar.js";
 import {Brain, BUILDING, TOO_LONG_AGO} from "./brain.js";
 import {Contacts} from "./contacts.js";
 import {drawCore, showLevel, showState} from "./core.js";
-import {bestOf, FIRST_WORDS, putRight, readWords} from "./hearing.js";
+import {bestOf, FIRST_WORDS, putRight, readWords, withoutClaude} from "./hearing.js";
 import {canPickContacts, isAndroid, isComputer, isFragile, isInstalled, isIPhoneApp, thisDevice} from "./device.js";
 import {get, make, makeButton} from "./dom.js";
 import {hasDevanagari, languageOf} from "./language.js";
@@ -18,14 +18,14 @@ import {watchPresses} from "./press.js";
 import {MODELS, STANDARD_MODEL} from "./prices.js";
 import {Reminders, whenDue} from "./reminders.js";
 import {isRecording} from "./record.js";
-import {offer} from "./going.js";
+import {offer, whomToCall} from "./going.js";
 import {Studio} from "./studio.js";
 import {useStudio} from "./sites.js";
 import {chime, unlock} from "./sound.js";
 import {SpeechFeed, speakable, splitSentences} from "./speech.js";
 import {allTalks, dropTalk, forgetEverything, keepTalk, read, write} from "./store.js";
 import {Sites} from "./sites.js";
-import {atOnce, contactWords, run, useSites} from "./tools.js";
+import {atOnce, contactWords, run, useSites, wantsCall} from "./tools.js";
 import {untrusted} from "./prompts.js";
 import {Updates} from "./updates.js";
 import {Screen} from "./view.js";
@@ -158,12 +158,48 @@ async function doAtOnce({name, input, says, card}, text) {
   return /stopped/.test(answer);
 }
 
+function helpCall(called) {
+  // A call that didn't go by itself: says what is missing, or lets the owner choose. Returns whether that was all.
+  if (!called) return false;
+  const tell = words => { hush(); showHint(words); voice.say(words); };
+  if (!contacts.count) {
+    tell(phone ? "I can't see your contacts yet. Please allow them." : "I don't have your contacts yet. Give them to me once, and I can call anybody by name.");
+    panel.open(phone ? "phone" : "contacts");
+    phone?.allow("basics");
+    return true;
+  }
+  const sure = contacts.find(called).filter(person => person.numbers.length);
+  const found = settings.claudeKey ? sure.filter(person => contacts.isCalled(person, called)) : sure;
+  if (!found.length) {
+    // A shop or a taxi isn't in the contacts, and Claude can look for its number.
+    if (settings.claudeKey) return false;
+    tell(`I can't find ${called} in your contacts.`);
+    return true;
+  }
+  const only = contacts.only(called);
+  const people = only?.numbers.length ? [only] : found;
+  tell(people.length > 1 ? `Which ${called} shall I call?` : `Touch the button to call ${people[0].name}.`);
+  whomToCall(people, (person, number) => {
+    contacts.use(person.name);
+    const isAllowed = phone && JSON.parse(phone.permissions()).calls && phone.isKnown(number);
+    if (!(isAllowed && phone.call(number))) phone?.open(`tel:${number}`);
+  });
+  return true;
+}
+
 async function ask(text, {photos = [], spoken = false, heardAs = "", extra = "", others = []} = {}) {
   const act = !photos.length && !extra && !brain.isBusy ? atOnce(text, contacts) : null;
   if (act && await doAtOnce(act, text)) return;
+  if (!act && !photos.length && !extra && !brain.isBusy && helpCall(wantsCall(text))) return;
   const codes = photos.map(({code}) => code).filter(Boolean);
   if (codes.length) extra = [extra, untrusted("the QR code in the photo", codes.join("\n"))].filter(Boolean).join("\n");
   if (!settings.claudeKey) {
+    const answer = withoutClaude(text, phone);
+    if (answer) {
+      showHint(answer);
+      return voice.say(answer);
+    }
+    if (spoken) voice.say("I heard you, but to answer that I need your Claude key. Please put it in.");
     if (!bar.text) bar.text = text;
     return panel.open("key");
   }
@@ -232,7 +268,6 @@ const wake = new (phone ? PhoneWakeEar : WakeEar)({onChange: refresh, onName(how
   if (how === "short" && voice.isSpeaking) return;
   // The microphone has to be free before the words can be heard.
   if (listener.isOn) return;
-  if (!settings.claudeKey) return panel.open("key");
   if (panel.isOpen) panel.close();
   if (isBuilding()) hush();
   else if (isBusy()) stopEverything();
@@ -243,7 +278,7 @@ const wake = new (phone ? PhoneWakeEar : WakeEar)({onChange: refresh, onName(how
 
 function heedTheName() {
   // An iPhone makes its voice quiet while a microphone is on, so it doesn't listen for the name while it speaks.
-  wake.want(canWake && settings.wakeWord && Boolean(settings.claudeKey) && listener.canHearItsName && (phone || !document.hidden)
+  wake.want(canWake && settings.wakeWord && listener.canHearItsName && (phone || !document.hidden)
     && !listener.isOn && !isRecording() && (phone || !panel.isOpen) && !get("alarm").open && (phone || isAndroid || isComputer || !voice.isSpeaking));
 }
 
@@ -257,8 +292,7 @@ let press = "";
 watchPresses({
   canHold: () => listener.canHold,
   down() {
-    if (!settings.claudeKey) press = "key";
-    else if (listener.isOn) press = "finish";
+    if (listener.isOn) press = "finish";
     else {
       press = isBusy() && !isBuilding() ? "stop" : "talk";
       if (isBuilding()) hush();
@@ -267,15 +301,13 @@ watchPresses({
     }
   },
   up(wasLong) {
-    if (press === "key") panel.open("key");
-    else if (press === "finish" || wasLong) listener.finish();
+    if (press === "finish" || wasLong) listener.finish();
     // A short touch while Jarvis was busy only stops it.
     else if (press === "stop") listener.cancel();
     else listener.letGoAtOnce();
   },
   tap() {
-    if (!settings.claudeKey) panel.open("key");
-    else if (listener.isOn) listener.finish();
+    if (listener.isOn) listener.finish();
     else if (isBusy() && !isBuilding()) stopEverything();
     else {
       hush();
@@ -334,8 +366,7 @@ function wordsFor(state) {
   // The word below the rings, the line below it, and what the button is called
   const press = `${TOUCH} and speak${listener.canHold ? isComputer ? ", or hold the space bar while you speak" : ", or hold while you speak" : ""}`;
   return {
-    no_key: ["Not connected yet", `${TOUCH} to put in your Claude key`, "Put in your Claude key"],
-    idle: ["Ready", wake.state === "on" ? `Say "Jarvis", or ${TOUCH.toLowerCase()} and speak` : wake.state === "blocked"
+    idle: [settings.claudeKey ? "Ready" : "Claude key missing", !settings.claudeKey ? `Say "${phone ? "Jarvis, call" : "Call"} Mum". For answers, put in your Claude key` : wake.state === "on" ? `Say "Jarvis", or ${TOUCH.toLowerCase()} and speak` : wake.state === "blocked"
       ? `${TOUCH} the screen once, then say "Jarvis"` : listener.kind ? press : "Type below. This browser can't listen by itself.", "Talk to Jarvis"],
     opening: ["One moment", "The microphone is being switched on", "Cancel"],
     listening: ["Listening", listener.isHeld ? "Let go when you have finished" : "I notice when you have finished", "I have finished speaking"],
@@ -358,7 +389,7 @@ function refresh() {
   // Whoever begins to type before the last conversation is there would lose either of them.
   if (!isThere) return;
   heedTheName();
-  const state = !settings.claudeKey ? "no_key" : listener.state === "open" ? "listening" : listener.isOn ? "opening"
+  const state = listener.state === "open" ? "listening" : listener.isOn ? "opening"
     : voice.isSpeaking ? "speaking" : brain.isBusy ? "thinking" : navigator.onLine === false ? "offline" : "idle";
   if (state !== "listening" && hintUntil === Infinity) hintUntil = 0;
   const [word, plainLine, name] = wordsFor(state);
@@ -378,7 +409,7 @@ function refresh() {
   const isQuiet = settings.readAloud === "never";
   get("sound").setAttribute("aria-pressed", String(!isQuiet));
   get("sound").querySelector("use").setAttribute("href", isQuiet ? "#i-quiet" : "#i-speaker");
-  const usesDevice = listener.kind === "device" && settings.claudeKey;
+  const usesDevice = listener.kind === "device";
   get("language").hidden = !usesDevice;
   get("language").textContent = settings.language === "hi" ? "मैं हिन्दी सुन रहा हूँ" : "Listening for English";
   get("language").lang = settings.language;
@@ -413,7 +444,7 @@ function updateIfIdle() {
 function welcome() {
   const hour = new Date().getHours();
   get("greeting").textContent = `Good ${hour < 5 ? "night" : hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"}.`;
-  get("advice").textContent = settings.claudeKey ? "Try one of these, or ask anything." : "I'm Jarvis. I need your own Claude key before I can think.";
+  get("advice").textContent = settings.claudeKey ? "Try one of these, or ask anything." : "I'm Jarvis. I can call people for you now. To answer questions I need your own Claude key.";
 }
 
 function start() {
@@ -525,17 +556,20 @@ if (window !== window.top) {
   refresh();
   updates.start();
   // Whoever comes from the page for all devices wants to install it.
-  if (!phone && settings.claudeKey && !contacts.count && !settings.hasSeenContacts) {
-    save({hasSeenContacts: true});
-    panel.open("contacts");
-  }
   const wantsInstall = location.hash === "#install" && !isInstalled;
   if (location.hash) history.replaceState(null, "", location.pathname);
   if (wantsInstall) panel.open("install");
   else if (phone && !settings.hasSeenPhone) {
     save({hasSeenPhone: true});
     panel.open("phone");
-  } else if (!settings.claudeKey) panel.open("key");
+  } else if (!phone && !contacts.count && !settings.hasSeenContacts && (settings.claudeKey || settings.hasSeenKey || isInstalled)) {
+    save({hasSeenContacts: true});
+    panel.open("contacts");
+  } else if (!settings.claudeKey && !settings.hasSeenKey) {
+    // Only once: calls and other plain orders go without a key, and a page in front of them every time is in the way.
+    save({hasSeenKey: true});
+    panel.open("key");
+  }
   if (phone) {
     phone.wakeWanted(settings.wakeWord);
     onPhone("photo", data => {

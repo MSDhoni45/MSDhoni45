@@ -364,8 +364,8 @@ export class DeviceEar {
   }
 
   #sentenceIsOver() {
-    // An iPhone can't be asked for the last words, so there is nothing to wait for.
-    if (isFragile) this.#end({text: this.#words});
+    // An iPhone can't be asked for the last words. And if nothing was said since the last start, none are on their way.
+    if (isFragile || !this.#now) this.#end({text: this.#words});
     else this.release();
   }
 
@@ -396,7 +396,7 @@ export class DeviceEar {
       "audio-capture": "no_microphone",
       // Chromium and Brave have the button for it, but nobody behind it who listens.
       network: isComputer && navigator.onLine ? "no_service" : "offline", "language-not-supported": "no_language",
-      "service-not-allowed": "service_off",
+      "service-not-allowed": phone ? "no_phone_ears" : "service_off", "service-busy": "deaf",
     }[error] ?? "not_allowed";
     this.#end({problem: earProblem(code)});
   }

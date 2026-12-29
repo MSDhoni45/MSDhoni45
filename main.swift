@@ -528,7 +528,7 @@ final class Jarvis: UIViewController, WKUIDelegate, WKNavigationDelegate, AVSpee
             return "\(level < 0 ? 100 : Int((level * 100).rounded())),\([.charging, .full].contains(UIDevice.current.batteryState))"
         case "calendar": return calendar(number(0), number(1))
         case "report":
-            return "Jarvis for iPhone 1.3, iOS \(UIDevice.current.systemVersion)\nAllowed: \(answer("permissions", []))\nContacts: \(People.all().count)\n"
+            return "Jarvis for iPhone 1.6, iOS \(UIDevice.current.systemVersion)\nAllowed: \(answer("permissions", []))\nContacts: \(People.all().count)\n"
                 + "Listening: \(ear.isOn)\(ear.isPaused ? " (paused)" : ""), loudness \(Int(ear.loudness)), last score \(ear.score), of Jarvis alone \(ear.short), heard its name \(ear.times) times"
                 + (ear.trouble.isEmpty ? "" : ", trouble: \(ear.trouble)")
         case "notifications": return ""
