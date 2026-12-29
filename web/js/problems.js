@@ -80,6 +80,8 @@ const EARS = {
   deaf: `The speech recognition of this ${thisDevice} didn't answer. `
     + (isIOS ? "That is a known fault of iPhones: wait a minute, or use the microphone key on the keyboard. "
       + "With a free ElevenLabs key Jarvis hears you without it." : "Press again, or type."),
+  no_phone_ears: "This phone has no speech recognition switched on. Install or update the app Google from the Play Store, open it once, then press "
+    + "again. You can type instead.",
   offline: "Your words couldn't be recognised, because there is no connection. Check the internet, then press again.",
   no_language: "This browser doesn't know the language you speak to Jarvis in. Choose another one in the settings under Voice.",
 };
