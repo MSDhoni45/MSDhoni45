@@ -28,7 +28,7 @@ import java.util.ArrayDeque;
 public class WakeService extends Service {
     private static final String LISTENING = "listening", CALLED = "called";
     private static final float SURE = .3f, SURE_ALONE = .9f;
-    private static final int KEPT = 27, OPEN_FOR = 32, REST = 25;
+    private static final int KEPT = 27, OPEN_FOR = 32, REST = 25, SILENT_FOR = 125;
 
     static volatile WakeService running;
     /** Something else in Jarvis needs the microphone. */
@@ -36,6 +36,8 @@ public class WakeService extends Service {
     static volatile float lastScore, lastAlone, lastLoud;
     static volatile int timesCalled;
     static volatile String trouble = "";
+    /** Android gives only silence, as after a call or while another app holds the microphone. */
+    static volatile boolean isSilent;
 
     /** Sound for a trial in place of the microphone. */
     static volatile short[] trial;
@@ -81,7 +83,7 @@ public class WakeService extends Service {
             running = this;
             lock = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "jarvis:ear");
             lock.acquire();
-            ear = new Thread(this::listen, "ear");
+            ear = new Thread(this::keepListening, "ear");
             ear.start();
         }
         return START_NOT_STICKY;
@@ -105,6 +107,15 @@ public class WakeService extends Service {
             .addAction(new Notification.Action.Builder(null, "Stop listening", stop).build()).build();
     }
 
+    private void keepListening() {
+        // Whatever ends the listening, it begins again after a moment.
+        for (int faults = 0; !isOver && faults < 20; faults++) {
+            listen();
+            if (isOver) return;
+            try { Thread.sleep(Math.min(30, 2 + 3 * faults) * 1000L); } catch (InterruptedException error) { return; }
+        }
+    }
+
     @SuppressWarnings("MissingPermission")
     private void listen() {
         android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO);
@@ -112,7 +123,7 @@ public class WakeService extends Service {
         try (NameSpotter spotter = new NameSpotter(this)) {
             ArrayDeque<short[]> kept = new ArrayDeque<>();
             float room = 200;
-            int open = 0, rest = 0;
+            int open = 0, rest = 0, silent = 0;
             while (!isOver) {
                 if (paused) {
                     record = release(record);
@@ -126,6 +137,7 @@ public class WakeService extends Service {
                         AudioFormat.ENCODING_PCM_16BIT, 32000);
                     if (record.getState() != AudioRecord.STATE_INITIALIZED) { record = release(record); trouble = "microphone busy"; Thread.sleep(2000); continue; }
                     record.startRecording();
+                    if (record.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) { record = release(record); trouble = "microphone busy"; Thread.sleep(2000); continue; }
                     spotter.reset();
                 }
                 short[] piece = new short[NameSpotter.PIECE];
@@ -141,6 +153,18 @@ public class WakeService extends Service {
                 double sum = 0;
                 for (short value : piece) sum += (double) value * value;
                 float loud = (float) Math.sqrt(sum / piece.length);
+                silent = sum == 0 ? silent + 1 : 0;
+                if (sum > 0) { isSilent = false; if (trouble.startsWith("microphone")) trouble = ""; }
+                if (silent >= SILENT_FOR) {
+                    // A real room is never wholly silent. A microphone that is opened again mostly hears again.
+                    silent = 0;
+                    isSilent = true;
+                    trouble = "microphone silent";
+                    record = release(record);
+                    kept.clear();
+                    Thread.sleep(1000);
+                    continue;
+                }
                 room = Math.min(room * 1.01f + .1f, Math.max(loud, 4));
                 // Somebody at the other end of the room is hardly louder than the room, and the models hear that well.
                 boolean isLoud = loud > Math.max(room * 1.35f, 12);
@@ -164,7 +188,7 @@ public class WakeService extends Service {
                     new Handler(Looper.getMainLooper()).post(this::called);
                 }
             }
-        } catch (Exception error) {
+        } catch (Throwable error) {   // a library that doesn't fit this phone is an Error
             trouble = "ear: " + error;
             Log.e("Jarvis", "The ear has failed", error);
         } finally {

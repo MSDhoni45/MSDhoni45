@@ -98,7 +98,16 @@ public class PhoneTest {
         shell("screencap -p /sdcard/one.png");
         String state = page("JSON.stringify([document.body.dataset.state,document.querySelector('#panel-title').textContent,!!window.SpeechRecognition,speechSynthesis.getVoices().length,JarvisPhone.permissions(),JarvisPhone.contacts(),JarvisPhone.isListening(),navigator.userAgent])");
         android.util.Log.i("JarvisTest", "state " + state);
-        assertTrue(state, state.contains("no_key"));
+        assertTrue(state, state.contains("idle") || state.contains("offline"));
+        String health = page("JarvisPhone.health()");
+        android.util.Log.i("JarvisTest", "health " + health);
+        assertTrue(health, health.contains("running\\\":true"));
+        page("document.querySelector('#panel').close();document.querySelector('#settings').click();[...document.querySelectorAll('#panel-body button')].find(b=>b.innerText.includes('Check Jarvis')).click();0");
+        Thread.sleep(2500);
+        String checks = page("document.querySelectorAll('.check').length+' '+document.querySelector('.check').innerText");
+        android.util.Log.i("JarvisTest", "checks " + checks);
+        assertTrue(checks, checks.contains("8 ") && checks.contains("Put in the key"));
+        page("document.querySelector('#panel').close();0");
         assertTrue(state, state.contains("Vivek"));
         assertNotNull("listening", WakeService.running);
         assertTrue(page("JarvisPhone.isKnown('+919876543210')").equals("true"));

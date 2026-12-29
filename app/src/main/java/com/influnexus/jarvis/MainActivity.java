@@ -98,6 +98,13 @@ public class MainActivity extends Activity {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 return loader.shouldInterceptRequest(request.getUrl());
             }
+            @Override public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                // Android has ended the page to save memory. Without this the whole app would end.
+                if (view != page) return true;
+                isReady = false;
+                MAIN.post(MainActivity.this::recreate);
+                return true;
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 // Only the app itself is ever shown in here, because the page has the bridge to the phone.
                 if (HOST.equals(request.getUrl().getHost())) return false;
@@ -293,14 +300,44 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** The hearing that is wanted now. Another try after a fault may only go on for this one. */
+    private String wantedEar = "";
+    private static final String GOOGLE = "com.google.android.googlequicksearchbox";
+
+    private boolean hasGoogle() {
+        for (ResolveInfo one : getPackageManager().queryIntentServices(new Intent("android.speech.RecognitionService"), 0)) {
+            if (GOOGLE.equals(one.serviceInfo.packageName)) return true;
+        }
+        return false;
+    }
+
+    /** Which recognition a try uses: the phone's own first, then Google's, then the one that works without a connection. */
+    private SpeechRecognizer newEars(int attempt) {
+        if (attempt > 0 && hasGoogle()) {
+            for (ResolveInfo one : getPackageManager().queryIntentServices(new Intent("android.speech.RecognitionService"), 0)) {
+                if (GOOGLE.equals(one.serviceInfo.packageName)) return SpeechRecognizer.createSpeechRecognizer(this, new ComponentName(GOOGLE, one.serviceInfo.name));
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 31 && !SpeechRecognizer.isRecognitionAvailable(this) && SpeechRecognizer.isOnDeviceRecognitionAvailable(this))
+            return SpeechRecognizer.createOnDeviceSpeechRecognizer(this);
+        return SpeechRecognizer.createSpeechRecognizer(this);
+    }
+
+    private boolean canHear() {
+        return SpeechRecognizer.isRecognitionAvailable(this) || Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(this);
+    }
+
     private void stopEars() {
+        wantedEar = "";
         if (ears != null) { ears.destroy(); ears = null; }
     }
 
-    private void listen(String id, String language) {
+    private void listen(String id, String language, int attempt) {
         stopEars();
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) { tell("ear", say(id, "error", "service-not-allowed")); return; }
-        ears = SpeechRecognizer.createSpeechRecognizer(this);
+        wantedEar = id;
+        if (!canHear()) { tell("ear", say(id, "error", "service-not-allowed")); return; }
+        ears = newEars(attempt);
+        boolean[] hasHeard = {false};
         ears.setRecognitionListener(new RecognitionListener() {
             private void end(String error) {
                 if (error != null) tell("ear", say(id, "error", error));
@@ -309,7 +346,7 @@ public class MainActivity extends Activity {
             private void words(Bundle found, String kind) {
                 ArrayList<String> all = found.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                 if (all != null && all.size() > 1 && kind.equals("final")) tell("ear", say(id, "others", new JSONArray(all.subList(1, Math.min(6, all.size()))).toString()));
-                if (all != null && !all.isEmpty() && !all.get(0).trim().isEmpty()) tell("ear", say(id, kind, all.get(0)));
+                if (all != null && !all.isEmpty() && !all.get(0).trim().isEmpty()) { hasHeard[0] = true; tell("ear", say(id, kind, all.get(0))); }
             }
             @Override public void onReadyForSpeech(Bundle params) { tell("ear", say(id, "open", "")); }
             @Override public void onBeginningOfSpeech() { tell("ear", say(id, "speech", "")); }
@@ -321,10 +358,19 @@ public class MainActivity extends Activity {
             @Override public void onEvent(int type, Bundle params) { }
             @Override public void onError(int code) {
                 lastEarError = code;
+                boolean isLanguage = code == 12 || code == 13;
+                boolean isFault = code == SpeechRecognizer.ERROR_CLIENT || code == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || code == SpeechRecognizer.ERROR_SERVER
+                    || code == SpeechRecognizer.ERROR_AUDIO || code == 10 || code == 11;
+                // A busy or broken recognition mostly works at the next try, and a missing language in another one.
+                if ((isLanguage || isFault) && !hasHeard[0] && attempt < 2 && id.equals(wantedEar)) {
+                    String other = isLanguage && attempt == 1 && language.startsWith("en") ? "en-US" : language;
+                    MAIN.postDelayed(() -> { if (id.equals(wantedEar)) MainActivity.this.listen(id, other, attempt + 1); }, 350);
+                    return;
+                }
                 end(code == SpeechRecognizer.ERROR_NO_MATCH || code == SpeechRecognizer.ERROR_SPEECH_TIMEOUT ? "no-speech"
                     : code == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ? "not-allowed"
                     : code == SpeechRecognizer.ERROR_NETWORK || code == SpeechRecognizer.ERROR_NETWORK_TIMEOUT ? "network"
-                    : code == 12 || code == 13 ? "language-not-supported" : "aborted");
+                    : code == 12 || code == 13 ? "language-not-supported" : isFault && !hasHeard[0] ? "service-busy" : "aborted");
             }
         });
         Intent wanted = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
@@ -424,7 +470,8 @@ public class MainActivity extends Activity {
                 tell("ear", say(id, "end", ""));
                 return;
             }
-            MAIN.postDelayed(() -> MainActivity.this.listen(id, language), 100);
+            MAIN.post(() -> wantedEar = id);
+            MAIN.postDelayed(() -> { if (id.equals(wantedEar)) MainActivity.this.listen(id, language, 0); }, 100);
         }
         @JavascriptInterface public void stopListening() { MAIN.post(() -> { if (ears != null) ears.stopListening(); }); }
         @JavascriptInterface public void abortListening() { MAIN.post(MainActivity.this::stopEars); }
@@ -540,9 +587,20 @@ public class MainActivity extends Activity {
             return all.toString();
         }
 
+        /** What the page "Check Jarvis" looks at. */
+        @JavascriptInterface public String health() {
+            try {
+                return new JSONObject().put("hears", canHear()).put("google", hasGoogle()).put("earError", lastEarError).put("voice", canSpeak)
+                    .put("running", WakeService.running != null).put("wanted", WakeService.isWanted(MainActivity.this)).put("silent", WakeService.isSilent)
+                    .put("trouble", WakeService.trouble).put("people", people().size()).toString();
+            } catch (JSONException error) {
+                return "{}";
+            }
+        }
+
         /** For the owner to pass on when something doesn't work. Nothing private is in it. */
         @JavascriptInterface public String report() {
-            return "Jarvis 1.4, " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + "\nAllowed: " + permissions()
+            return "Jarvis 1.5, " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + "\nAllowed: " + permissions()
                 + "\nContacts: " + people().size() + "\nListening: " + (WakeService.running != null) + (WakeService.paused ? " (paused)" : "") + ", loudness " + Math.round(WakeService.lastLoud)
                 + ", last score " + WakeService.lastScore + ", of Jarvis alone " + WakeService.lastAlone + ", heard its name " + WakeService.timesCalled + " times" + (WakeService.trouble.isEmpty() ? "" : ", trouble: " + WakeService.trouble)
                 + "\nSpeech recognition: " + SpeechRecognizer.isRecognitionAvailable(MainActivity.this) + ", last error " + lastEarError + "\nVoice: " + canSpeak;

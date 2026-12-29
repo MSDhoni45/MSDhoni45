@@ -12,6 +12,7 @@ import {ElevenFailed, voices} from "./eleven.js";
 import {LOOKS} from "./looks.js";
 import {isMacApp, phone} from "./phone.js";
 import {earLog} from "./ear.js";
+import {checkAll} from "./check.js";
 import {MODELS, nameOf} from "./prices.js";
 import {elevenProblem, problem} from "./problems.js";
 import {whenDue} from "./reminders.js";
@@ -100,7 +101,7 @@ export class Panel {
   open(page) {
     const [title, fill] = {
       menu: ["Settings", this.#menu], key: ["Connect Jarvis to Claude", this.#key], model: ["Which Claude thinks", this.#model],
-      voice: ["Voice", this.#voice], memory: ["What Jarvis remembers", this.#memory],
+      check: ["Check Jarvis", this.#check], voice: ["Voice", this.#voice], memory: ["What Jarvis remembers", this.#memory],
       contacts: ["Contacts", this.#contacts], words: ["Names and words", this.#words], sites: ["Websites", this.#sites], trouble: ["Something doesn't work", this.#trouble], phone: [`This ${thisDevice}`, this.#phone],
       talks: ["Earlier conversations", this.#talks], install: [`Jarvis on this ${thisDevice}`, this.#install],
       colours: ["Colours", this.#colours], about: ["What Jarvis can do here", this.#about], forget: ["Forget everything", this.#forget],
@@ -148,6 +149,7 @@ export class Panel {
       lists.append(line);
     };
     const facts = memory.facts.length;
+    if (phone?.health) entry("check", "Check Jarvis", "Finds what doesn't work, and how to put it right");
     entry("key", "Claude key", settings.claudeKey ? "Connected" : "Missing. Jarvis can't think without it.");
     entry("model", "Model", nameOf(settings.model));
     entry("voice", "Voice", settings.elevenKey ? `ElevenLabs${settings.elevenVoice ? `, ${settings.elevenVoice.name}` : ""}`
@@ -432,6 +434,36 @@ export class Panel {
         const isCopied = await navigator.clipboard.writeText(report).then(() => true, () => false);
         status.say(isCopied ? "Copied." : "It couldn't be copied. Take a screenshot instead.");
       })), status, make("pre", "report", report));
+  }
+
+  #check() {
+    // Everything Jarvis needs, one after the other, each with what helps
+    const {settings, save} = this.#app;
+    const status = this.#status();
+    const place = make("div", "checks");
+    this.#add(text("Jarvis looks at everything it needs. The question to Claude costs a small part of a cent."), status, place);
+    status.say("Looking…");
+    let bad = 0;
+    checkAll(settings, ({name, isGood, about, fix}) => {
+      if (this.#page !== "check") return;
+      const box = make("div", "check");
+      box.dataset.kind = isGood ? "good" : "bad";
+      box.append(heading(`${isGood ? "✓" : "✗"} ${name}`), text(about, "small"));
+      if (!isGood) bad++;
+      if (!isGood && fix) box.append(row(fix.link ? outside(fix.label, fix.link) : makeButton("main", fix.label, () => {
+        if (fix.page) return this.open(fix.page);
+        if (fix.allow) return phone.allow(fix.allow);
+        save({wakeWord: true});
+        phone.wakeWanted(true);
+        setTimeout(() => this.refresh("check"), 1500);
+      })));
+      place.append(box);
+    }).then(() => {
+      if (this.#page !== "check") return;
+      status.say(bad ? `${bad === 1 ? "One thing needs" : `${bad} things need`} your help. Begin at the top.` : "Everything works. Close this and say \"Hey Jarvis\".", bad ? "bad" : "");
+      this.#add(row(makeButton("", "Look again", () => this.open("check"))));
+      this.#report();
+    });
   }
 
   #report() {
