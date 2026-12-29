@@ -365,8 +365,10 @@ const TOUCH = isComputer ? "Click" : "Touch";
 function wordsFor(state) {
   // The word below the rings, the line below it, and what the button is called
   const press = `${TOUCH} and speak${listener.canHold ? isComputer ? ", or hold the space bar while you speak" : ", or hold while you speak" : ""}`;
+  // Safari's own recognition goes deaf beside an ear for the name, so on an iPhone the page never listens for it.
+  const isNameless = isFragile && !listener.canHearItsName;
   return {
-    idle: [settings.claudeKey ? "Ready" : "Claude key missing", !settings.claudeKey ? `Say "${phone ? "Jarvis, call" : "Call"} Mum". For answers, put in your Claude key` : wake.state === "on" ? `Say "Jarvis", or ${TOUCH.toLowerCase()} and speak` : wake.state === "blocked"
+    idle: [settings.claudeKey ? "Ready" : "Claude key missing", isNameless ? `Touch the rings and speak. For "Hey Jarvis", see Settings` : !settings.claudeKey ? `Say "${phone ? "Jarvis, call" : "Call"} Mum". For answers, put in your Claude key` : wake.state === "on" ? `Say "Jarvis", or ${TOUCH.toLowerCase()} and speak` : wake.state === "blocked"
       ? `${TOUCH} the screen once, then say "Jarvis"` : listener.kind ? press : "Type below. This browser can't listen by itself.", "Talk to Jarvis"],
     opening: ["One moment", "The microphone is being switched on", "Cancel"],
     listening: ["Listening", listener.isHeld ? "Let go when you have finished" : "I notice when you have finished", "I have finished speaking"],
@@ -599,6 +601,10 @@ if (window !== window.top) {
     // Only once: calls and other plain orders go without a key, and a page in front of them every time is in the way.
     save({hasSeenKey: true});
     panel.open("key");
+  }
+  else if (isFragile && !listener.canHearItsName && !settings.hasSeenAlways) {
+    save({hasSeenAlways: true});
+    panel.open("always");
   }
   if (phone) {
     phone.wakeWanted(settings.wakeWord);
