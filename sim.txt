@@ -1,0 +1,264 @@
++ set +e
+++ xcrun simctl list devices available
+++ grep -E iPhone
+++ head -1
+++ grep -oE '[0-9A-F-]{36}'
++ D=E532DC3C-15C7-4959-93EC-4FB8FC0D4585
++ xcrun simctl list devices available
++ grep iPhone
++ tail -3
+    iPhone 17e (A1A70056-8531-4E08-904B-B405ED12AC34) (Shutdown) 
+    iPhone Air (6021438A-F2FE-4FAB-8823-F0743BA54C91) (Shutdown) 
+    iPhone 17 (2842ADE0-EA39-4B18-B79F-3874B9EB5ECE) (Shutdown) 
++ xcrun simctl boot E532DC3C-15C7-4959-93EC-4FB8FC0D4585
++ xcrun simctl bootstatus E532DC3C-15C7-4959-93EC-4FB8FC0D4585
+Monitoring boot status for iPhone 17 Pro (E532DC3C-15C7-4959-93EC-4FB8FC0D4585).
+[2026-12-29 20:52:29 +0000] Status=2, isTerminal=NO, Elapsed=00:49.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:42 seconds
+
+[2026-12-29 20:52:30 +0000] Status=2, isTerminal=NO, Elapsed=00:50.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:43 seconds
+
+[2026-12-29 20:52:31 +0000] Status=2, isTerminal=NO, Elapsed=00:51.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:44 seconds
+
+[2026-12-29 20:52:32 +0000] Status=2, isTerminal=NO, Elapsed=00:52.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:45 seconds
+
+[2026-12-29 20:52:33 +0000] Status=2, isTerminal=NO, Elapsed=00:53.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:46 seconds
+
+[2026-12-29 20:52:34 +0000] Status=2, isTerminal=NO, Elapsed=00:54.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:47 seconds
+
+[2026-12-29 20:52:35 +0000] Status=2, isTerminal=NO, Elapsed=00:55.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:48 seconds
+
+[2026-12-29 20:52:36 +0000] Status=2, isTerminal=NO, Elapsed=00:56.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:49 seconds
+
+[2026-12-29 20:52:37 +0000] Status=2, isTerminal=NO, Elapsed=00:57.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:50 seconds
+
+[2026-12-29 20:52:38 +0000] Status=2, isTerminal=NO, Elapsed=00:58.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:51 seconds
+
+[2026-12-29 20:52:39 +0000] Status=2, isTerminal=NO, Elapsed=00:59.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:52 seconds
+
+[2026-12-29 20:52:40 +0000] Status=2, isTerminal=NO, Elapsed=01:00.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:53 seconds
+
+[2026-12-29 20:52:41 +0000] Status=2, isTerminal=NO, Elapsed=01:01.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:54 seconds
+
+[2026-12-29 20:52:42 +0000] Status=2, isTerminal=NO, Elapsed=01:02.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:55 seconds
+
+[2026-12-29 20:52:43 +0000] Status=2, isTerminal=NO, Elapsed=01:03.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:56 seconds
+
+[2026-12-29 20:52:44 +0000] Status=2, isTerminal=NO, Elapsed=01:04.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:57 seconds
+
+[2026-12-29 20:52:45 +0000] Status=2, isTerminal=NO, Elapsed=01:05.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:58 seconds
+
+[2026-12-29 20:52:46 +0000] Status=2, isTerminal=NO, Elapsed=01:06.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.-0LaunchServicesMigrator (00LaunchServicesMigrator.migrator, user-agnostic)
+		Migration Elapsed:00:59 seconds
+
+[2026-12-29 20:52:49 +0000] Status=2, isTerminal=NO, Elapsed=01:09.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.securityd.KeychainMigrator (KeychainMigrator.migrator, user-agnostic)
+		Migration Elapsed:01:00 seconds
+
+[2026-12-29 20:52:51 +0000] Status=2, isTerminal=NO, Elapsed=01:11.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.managedconfiguration.migrator (MCProfile.migrator, user-agnostic)
+		Migration Elapsed:01:02 seconds
+
+[2026-12-29 20:52:53 +0000] Status=2, isTerminal=NO, Elapsed=01:12.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.addressbook.migrator (AddressBookLegacy.migrator)
+		Migration Elapsed:01:04 seconds
+
+[2026-12-29 20:52:55 +0000] Status=2, isTerminal=NO, Elapsed=01:15.
+	Waiting on Data Migration
+		Reason:Running plugin com.apple.MobileSafari.migrator (MobileSafari.migrator)
+		Migration Elapsed:01:06 seconds
+
+[2026-12-29 20:52:57 +0000] Status=4, isTerminal=NO, Elapsed=01:17.
+	Waiting on System App
+
+[2026-12-29 20:52:59 +0000] Status=4, isTerminal=NO, Elapsed=01:19.
+	Waiting on System App
+
+[2026-12-29 20:53:00 +0000] Status=4, isTerminal=NO, Elapsed=01:20.
+	Waiting on System App
+
+[2026-12-29 20:53:00 +0000] Status=4, isTerminal=NO, Elapsed=01:20.
+	Waiting on System App
+
+[2026-12-29 20:53:01 +0000] Status=4, isTerminal=NO, Elapsed=01:21.
+	Waiting on System App
+
+[2026-12-29 20:53:02 +0000] Status=4, isTerminal=NO, Elapsed=01:22.
+	Waiting on System App
+
+[2026-12-29 20:53:02 +0000] Status=4, isTerminal=NO, Elapsed=01:22.
+	Waiting on System App
+
+[2026-12-29 20:53:03 +0000] Status=4, isTerminal=NO, Elapsed=01:23.
+	Waiting on System App
+
+[2026-12-29 20:53:04 +0000] Status=4, isTerminal=NO, Elapsed=01:24.
+	Waiting on System App
+
+[2026-12-29 20:53:12 +0000] Status=4294967295, isTerminal=YES, Elapsed=01:32.
+	Finished
+
++ sleep 20
++ xcrun simctl install E532DC3C-15C7-4959-93EC-4FB8FC0D4585 out/iphonesimulator/Payload/Jarvis.app
++ B=com.influnexus.jarvis.iphone
++ for p in contacts microphone calendar
++ xcrun simctl privacy E532DC3C-15C7-4959-93EC-4FB8FC0D4585 grant contacts com.influnexus.jarvis.iphone
++ for p in contacts microphone calendar
++ xcrun simctl privacy E532DC3C-15C7-4959-93EC-4FB8FC0D4585 grant microphone com.influnexus.jarvis.iphone
++ for p in contacts microphone calendar
++ xcrun simctl privacy E532DC3C-15C7-4959-93EC-4FB8FC0D4585 grant calendar com.influnexus.jarvis.iphone
++ xcrun simctl launch --console-pty E532DC3C-15C7-4959-93EC-4FB8FC0D4585 com.influnexus.jarvis.iphone --selftest
+++ seq 90
++ for n in '$(seq 90)'
++ grep -q 'TEST page' test.txt
++ sleep 1
++ for n in '$(seq 90)'
++ grep -q 'TEST page' test.txt
++ sleep 1
++ for n in '$(seq 90)'
++ grep -q 'TEST page' test.txt
++ sleep 1
++ for n in '$(seq 90)'
++ grep -q 'TEST page' test.txt
++ sleep 1
++ for n in '$(seq 90)'
++ grep -q 'TEST page' test.txt
++ sleep 1
++ for n in '$(seq 90)'
++ grep -q 'TEST page' test.txt
++ sleep 1
++ for n in '$(seq 90)'
++ grep -q 'TEST page' test.txt
++ sleep 1
++ for n in '$(seq 90)'
++ grep -q 'TEST page' test.txt
++ sleep 1
++ for n in '$(seq 90)'
++ grep -q 'TEST page' test.txt
++ sleep 1
++ for n in '$(seq 90)'
++ grep -q 'TEST page' test.txt
++ sleep 1
++ for n in '$(seq 90)'
++ grep -q 'TEST page' test.txt
++ sleep 1
++ for n in '$(seq 90)'
++ grep -q 'TEST page' test.txt
++ sleep 1
++ for n in '$(seq 90)'
++ grep -q 'TEST page' test.txt
++ sleep 1
++ for n in '$(seq 90)'
++ grep -q 'TEST page' test.txt
++ sleep 1
++ for n in '$(seq 90)'
++ grep -q 'TEST page' test.txt
++ sleep 1
++ for n in '$(seq 90)'
++ grep -q 'TEST page' test.txt
++ sleep 1
++ for n in '$(seq 90)'
++ grep -q 'TEST page' test.txt
++ sleep 1
++ for n in '$(seq 90)'
++ grep -q 'TEST page' test.txt
++ sleep 1
++ for n in '$(seq 90)'
++ grep -q 'TEST page' test.txt
++ break
++ xcrun simctl io E532DC3C-15C7-4959-93EC-4FB8FC0D4585 screenshot one.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 6869A821-B82D-493E-8172-38CCDC41AAAF (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/MSDhoni45/MSDhoni45/one.png
+++ seq 90
++ for n in '$(seq 90)'
++ grep -q 'TEST over' test.txt
++ sleep 1
++ for n in '$(seq 90)'
++ grep -q 'TEST over' test.txt
++ sleep 1
++ for n in '$(seq 90)'
++ grep -q 'TEST over' test.txt
++ sleep 1
++ for n in '$(seq 90)'
++ grep -q 'TEST over' test.txt
++ break
++ sleep 2
++ xcrun simctl io E532DC3C-15C7-4959-93EC-4FB8FC0D4585 screenshot two.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 6869A821-B82D-493E-8172-38CCDC41AAAF (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/MSDhoni45/MSDhoni45/two.png
++ xcrun simctl launch E532DC3C-15C7-4959-93EC-4FB8FC0D4585 com.apple.Preferences
+com.apple.Preferences: 6942
++ sleep 6
++ grep -A3 influnexus
++ xcrun simctl listapps E532DC3C-15C7-4959-93EC-4FB8FC0D4585
++ head -5
+    "com.influnexus.jarvis.iphone" =     {
+        ApplicationType = User;
+        Bundle = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/data/Containers/Bundle/Application/B30294FC-432F-425E-8269-26F84776CEC5/Jarvis.app/";
+        BundleContainer = "file:///Users/runner/Library/Developer/CoreSimulator/Devices/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/data/Containers/Bundle/Application/B30294FC-432F-425E-8269-26F84776CEC5/";
+--
++ xcrun simctl spawn E532DC3C-15C7-4959-93EC-4FB8FC0D4585 launchctl list
++ grep influnexus
+5271	0	UIKitApplication:com.influnexus.jarvis.iphone[6d45][rb-legacy]
++ tail -5
++ ls /Users/runner/Library/Logs/DiagnosticReports
+Retired
++ cat '/Users/runner/Library/Logs/DiagnosticReports/Jarvis*.ips'
++ head -c 6000
