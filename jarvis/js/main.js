@@ -20,6 +20,7 @@ import {Reminders, whenDue} from "./reminders.js";
 import {isRecording} from "./record.js";
 import {goTo, offer, whomToCall} from "./going.js";
 import {canStayOpen, OpenEar} from "./open.js";
+import {goToClaude, isForClaude} from "./builder.js";
 import {Studio} from "./studio.js";
 import {useStudio} from "./sites.js";
 import {chime, unlock} from "./sound.js";
@@ -267,6 +268,10 @@ async function ask(text, {photos = [], spoken = false, heardAs = "", extra = "",
       showHint(answer);
       return voice.say(answer);
     }
+    if (!phone && isForClaude(text)) {
+      showHint(`Claude is on it: ${text}`);
+      return goToClaude(text);
+    }
     if (spoken) voice.say("I heard you, but to answer that I need your Claude key. Please put it in.");
     if (!bar.text) bar.text = text;
     return panel.open("key");
@@ -400,7 +405,7 @@ function hearSaid({text, people, choice, writesTo = [], isNamed: wasNamed = fals
   if (!plain) return chime();
   if (/^\W*(?:stop|be quiet|cancel)\W*$/i.test(plain)) return stopEverything();
   showHint(plain, false);
-  if (!settings.claudeKey && !isOrder && !withoutClaude(plain, phone)) return showHint(`I heard "${plain}". For that I need your Claude key, in Settings.`);
+  if (!settings.claudeKey && !isOrder && !withoutClaude(plain, phone) && !isForClaude(plain)) return showHint(`I heard "${plain}". Say it as a question, or say "Make a website for" and what it is for.`);
   ask(plain, {spoken: true, heardAs: "English by a small recogniser that often takes a word for one that sounds like it"});
 }
 
@@ -641,7 +646,7 @@ function updateIfIdle() {
 function welcome() {
   const hour = new Date().getHours();
   get("greeting").textContent = `Good ${hour < 5 ? "night" : hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"}.`;
-  get("advice").textContent = settings.claudeKey ? "Try one of these, or ask anything." : "I'm Jarvis. I can call people for you now. To answer questions I need your own Claude key.";
+  get("advice").textContent = settings.claudeKey ? "Try one of these, or ask anything." : phone ? "I'm Jarvis. I can call people for you now. To answer questions I need your own Claude key." : "I'm Jarvis. Say \"Call Mum\", \"Make a website for my shop\", or ask a question. Without a Claude key I open Claude for the last two.";
 }
 
 function start() {
