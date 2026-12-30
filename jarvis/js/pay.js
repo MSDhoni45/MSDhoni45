@@ -4,6 +4,7 @@
 import {NotPossible, PAY_NAMES, payCard} from "./actions.js";
 import {plain} from "./contacts.js";
 import {make, makeButton} from "./dom.js";
+import {phone} from "./phone.js";
 import {readPhoto} from "./photo.js";
 import {read, write} from "./store.js";
 
@@ -79,7 +80,7 @@ export async function askToPay({name = "", amount = 0, app = "any", id = ""}) {
     try {
       const card = payCard({upi_id: to.value, name, amount: sum.value, app: where});
       if (name) write("upi", {...kept, [plain(name)]: to.value.trim()});
-      location.href = card.button.href;
+      if (!phone?.open(card.button.href)) location.href = card.button.href;
       trouble.textContent = "Check the name in the payment app, then enter your PIN only there. If nothing opened, that app isn't on this phone: choose another.";
     } catch (error) {
       trouble.textContent = error instanceof NotPossible ? error.message : "That didn't work. Please check both lines.";

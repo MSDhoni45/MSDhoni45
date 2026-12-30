@@ -149,10 +149,10 @@ async function doAtOnce({name, input, says, card}, text) {
   hush();
   if (!phone && card) {
     if (input.name) contacts.use(input.name);
-    // Straight to the phone app or WhatsApp. Only a browser that doesn't let the page do that shows the button.
+    // Straight there, without a button. A page may always lead to another page; only WhatsApp and the phone may be refused.
     showHint(says);
-    if (ears.state === "on") goTo(card());
-    else offer(card());
+    if (name === "call") dial(contacts.named(input.name) ?? {name: input.name, numbers: [input.number]});
+    else leaveFor(card());
     return true;
   }
   lastWords = {spoken: false, inHindi: false};
@@ -196,7 +196,7 @@ function callNow(person) {
   return doAtOnce({name: "call", input: {name: person.name, number}, says: `Calling ${person.name}.`}, "");
 }
 
-function helpCall(called) {
+function helpCall(called, isFromOutside = false) {
   // A call that didn't go by itself: says what is missing, or lets the owner choose. Returns whether that was all.
   if (!called) return false;
   const tell = words => { hush(); showHint(words); voice.say(words); };
@@ -240,7 +240,7 @@ function helpCall(called) {
       return true;
     }
   }
-  if (ears.state === "on" && people.length === 1) {
+  if (people.length === 1 && !isFromOutside) {
     dial(people[0]);
     return true;
   }
@@ -284,8 +284,8 @@ async function ask(text, {photos = [], spoken = false, heardAs = "", extra = "",
       showHint(answer);
       return voice.say(answer);
     }
-    if (!phone && isForClaude(text)) {
-      showHint(`Claude is on it: ${text}`);
+    if (isForClaude(text)) {
+      showHint("Claude is on it.");
       return goToClaude(text);
     }
     if (spoken) voice.say("I heard you, but to answer that I need your Claude key. Please put it in.");
@@ -463,22 +463,33 @@ function callOneOf(people) {
   whomToCall(few.map(({name, numbers}) => ({name, numbers: numbers.slice(0, 1)})), person => { choose([]); contacts.use(person.name); });
 }
 
+function leaveFor(card) {
+  goTo(card);
+  if (/^https?:/.test(card.button.href) && !/^https:\/\/wa\.me/.test(card.button.href)) return;
+  watchLeaving(() => offer(card));
+}
+
+function watchLeaving(otherwise) {
+  // Some browsers let a page open the phone or WhatsApp only once without a touch. Then one button stands there for a few seconds.
+  clearTimeout(backup);
+  let hasGone = false;
+  const gone = () => { hasGone = true; };
+  for (const [where, kind] of [[window, "blur"], [window, "pagehide"], [document, "visibilitychange"]]) where.addEventListener(kind, gone, {once: true});
+  backup = setTimeout(() => {
+    if (hasGone || document.hidden || !document.hasFocus() || panel.isOpen) return;
+    closeGoing();
+    otherwise();
+    backup = setTimeout(closeGoing, 9000);
+  }, 3000);
+}
+
 function dial(person) {
   if (!settings.lookStays) looks.next();
   contacts.use(person.name);
   showHint(`Calling ${person.name}`);
   goTo({button: {href: `tel:${person.numbers[0]}`}});
-  // Some browsers let a page do this only once without a touch. Then one button stands there for a few seconds.
-  clearTimeout(backup);
-  let hasGone = false;
-  const gone = () => { hasGone = true; };
-  for (const [where, kind] of [[window, "blur"], [document, "visibilitychange"]]) where.addEventListener(kind, gone, {once: true});
-  backup = setTimeout(() => {
-    if (hasGone || document.hidden || panel.isOpen) return;
-    closeGoing();
-    whomToCall([{name: person.name, numbers: person.numbers.slice(0, 1)}], () => {});
-    backup = setTimeout(closeGoing, 9000);
-  }, 1500);
+  // The iPhone asks "Call ...?" itself. No number is shown beside it.
+  watchLeaving(() => offer({title: `Call ${person.name}`, facts: [], button: {label: `Call ${person.name}`, href: `tel:${person.numbers[0]}`}}));
 }
 let backup = 0;
 
@@ -789,7 +800,7 @@ function takeOrder(words) {
   // Any site could lead to such an address, so only a call goes on by itself, and it still needs a touch on its button.
   // Everything else waits in the line until the owner sends it.
   if (panel.isOpen) panel.close();
-  if (!phone && wantsCall(words)) return helpCall(wantsCall(words));
+  if (!phone && wantsCall(words)) return helpCall(wantsCall(words), true);
   bar.text = words;
   showHint("Touch the arrow to send it.");
 }
