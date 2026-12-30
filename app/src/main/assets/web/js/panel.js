@@ -20,6 +20,7 @@ import {allTalks, askToStay, dropTalk, keepsNothing} from "./store.js";
 import {versionOf} from "./updates.js";
 import {outside} from "./view.js";
 import {canWake} from "./wake.js";
+import {canStayOpen} from "./open.js";
 import {bestVoices, deviceVoices} from "./voices.js";
 
 const KEY_PAGE = "https://platform.claude.com/keys/api-keys";
@@ -150,7 +151,7 @@ export class Panel {
     };
     const facts = memory.facts.length;
     if (phone?.health) entry("check", "Check Jarvis", "Finds what doesn't work, and how to put it right");
-    if (isIOS && !phone) entry("always", "\"Hey Jarvis\", always", "Also in other apps and on the locked iPhone");
+    if (isIOS && !phone) entry("always", "\"Hey Jarvis\", always", "Also while you use other apps");
     entry("key", "Claude key", settings.claudeKey ? "Connected" : "Missing. Jarvis can't think without it.");
     entry("model", "Model", nameOf(settings.model));
     entry("voice", "Voice", settings.elevenKey ? `ElevenLabs${settings.elevenVoice ? `, ${settings.elevenVoice.name}` : ""}`
@@ -284,7 +285,11 @@ export class Panel {
   #always() {
     const status = this.#status();
     const address = `${location.origin}${location.pathname}#say=`;
-    this.#add(text("A page can't listen while it is closed, but the iPhone can. You set it up once, with iOS 18 or later."),
+    this.#add(heading("Calls without a touch"),
+      text("Apple lets only Siri call without a touch, not a page or another app. So let \"Hey Jarvis\" wake Siri. With iOS 18 or later, once:"),
+      list(["Open Settings, Accessibility, Vocal Shortcuts, and touch Set Up or Add Action.", "Choose Siri.", "Type Hey Jarvis, then say it three times."], "ol"),
+      text("Then say \"Hey Jarvis\", wait a moment, and say \"Call Myra\". It calls at once, also while other apps are open."),
+      heading("Or this Jarvis by its name"), text("This opens the page by voice. Use another name for it, such as \"Open Jarvis\". A call needs one touch here."),
       heading("1. Copy this address"), text(address, "small"), row(makeButton("main large", "Copy the address", async () => {
         try {
           await navigator.clipboard.writeText(address);
@@ -297,8 +302,8 @@ export class Panel {
         "Add the action URL Encode. It takes the dictated text by itself.", "Add the action Open URLs. Paste the address there, and directly behind it put URL Encoded Text, without a space.",
         "Touch the play button once, speak, and allow what the iPhone asks."], "ol"),
       heading("3. Give it its name"), list(["Open Settings, Accessibility, Vocal Shortcuts, and touch Set Up or Add Action.", "Choose the shortcut Jarvis.",
-        "Type Hey Jarvis, then say it three times."], "ol"),
-      text("From then on say \"Hey Jarvis\", wait a moment, and say \"Call\" and a name. Touch the button to call."),
+        "Type Open Jarvis, then say it three times."], "ol"),
+      text("From then on say \"Open Jarvis\", wait a moment, and say \"Call\" and a name. Touch the button to call."),
       text("The shortcut opens Safari, so give Jarvis your contacts there, too. Without iOS 18, say \"Hey Siri, Jarvis\" instead of step 3.", "small"),
       row(makeButton("", "Contacts", () => this.open("contacts"))));
   }
@@ -310,6 +315,8 @@ export class Panel {
     if (canWake) {
       this.#add(heading("Say its name"), toggle("Listen for \"Jarvis\"", (phone ? "Say \"Jarvis\" or \"Hey Jarvis\", wait for the sound, then speak. It works while "
         + `other apps are open, too, and uses some battery. ${isMacApp ? "" : isIPhoneApp ? "An iPhone doesn't let it come to the front, so you may have to touch its notification. If you swipe Jarvis away, it stops. " : "After the phone has been switched off, open Jarvis once. "}`
+        : canStayOpen && !settings.elevenKey ? "The microphone goes on by itself when you open Jarvis, and you just speak. After two quiet minutes only calls and other plain orders count, "
+          + "or what follows \"Jarvis\". It understands English. The screen stays on, which uses more battery. The first time it loads about 60 MB. "
         : (isFragile && !settings.elevenKey ? `On this ${thisDevice} it needs an ElevenLabs key, see below. ` : "") + "Say it, wait for the two notes, then speak. It works while Jarvis is open on the screen, which then stays on and uses "
         + "more battery. The first time it loads about 18 MB. ")
         + `The sound is checked on this ${thisDevice} only, until it hears the name.`, settings.wakeWord,

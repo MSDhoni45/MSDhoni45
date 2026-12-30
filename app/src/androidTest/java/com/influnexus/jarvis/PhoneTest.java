@@ -74,6 +74,13 @@ public class PhoneTest {
         assertTrue(hearAlone("hey.wav") >= 0);
     }
 
+    private String read(String command) throws Exception {
+        try (java.io.InputStream in = new android.os.ParcelFileDescriptor.AutoCloseInputStream(
+                androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getUiAutomation().executeShellCommand(command))) {
+            return new String(in.readAllBytes(), "UTF-8");
+        }
+    }
+
     private String page(String script) throws Exception {
         android.util.Log.i("JarvisTest", "page " + script.substring(0, Math.min(60, script.length())));
         CompletableFuture<String> answer = new CompletableFuture<>();
@@ -175,6 +182,17 @@ public class PhoneTest {
         tool("phone_switch", "{what:'volume',percent:40}");
         app.startActivity(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         Thread.sleep(1500);
+        // The owner's own words, all the way to the phone's own call, without a touch
+        page("{const s=document.querySelector('#say');s.value='Hey Jarvis, I want you to call Vivek';s.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#send').click()};0");
+        android.util.Log.i("JarvisTest", "before: " + read("dumpsys telephony.registry").replaceAll("(?s).*?(mCallState=\\d).*", "$1"));
+        boolean isCalling = false;
+        for (int n = 0; n < 24 && !isCalling; n++) { Thread.sleep(500); isCalling = !read("dumpsys telephony.registry").matches("(?s).*mCallState=0.*") || read("dumpsys telecom").matches("(?s).*(DIALING|ACTIVE|CONNECTING).*tel:.*"); }
+        android.util.Log.i("JarvisTest", "said call Vivek: in call " + isCalling);
+        assertTrue("the words alone place the call", isCalling);
+        shell("input keyevent KEYCODE_ENDCALL");
+        Thread.sleep(3000);
+        app.startActivity(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        Thread.sleep(2000);
         String call = tool("call", "{number:'+919876543210',name:'Vivek'}");
         assertTrue(call, call.contains("is calling"));
         Thread.sleep(2500);

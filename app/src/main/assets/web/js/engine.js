@@ -1,0 +1,383 @@
+// The ear that is always open, in a worker of its own. It takes the sound of the microphone, finds where somebody speaks, and
+// writes down what was said, all on this device. A name is chosen from the owner's contacts by how well it fits the sound, not
+// by how it was spelt: "Call my vert" is Myra if there is a Myra.
+//
+// Models: Silero VAD (MIT) and Moonshine tiny for English (MIT), and openWakeWord for "Hey Jarvis".
+
+import {loadSpotter, NameSpotter, SURE, SURE_SHORT} from "./spotter.js";
+
+const RATE = 16_000;
+const STEP = 512;
+const SPEAKS = .5;
+const STILL_SPEAKS = .3;
+// How long it has to be quiet until a sentence is over. After a short order there is nothing to wait for.
+const PAUSE = .55 * RATE;
+const PAUSE_IN_LONG = .9 * RATE;
+const LONG = 3 * RATE;
+const LEAST = .2 * RATE;
+const LEAD = .35 * RATE;
+const LONGEST = 24 * RATE;
+const [BEGIN, END] = [1, 2];
+// Bytes stand for themselves in the first places of the list of words.
+const FIRST_WHOLE = 259;
+const model = {folder: "", shape: null};
+// Names are chosen in rounds, because all of them at once would take seconds.
+const [FIRST_ROUND, LAST_ROUND] = [28, 40];
+// How much likelier "call" has to be, at most, than what was understood, to be taken for it
+const CALL_IS_NEAR = -9.5;
+// A name that fits worse than this isn't meant.
+const LEAST_LIKELY = -17;
+
+let ort, voice, encoder, decoder, spotter;
+let tokens = [];
+let numbers = new Map();
+let names = [];
+let choices = [];
+let past = [];
+
+const load = file => ort.InferenceSession.create(`${model.folder}${file}`, {executionProviders: ["wasm"]});
+
+async function begin(folder) {
+  model.folder = folder;
+  ort = await import(`${folder}ort.wasm.min.mjs`);
+  ort.env.wasm.numThreads = 1;
+  ort.env.wasm.proxy = false;
+  ort.env.wasm.wasmPaths = folder;
+  const list = await (await fetch(`${folder}hear-words.txt`)).text();
+  tokens = [];
+  numbers = new Map();
+  for (const line of list.split("\n")) {
+    const [code, place] = line.split(/\s+/);
+    if (!place) continue;
+    const bytes = Uint8Array.from(atob(code), sign => sign.charCodeAt(0));
+    tokens[Number(place)] = bytes;
+    if (Number(place) >= FIRST_WHOLE) numbers.set(new TextDecoder().decode(bytes), Number(place));
+  }
+  // One after another, because an iPhone has little memory to spare.
+  voice = await load("voice.onnx");
+  encoder = await load("hear-encoder.ort");
+  decoder = await load("hear-decoder.ort");
+  past = decoder.inputNames.filter(name => name.startsWith("past_key_values"));
+  // The first time is slow, so it is over before anybody speaks.
+  await write(new Float32Array(RATE));
+  isBegun = true;
+  self.postMessage({kind: "ready"});
+  // The name is only extra, so everything else may be used before.
+  try {
+    spotter = new NameSpotter(await loadSpotter(ort, folder));
+  } catch {
+    spotter = null;
+  }
+}
+
+// Words and numbers
+
+function numbered(text) {
+  // Joined as the model was taught: always the pair that stands first in the list
+  const parts = [...text.replaceAll(" ", "\u2581")];
+  for (;;) {
+    let best = Infinity;
+    let at = -1;
+    for (let n = 0; n + 1 < parts.length; n++) {
+      const place = numbers.get(parts[n] + parts[n + 1]) ?? Infinity;
+      if (place < best) [best, at] = [place, n];
+    }
+    if (at < 0) break;
+    parts.splice(at, 2, parts[at] + parts[at + 1]);
+  }
+  return parts.every(part => numbers.has(part)) ? parts.map(part => numbers.get(part)) : null;
+}
+
+function written(ids) {
+  const all = ids.flatMap(id => [...tokens[id] ?? []]);
+  return new TextDecoder().decode(Uint8Array.from(all)).replaceAll("\u2581", " ").trim();
+}
+
+const plainName = name => name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z' .-]+/g, " ").replace(/\s+/g, " ").trim();
+
+const shaped = name => name.split(" ").map(word => word[0].toUpperCase() + (word === word.toUpperCase() ? word.slice(1).toLowerCase() : word.slice(1))).join(" ");
+
+function learn(given) {
+  // Every contact by the whole name and by the first one. Several people may share a first name.
+  const known = new Map();
+  for (const name of given) {
+    const whole = plainName(name);
+    if (whole.length < 2) continue;
+    for (const label of new Set([whole, whole.split(" ")[0]])) {
+      if (label.length < 2) continue;
+      const ids = numbered(` ${shaped(label)}`)?.slice(0, 10);
+      if (!ids) continue;
+      const there = known.get(ids.join());
+      if (!there) known.set(ids.join(), {ids, label, owners: [name]});
+      else if (!there.owners.includes(name)) there.owners.push(name);
+    }
+  }
+  return [...known.values()];
+}
+
+// Thinking
+
+const nothing = (count, shape) => new ort.Tensor("float32", new Float32Array(0), [count, shape[0], 0, shape[1]]);
+
+function shapeOf() {
+  // Heads and width, which differ between the sizes of the model
+  return model.shape ??= (() => {
+    const about = decoder.inputMetadata?.find?.(({name}) => name === past[0])?.shape;
+    return about ? [about[1], about[3]] : [8, 36];
+  })();
+}
+
+async function listenTo(sound) {
+  const answer = await encoder.run({
+    input_values: new ort.Tensor("float32", sound, [1, sound.length]),
+    attention_mask: new ort.Tensor("int64", new BigInt64Array(sound.length).fill(1n), [1, sound.length]),
+  });
+  const {data, dims} = answer[encoder.outputNames[0]];
+  return {data, length: dims[1], width: dims[2]};
+}
+
+const ones = (count, length) => new ort.Tensor("int64", new BigInt64Array(count * length).fill(1n), [count, length]);
+
+async function write(sound) {
+  // The likeliest words, one after another
+  const heard = await listenTo(sound);
+  const hidden = new ort.Tensor("float32", heard.data, [1, heard.length, heard.width]);
+  const mask = ones(1, heard.length);
+  let kept = Object.fromEntries(past.map(name => [name, nothing(1, shapeOf())]));
+  const ids = [];
+  let last = BEGIN;
+  const most = Math.ceil(sound.length / RATE * 6.5) + 4;
+  while (ids.length < most) {
+    const answer = await decoder.run({
+      input_ids: new ort.Tensor("int64", BigInt64Array.of(BigInt(last)), [1, 1]), encoder_hidden_states: hidden, encoder_attention_mask: mask,
+      use_cache_branch: new ort.Tensor("bool", [ids.length > 0], [1]), ...kept,
+    });
+    const {data} = answer.logits;
+    let best = 0;
+    for (let n = 1; n < data.length; n++) if (data[n] > data[best]) best = n;
+    if (best === END) break;
+    ids.push(best);
+    last = best;
+    const isFirst = ids.length === 1;
+    kept = Object.fromEntries(past.map(name => [name, isFirst || name.includes(".decoder.") ? answer[name.replace("past_key_values", "present")] : kept[name]]));
+  }
+  return {text: written(ids), ids, heard};
+}
+
+async function weigh(heard, rows) {
+  // How likely each word of each row is, after what stands before it. rows: lists of numbers of the words
+  const count = rows.length;
+  const length = Math.max(...rows.map(row => row.length));
+  const ids = new BigInt64Array(count * length).fill(BigInt(END));
+  rows.forEach((row, n) => {
+    ids[n * length] = BigInt(BEGIN);
+    for (let at = 1; at < row.length; at++) ids[n * length + at] = BigInt(row[at - 1]);
+  });
+  const hidden = new Float32Array(count * heard.data.length);
+  for (let n = 0; n < count; n++) hidden.set(heard.data, n * heard.data.length);
+  const answer = await decoder.run({
+    input_ids: new ort.Tensor("int64", ids, [count, length]), encoder_hidden_states: new ort.Tensor("float32", hidden, [count, heard.length, heard.width]),
+    encoder_attention_mask: ones(count, heard.length), use_cache_branch: new ort.Tensor("bool", [false], [1]),
+    ...Object.fromEntries(past.map(name => [name, nothing(count, shapeOf())])),
+  });
+  const {data, dims} = answer.logits;
+  const all = dims[2];
+  return (row, at) => {
+    // The chances of every word at this place, as a function, because most of them are never asked for
+    const from = (row * length + at) * all;
+    let top = -Infinity;
+    for (let n = 0; n < all; n++) if (data[from + n] > top) top = data[from + n];
+    let sum = 0;
+    for (let n = 0; n < all; n++) sum += Math.exp(data[from + n] - top);
+    const rest = top + Math.log(sum);
+    return id => data[from + id] - rest;
+  };
+}
+
+async function whoIsMeant(heard, before, among = names, end = ".") {
+  // The contacts whose names fit the sound best behind the words before, such as " Call"
+  if (!among.length) return [];
+  const start = before;
+  const first = (await weigh(heard, [[...start, END]]))(0, start.length);
+  const rated = among.map(one => ({...one, sum: first(one.ids[0])}));
+  // Second round: the likeliest beginnings, with the word that follows
+  const beginnings = [...new Map(rated.toSorted((a, b) => b.sum - a.sum).map(one => [one.ids[0], one])).keys()].slice(0, FIRST_ROUND);
+  const second = await weigh(heard, beginnings.map(id => [...start, id, END]));
+  const chances = new Map(beginnings.map((id, n) => [id, second(n, start.length + 1)]));
+  const near = rated.filter(one => chances.has(one.ids[0])).map(one => ({...one, sum: one.sum + (one.ids.length > 1 ? chances.get(one.ids[0])(one.ids[1]) : 0)}))
+    .sort((a, b) => b.sum - a.sum).slice(0, LAST_ROUND);
+  const stop = end ? [numbers.get(end)] : [];
+  const last = await weigh(heard, near.map(({ids}) => [...start, ...ids, ...stop, END]));
+  return near.map(({owners, label, ids}, row) => {
+    let sum = 0;
+    [...ids, ...stop].forEach((id, n) => { sum += last(row, start.length + n)(id); });
+    return {owners, label, sum};
+  }).sort((a, b) => b.sum - a.sum).slice(0, 5);
+}
+
+const CALLS = /^(?:\W*(?:hey|hi|ok|okay)\W+)?(?:\W*[jtgh]\w{2,6}s\b\W*)?(?:please\s+|can you\s+|could you\s+)?(call|phone|ring|dial)\b/i;
+// "Hey Jarvis, I want you to call Myra", and what is often written instead of it
+const ASKS_TO_CALL = /\b(?:want|wanted|please|place|pleased|can|could|canoe|need|would|like|hey|he|jarvis)\b.*\b(?:call|called|calls|cold|col|cole)\b(?:\W+[\w']+){0,4}\W*$/i;
+const CARRIERS = ["I want you to call", "Hey Jarvis, I want you to call", "Jarvis, I want you to call", "Can you call", "Can you please call", "Hey Jarvis, can you call", "Hey Jarvis, can you please call",
+  "Please call", "Hey Jarvis, please call", "I want to call", "Hey Jarvis, I want to call", "Could you call"];
+const CARRIER_IS_NEAR = -32;
+const WRITES = /^\W*(?:send (?:a )?(?:message|whatsapp) to|message|text|what'?s ?(?:up|app|that))\b/i;
+
+// What is asked most, and is short enough to be misheard
+const PHRASES = ["What's the time?", "What time is it?", "What's the date today?", "What's the weather today?", "Open WhatsApp.", "Stop."];
+const PHRASE_IS_NEAR = 4.5;
+
+async function plainPhrase(heard, ids) {
+  // One of these, if it is nearly as likely as the words that were found
+  const rows = [ids, ...PHRASES.map(phrase => numbered(` ${phrase}`))];
+  const chances = await weigh(heard, rows.map(row => [...row, END]));
+  const [free, ...sums] = rows.map((row, n) => row.reduce((sum, id, at) => sum + chances(n, at)(id), 0));
+  const best = sums.indexOf(Math.max(...sums));
+  return free - sums[best] < PHRASE_IS_NEAR ? PHRASES[best] : "";
+}
+
+function louder(sound) {
+  // As loud as the model likes it, because somebody may speak from across the room
+  const most = sound.reduce((top, value) => Math.max(top, Math.abs(value)), 0);
+  const times = Math.min(12, .6 / Math.max(most, .001));
+  return times > 1 ? sound.map(value => value * times) : sound;
+}
+
+async function understand(given, isNamed) {
+  const began = performance.now();
+  const sound = louder(given);
+  const {text, ids, heard} = await write(sound);
+  const said = {kind: "said", text, seconds: sound.length / RATE, people: [], choice: [], isNamed};
+  const call = numbers.get("\u2581Call");
+  if (choices.length && sound.length < 3 * RATE) {
+    // Jarvis has just asked who of a few is meant.
+    const both = [...await whoIsMeant(heard, [], choices), ...await whoIsMeant(heard, [call], choices)];
+    said.choice = both.sort((a, b) => b.sum - a.sum).slice(0, 2);
+  }
+  if (names.length && sound.length < 7 * RATE) {
+    let before = null;
+    if (isNamed) {
+      // "Hey Jarvis, call Myra" in one breath
+      const name = numbered(" Hey Jarvis,");
+      const small = numbers.get("\u2581call");
+      said.near = (await weigh(heard, [[...name, small, END]]))(0, name.length)(small);
+      if (said.near > CALL_IS_NEAR) before = [...name, small];
+    } else if (sound.length < 2.6 * RATE) {
+      // "Oh my" and "Go righty" are often "Call Myra" and "Call Vivek".
+      said.near = (await weigh(heard, [[call, END]]))(0, 0)(call);
+      if (said.near > CALL_IS_NEAR) before = [call];
+    }
+    const found = CALLS.exec(text);
+    if (!before && found) before = numbered(` ${found[0].trim().replace(/^\W+/, "")}`);
+    else if (!before && ASKS_TO_CALL.test(text)) {
+      // The words in front are usual ones, so the likeliest of those is taken, however they were written.
+      const rows = CARRIERS.map(words => numbered(` ${words}`));
+      const chances = await weigh(heard, rows.map(row => [...row, END]));
+      const sums = rows.map((row, n) => row.reduce((sum, id, at) => sum + chances(n, at)(id), 0));
+      const best = sums.indexOf(Math.max(...sums));
+      said.near = 0;
+      said.carrier = sums[best];
+      if (sums[best] > CARRIER_IS_NEAR) before = rows[best];
+    }
+    if (before) said.people = (await whoIsMeant(heard, before)).filter(({sum}) => sum + (said.near ?? 0) > LEAST_LIKELY);
+  }
+  if (!said.people.length && names.length && WRITES.test(text)) {
+    const start = /^\W*what/i.test(text) ? " WhatsApp" : ` ${WRITES.exec(text)[0].trim().replace(/^\W+/, "")}`;
+    said.writesTo = (await whoIsMeant(heard, numbered(start), names, "")).filter(({sum}) => sum > LEAST_LIKELY);
+  }
+  if (!said.people.length && !said.writesTo?.length && ids.length && sound.length < 2.6 * RATE) said.text = await plainPhrase(heard, ids) || text;
+  said.took = Math.round(performance.now() - began);
+  return said;
+}
+
+// The stream
+
+let rest = new Float32Array();
+let [memory, memory2] = [null, null];
+let lead = [];
+let spoken = [];
+let isSpeaking = false;
+let quiet = 0;
+let loudFor = 0;
+let isDeaf = false;
+let isBegun = false;
+let queue = Promise.resolve();
+let waiting = 0;
+let heardNameAt = -Infinity;
+
+const lengthOf = pieces => pieces.reduce((sum, piece) => sum + piece.length, 0);
+
+function join(pieces) {
+  const all = new Float32Array(lengthOf(pieces));
+  let at = 0;
+  for (const piece of pieces) {
+    all.set(piece, at);
+    at += piece.length;
+  }
+  return all;
+}
+
+function forget() {
+  [lead, spoken, isSpeaking, quiet, loudFor, rest] = [[], [], false, 0, 0, new Float32Array()];
+  [memory, memory2] = [null, null];
+}
+
+async function take(samples) {
+  if (spotter) {
+    const sure = await spotter.push(samples);
+    if ((sure >= SURE || spotter.short >= SURE_SHORT) && performance.now() - heardNameAt > 2000) {
+      heardNameAt = performance.now();
+      self.postMessage({kind: "name", isShort: sure < SURE});
+    }
+  }
+  // While Jarvis speaks, only its name counts, or it would answer itself.
+  if (isDeaf) return;
+  rest = join([rest, samples]);
+  let at = 0;
+  for (; rest.length - at >= STEP; at += STEP) await look(rest.slice(at, at + STEP));
+  rest = rest.slice(at);
+}
+
+async function look(piece) {
+  memory ??= new ort.Tensor("float32", new Float32Array(128), [2, 1, 64]);
+  memory2 ??= new ort.Tensor("float32", new Float32Array(128), [2, 1, 64]);
+  const answer = await voice.run({x: new ort.Tensor("float32", piece, [1, STEP]), h: memory, c: memory2});
+  [memory, memory2] = [answer.new_h, answer.new_c];
+  const chance = answer.prob.data[0];
+  if (!isSpeaking) {
+    lead.push(piece);
+    if (lengthOf(lead) > LEAD + loudFor) lead.shift();
+    loudFor = chance > SPEAKS ? loudFor + STEP : 0;
+    if (loudFor < 2 * STEP) return;
+    [isSpeaking, spoken, lead, quiet] = [true, lead, [], 0];
+    self.postMessage({kind: "speaking"});
+    return;
+  }
+  spoken.push(piece);
+  quiet = chance > STILL_SPEAKS ? 0 : quiet + STEP;
+  const length = lengthOf(spoken);
+  if (quiet < (length > LONG ? PAUSE_IN_LONG : PAUSE) && length < LONGEST) return;
+  const sound = join(spoken);
+  const isWords = length - quiet - LEAD >= LEAST;
+  const cut = Math.max(0, quiet - .25 * RATE);
+  [isSpeaking, spoken, loudFor, quiet] = [false, [], 0, 0];
+  if (!isWords) return void self.postMessage({kind: "nothing"});
+  self.postMessage({kind: "thinking"});
+  const isNamed = heardNameAt > performance.now() - 1000 * length / RATE - 500;
+  self.postMessage(await understand(sound.slice(0, sound.length - cut), isNamed));
+}
+
+self.onmessage = ({data}) => {
+  if (data.kind === "begin") begin(data.folder).catch(error => self.postMessage({kind: "failed", why: String(error?.message ?? error)}));
+  else if (data.kind === "names") queue = queue.then(() => { names = learn(data.names); });
+  else if (data.kind === "choices") queue = queue.then(() => { choices = learn(data.names); });
+  else if (data.kind === "deaf") {
+    isDeaf = data.is;
+    queue = queue.then(forget);
+  } else if (data.kind === "sound") {
+    // A slow phone leaves something out rather than fall behind for good.
+    if (!isBegun || waiting > 60) return;
+    waiting++;
+    queue = queue.then(() => take(data.samples)).catch(error => self.postMessage({kind: "stumbled", why: String(error?.message ?? error)})).finally(() => { waiting--; });
+  }
+};

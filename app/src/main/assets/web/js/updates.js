@@ -8,7 +8,7 @@ const LOOK_EVERY = 3600_000;
 // Addresses of scripts go through one narrow gate: only files of this app can pass. The page's rules demand it.
 const policy = window.trustedTypes?.createPolicy("jarvis", {
   createScriptURL(name) {
-    if (!["sw.js", "js/mic.js"].includes(name)) throw new TypeError("Not a script of this app.");
+    if (!["sw.js", "js/mic.js", "js/engine.js"].includes(name)) throw new TypeError("Not a script of this app.");
     return new URL(`../${name}`, import.meta.url).href;
   },
 });

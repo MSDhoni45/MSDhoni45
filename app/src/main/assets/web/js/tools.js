@@ -527,11 +527,14 @@ const canNotify = Boolean(phone && JSON.parse(phone.permissions()).canNotify);
 const NOT_WITH_APPLE = ["set_clock", "play_music", "read_notifications", "answer_notification"];
 if (phone) TOOLS.push(...PHONE_TOOLS.filter(({name}) => !(isMacApp || isIPhoneApp) || !NOT_WITH_APPLE.includes(name)).filter(({name}) => canNotify || !/notification/.test(name)));
 
+// What people put in front of an order: "I want you to call Myra" is "Call Myra".
+const POLITE = /^(?:(?:please|kindly|can you|could you|will you|would you|just|now|so|and|okay|i want to|i want you to|i need to|i need you to|i have to|i(?:'d| would) like (?:you )?to|go ahead and|let's|try to|you have to|you need to|help me(?: to)?)[\s,]+)+/i;
+
 export function atOnce(words, contacts) {
   // "Call Myra" and "open YouTube" need no thinking, so in the Android app they are done straight away. Gives back {name, input,
   // says}, or null for everything that isn't as plain as that.
   const said = words.trim().replace(/[.!?।]+$/, "").replace(/^(?:(?:hey|hi|ok|okay|हे|ओके)[\s,]+)?(?:jarvis|jarvi|javis|जार्विस|जारविस)[\s,.!?]+/i, "")
-    .replace(/[\s,]+(?:jarvis|जार्विस|जारविस|please|plz|प्लीज)$/i, "").replace(/^(?:(?:please|can you|could you|will you|just|now)\s+)+/i, "");
+    .replace(/[\s,]+(?:jarvis|जार्विस|जारविस|please|plz|प्लीज)$/i, "").replace(POLITE, "");
   const [, isFront] = /^(?:open|start|turn on|switch on)?\s*(?:the\s+|my\s+)?(front|selfie)?\s*(?:camera|video)?\s*(?:and\s+)?(?:then\s+)?(?:start|begin)?\s*(?:recording|to record|record)(?:\s+(?:it|a video|the video|video|me|now))*$/i.exec(said)
     ?? /^record\s+(?:a\s+|me\s*|the\s+)?(front|selfie)?\s*(?:video)?(?:\s+(?:of me|now))*$/i.exec(said) ?? [null, null];
   if (isFront !== null) return {name: "record_video", input: {what: "start", front: Boolean(isFront)}, says: "Recording."};
@@ -565,7 +568,7 @@ export function wantsCall(words) {
   // Whom the owner wants to call, as they said it, or ""
   const said = words.trim().replace(/[.!?।]+$/, "").replace(/^(?:(?:hey|hi|ok|okay|हे|ओके)[\s,]+)?(?:jarvis|jarvi|javis|जार्विस|जारविस)[\s,.!?]+/i, "")
     .replace(/[\s,]+(?:jarvis|जार्विस|जारविस|please|plz|प्लीज|for me|right now|now|abhi|अभी)$/i, "")
-    .replace(/^(?:(?:please|can you|could you|will you|just|now|i want to|i want you to|i need to|i have to)\s+)+/i, "")
+    .replace(POLITE, "")
     .replace(/\s+on\s+(?:(?:her|his|the|their|my)\s+)?(?:phone|mobile|number|cell)$/i, "");
   if (/whats\s?app|वॉट्सऐप|व्हाट्सएप/i.test(said)) return "";
   const [, who] = /^(?:call|calling|phone|ring|dial|कॉल|फोन|फ़ोन)(?:\s+(?:to|up|करो|karo))?\s+(.{2,40})$/i.exec(said)
