@@ -601,7 +601,7 @@ public class MainActivity extends Activity {
 
         /** For the owner to pass on when something doesn't work. Nothing private is in it. */
         @JavascriptInterface public String report() {
-            return "Jarvis 2.0, " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + "\nAllowed: " + permissions()
+            return "Jarvis 2.1, " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + "\nAllowed: " + permissions()
                 + "\nContacts: " + people().size() + "\nListening: " + (WakeService.running != null) + (WakeService.paused ? " (paused)" : "") + ", loudness " + Math.round(WakeService.lastLoud)
                 + ", last score " + WakeService.lastScore + ", of Jarvis alone " + WakeService.lastAlone + ", heard its name " + WakeService.timesCalled + " times" + (WakeService.trouble.isEmpty() ? "" : ", trouble: " + WakeService.trouble)
                 + "\nSpeech recognition: " + SpeechRecognizer.isRecognitionAvailable(MainActivity.this) + ", last error " + lastEarError + "\nVoice: " + canSpeak;

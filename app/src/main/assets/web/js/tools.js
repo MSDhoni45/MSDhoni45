@@ -8,7 +8,8 @@ import {
   calendarCard, callCard, chatCard, contactCard, emailCard, mapCard, messageCard, MIND_NAMES, mindCard, NotPossible, PAY_NAMES, payCard, playCard, openCard, photoCard, SEARCH_PLACES,
   searchCard, textCard, tidyNumber, wellKnown,
 } from "./actions.js";
-import {battery, canPickContacts, deviceName, isComputer, isIPhoneApp, thisDevice, zone} from "./device.js";
+import {battery, canPickContacts, deviceName, isApple, isComputer, isIPhoneApp, thisDevice, zone} from "./device.js";
+import {everyday} from "./everyday.js";
 import {goesAhead} from "./going.js";
 import {NotRemembered} from "./memory.js";
 import {isMacApp, lookAt, phone, sentByPhone} from "./phone.js";
@@ -538,7 +539,27 @@ if (phone) TOOLS.push(...PHONE_TOOLS.filter(({name}) => !(isMacApp || isIPhoneAp
 // What people put in front of an order: "I want you to call Myra" is "Call Myra".
 const POLITE = /^(?:(?:please|kindly|can you|could you|will you|would you|just|now|so|and|okay|i want to|i want you to|i need to|i need you to|i have to|i(?:'d| would) like (?:you )?to|go ahead and|let's|try to|you have to|you need to|help me(?: to)?)[\s,]+)+/i;
 
+const CARDS = {message: messageCard, open_chat: chatCard, search_in: searchCard, open_address: openCard, email: input => emailCard(input)};
+
 export function atOnce(words, contacts) {
+  // First as it stands, then as people say it: "open YouTube and play Kesariya".
+  const plain = words.trim().replace(/[.!?।]+$/, "").replace(/^(?:(?:hey|hi|ok|okay|हे|ओके)[\s,]+)?(?:jarvis|jarvi|javis|जार्विस|जारविस)[\s,.!?]+/i, "").replace(POLITE, "").replace(/^(?:me|us)\s+(?=open|play|send)/i, "");
+  const act = atOncePlainly(words, contacts);
+  if (act) return act;
+  const meant = everyday(plain, contacts);
+  if (!meant) return null;
+  if (meant.again) return meant.again === plain ? null : atOncePlainly(meant.again, contacts);
+  if (meant.tell) return phone ? null : {name: "tell", tell: meant.tell, input: {}, says: meant.tell, isLoose: true};
+  if (meant.face) {
+    const person = contacts.only(meant.face);
+    return person?.numbers.length && !phone ? {name: "video", input: {name: person.name, number: person.numbers[0]}, says: `Video call to ${person.name}.`,
+      card: () => ({title: `Video call to ${person.name}`, facts: [], button: {label: `Video call ${person.name}`, href: isApple ? `facetime:${person.numbers[0]}` : `https://wa.me/${person.numbers[0].slice(1)}`}})} : null;
+  }
+  const card = CARDS[meant.name];
+  return {...meant, isLoose: true, ...(card ? {card: () => card(meant.input)} : {})};
+}
+
+function atOncePlainly(words, contacts) {
   // "Call Myra" and "open YouTube" need no thinking, so in the Android app they are done straight away. Gives back {name, input,
   // says}, or null for everything that isn't as plain as that.
   const said = words.trim().replace(/[.!?।]+$/, "").replace(/^(?:(?:hey|hi|ok|okay|हे|ओके)[\s,]+)?(?:jarvis|jarvi|javis|जार्विस|जारविस)[\s,.!?]+/i, "")

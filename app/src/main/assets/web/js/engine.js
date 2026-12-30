@@ -253,6 +253,8 @@ function louder(sound) {
 const VERB_IS_NEAR = -6;
 // How much likelier the free words may be than one of the list, for each part of its name
 const TITLE_IS_NEAR = 2.2;
+const APP_IS_NEAR = -14;
+const SONG_IS_NEAR = -17;
 
 async function byTitle(heard, sound, isNamed, {text, ids: before}) {
   // "Hey Jarvis, play Kesariya on YouTube" and "open Instagram". Gives back {text, near} or null.
@@ -275,6 +277,19 @@ async function byTitle(heard, sound, isNamed, {text, ids: before}) {
   // The same number of words of both, because the free ones may go on with "on YouTube"
   const freely = row.slice(start.length, start.length + ids.length).reduce((sum, id, n) => sum + chances(0, start.length + n)(id), 0);
   const isIt = freely - best.sum < TITLE_IS_NEAR * ids.length + 1;
+  if (!isPlay) {
+    // "Open YouTube and play Kesariya": the app is chosen by its sound, then the rest is written from behind it.
+    const isApp = isIt || (best.sum > APP_IS_NEAR && best.sum - (found.find(({label}) => label !== best.label)?.sum ?? -99) > 1);
+    if (!isApp) return {near, free: free.text, text: free.text};
+    const whole = (await write(sound, [...start, ...ids], heard)).text;
+    const [, more = ""] = new RegExp(`${best.label}[\\s,.]*(?:and|then|to)\\s+(.{3,})$`, "i").exec(whole) ?? [];
+    let text = `${isNamed ? "Hey Jarvis, " : ""}open ${best.label}${more ? ` and ${more}` : ""}`;
+    if (/^(?:play|pl)/i.test(more)) {
+      const [song] = await whoIsMeant(heard, numbered(`${isNamed ? " Hey Jarvis, open" : " Open"} ${best.label} and play`), songs, "", 14);
+      if (song?.sum > SONG_IS_NEAR) text = text.replace(/ and .*/, ` and play ${song.label}`);
+    }
+    return {near, free: whole, best: `${best.label} ${best.sum.toFixed(1)}`, text};
+  }
   return {near, free: free.text, best: `${best.label} ${best.sum.toFixed(1)} against ${freely.toFixed(1)}`,
     text: isIt ? `${isNamed ? "Hey Jarvis, " : ""}${isPlay ? "play" : "open"} ${best.label}${isPlay && /spotify/i.test(free.text) ? " on Spotify" : ""}` : free.text};
 }
@@ -363,7 +378,16 @@ async function understand(given, isNamed) {
     const start = /^\W*what/i.test(text) ? " WhatsApp" : ` ${WRITES.exec(text)[0].trim().replace(/^\W+/, "")}`;
     said.writesTo = (await whoIsMeant(heard, numbered(start), names, "")).filter(({sum}) => sum > LEAST_LIKELY);
   }
-  if (!said.people.length && !said.writesTo?.length && ids.length && sound.length < 2.6 * RATE) said.text = await plainPhrase(heard, ids) || text;
+  // "Send hi to Vivek on WhatsApp": the name again by its sound
+  const [, sends] = /^(.*\b(?:send|sent|write|message)\b.{1,60}?\bto)\b/i.exec(text) ?? [];
+  if (sends && names.length && !said.people.length) {
+    const [best, ...others] = await whoIsMeant(heard, numbered(` ${sends.trim()}`), names, "");
+    const next = others.find(({label}) => label !== best.label);
+    const isClear = best?.sum > -10 && (!next || best.sum - next.sum > 1.6);
+    // Where no name is clear, the owner chooses in WhatsApp. A wrong one would be worse.
+    said.text = `${isNamed ? "Hey Jarvis, " : ""}${sends.replace(/^.*\b(?=(?:send|sent|write|message)\b)/i, "").replace(/^sent/i, "send")} ${isClear ? best.owners.length === 1 ? best.owners[0] : best.label : "somebody"}${/\b(?:what'?s|app|up)\b/i.test(text.slice(sends.length)) ? " on WhatsApp" : ""}`;
+  }
+  if (!said.people.length && !said.writesTo?.length && said.text === text && ids.length && sound.length < 2.6 * RATE) said.text = await plainPhrase(heard, ids) || text;
   said.took = Math.round(performance.now() - began);
   return said;
 }
