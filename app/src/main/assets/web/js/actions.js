@@ -73,6 +73,33 @@ const PLACES = {
 };
 export const SEARCH_PLACES = Object.keys(PLACES);
 
+export function playCard({words}) {
+  // YouTube gives nobody its results without a key, but DuckDuckGo leads straight to the first one if the words begin with a
+  // backslash, and there the video plays.
+  return {
+    icon: "search", title: `Play ${words}`, facts: [], note: "Opens the first video that fits on YouTube.",
+    button: {label: `Play ${words}`.slice(0, 60), href: `https://duckduckgo.com/?${query({q: `\\${words} site:youtube.com`})}`},
+  };
+}
+
+// The sites and apps that open by name in a browser, where no page may look at what is installed. An app takes over its own
+// address if the phone lets it.
+const WELL_KNOWN = {
+  whatsapp: "whatsapp://send", youtube: "https://www.youtube.com/", "youtube music": "https://music.youtube.com/", instagram: "https://www.instagram.com/", facebook: "https://www.facebook.com/",
+  linkedin: "https://www.linkedin.com/feed/", chatgpt: "https://chatgpt.com/", claude: "https://claude.ai/new", gemini: "https://gemini.google.com/app", perplexity: "https://www.perplexity.ai/",
+  google: "https://www.google.com/", gmail: "https://mail.google.com/", "google drive": "https://drive.google.com/", drive: "https://drive.google.com/", calendar: "https://calendar.google.com/", "google calendar": "https://calendar.google.com/",
+  maps: "https://www.google.com/maps", "google maps": "https://www.google.com/maps", "google meet": "https://meet.google.com/", meet: "https://meet.google.com/", zoom: "https://app.zoom.us/wc", teams: "https://teams.microsoft.com/", telegram: "https://web.telegram.org/",
+  discord: "https://discord.com/app", slack: "https://app.slack.com/client", twitter: "https://x.com/", x: "https://x.com/", snapchat: "https://web.snapchat.com/", reddit: "https://www.reddit.com/", pinterest: "https://www.pinterest.com/", threads: "https://www.threads.com/",
+  spotify: "https://open.spotify.com/", netflix: "https://www.netflix.com/", "prime video": "https://www.primevideo.com/", hotstar: "https://www.hotstar.com/",
+  amazon: "https://www.amazon.in/", flipkart: "https://www.flipkart.com/", myntra: "https://www.myntra.com/", swiggy: "https://www.swiggy.com/", zomato: "https://www.zomato.com/", blinkit: "https://blinkit.com/", uber: "https://m.uber.com/",
+  canva: "https://www.canva.com/", notion: "https://www.notion.so/", figma: "https://www.figma.com/files", github: "https://github.com/", higgsfield: "https://higgsfield.ai/", buffer: "https://publish.buffer.com/", influnexus: "https://www.influnexus.com/", "my website": "https://www.influnexus.com/",
+};
+export function wellKnown(name) {
+  const tidy = name.toLowerCase().replace(/\bchat\s+g\s*p\s*t\b|\bchat ?gbt\b/, "chatgpt").replace(/\bwhats app\b/, "whatsapp").replace(/\byou tube\b/, "youtube").replace(/\blinked in\b/, "linkedin").replace(/\binsta\b(?!gram)/, "instagram").trim();
+  const address = WELL_KNOWN[tidy];
+  return address ? {name: tidy, card: {icon: "globe", title: `Open ${name}`, facts: [], note: "", button: {label: `Open ${name}`, href: address}}} : null;
+}
+
 export function searchCard({where, words}) {
   const [name, addressFor] = PLACES[where];
   return {

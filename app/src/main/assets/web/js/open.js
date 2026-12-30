@@ -30,6 +30,9 @@ export class OpenEar {
   #engine = null;
   #isReady = false;
   #isDeaf = false;
+  // Made in the very moment of a touch: later, behind the question about the microphone, an iPhone no longer counts the touch.
+  #touchedContext = null;
+  #heardAt = 0;
   #names = [];
 
   constructor(calls) {
@@ -45,7 +48,12 @@ export class OpenEar {
   }
 
   touched() {
-    if (this.#isWanted && this.state === "blocked") this.#start();
+    if (this.#isWanted && this.state === "blocked") {
+      this.#touchedContext?.close().catch(() => {});
+      this.#touchedContext = new AudioContext();
+      this.#touchedContext.resume().catch(() => {});
+      this.#start();
+    }
     else if (this.#context && this.#context.state !== "running") this.#context.resume().catch(() => {});
   }
 
@@ -113,7 +121,8 @@ export class OpenEar {
       stream = await navigator.mediaDevices.getUserMedia(SOUND_WANTED);
       if (isOld()) return close(null, stream);
       // Made after the microphone is on, because then an iPhone lets it run without a touch.
-      context = new AudioContext();
+      context = this.#touchedContext ?? new AudioContext();
+      this.#touchedContext = null;
       await Promise.race([context.resume(), new Promise(resolve => { setTimeout(resolve, LONGEST_WAKING); })]);
       if (!isOld() && context.state !== "running") throw new DOMException("Needs a touch", "NotAllowedError");
       await context.audioWorklet.addModule(scriptAddress("js/mic.js"));
@@ -121,6 +130,7 @@ export class OpenEar {
       const microphone = new AudioWorkletNode(context, "microphone", {numberOfOutputs: 0});
       const resampler = new Resampler(context.sampleRate, RATE);
       microphone.port.onmessage = ({data}) => {
+        this.#heardAt = Date.now();
         if (isOld() || this.#isDeaf) return;
         const samples = resampler.push(data);
         this.#calls.onLevel(levelOf(samples));
@@ -134,12 +144,28 @@ export class OpenEar {
       [this.#context, this.#stream] = [context, stream];
       this.#set(this.#isReady ? "on" : "loading");
       this.#stayAwake(isOld);
+      this.#watch(isOld);
     } catch (error) {
       close(context, stream);
       if (isOld()) return;
       this.#set("blocked");
       if (error.name !== "NotAllowedError") setTimeout(() => { if (!isOld() && this.state === "blocked") this.#again(); }, TRY_AGAIN_AFTER);
     }
+  }
+
+  #watch(isOld) {
+    // After a call, Siri or another app, an iPhone may give no more sound without saying so. Then the microphone is opened anew.
+    this.#heardAt = Date.now();
+    let silent = 0;
+    const clock = setInterval(() => {
+      if (isOld()) return clearInterval(clock);
+      const [track] = this.#stream?.getTracks() ?? [];
+      silent = Date.now() - this.#heardAt > 4000 || (track?.muted && !this.#isDeaf) ? silent + 1 : 0;
+      if (silent === 1) this.#context?.resume().catch(() => {});
+      if (silent < 3 || document.hidden) return;
+      clearInterval(clock);
+      this.#again();
+    }, 2000);
   }
 
   #again() {

@@ -34,7 +34,8 @@ export function whomToCall(people, act) {
   const all = people.flatMap(person => person.numbers.slice(0, 3).map(number => ({person, number}))).slice(0, 6);
   box.append(make("h2", "", people.length > 1 ? "Whom shall I call?" : `Call ${people[0].name}`));
   for (const {person, number} of all) {
-    const label = `${person.name}, ${number}`;
+    // The number only where somebody has more than one
+    const label = person.numbers.length > 1 ? `${person.name}, ${number}` : person.name;
     if (phone) {
       box.append(makeButton("main large", label, () => { close(); act(person, number); }));
       continue;
