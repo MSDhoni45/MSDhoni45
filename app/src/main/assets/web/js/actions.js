@@ -5,6 +5,7 @@
 // A card is {icon, title, facts: [[name, value]], text, note, button: {label, href or act, done}, others: [button]}.
 // act returns whether it was done; done is what the button says then.
 
+import {songAddress} from "./titles.js";
 import {calendarFile, googleAddress} from "./calendar.js";
 import {phone} from "./phone.js";
 import {isAndroid, isApple, isComputer, isIOS, isMac, iosVersion, thisDevice, zone} from "./device.js";
@@ -74,11 +75,10 @@ const PLACES = {
 export const SEARCH_PLACES = Object.keys(PLACES);
 
 export function playCard({words}) {
-  // YouTube gives nobody its results without a key, but DuckDuckGo leads straight to the first one if the words begin with a
-  // backslash, and there the video plays.
+  const href = songAddress(words);
   return {
-    icon: "search", title: `Play ${words}`, facts: [], note: "Opens the first video that fits on YouTube.",
-    button: {label: `Play ${words}`.slice(0, 60), href: `https://duckduckgo.com/?${query({q: `\\${words} site:youtube.com`})}`},
+    icon: "search", title: `Play ${words}`, facts: [], note: /watch/.test(href) ? "Opens the official video on YouTube." : "Opens YouTube with this song on top.",
+    button: {label: `Play ${words}`.slice(0, 60), href},
   };
 }
 

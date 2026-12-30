@@ -289,7 +289,7 @@ export class Panel {
       text("Apple lets only Siri call without a touch, not a page or another app. So let \"Hey Jarvis\" wake Siri. With iOS 18 or later, once:"),
       list(["Open Settings, Accessibility, Vocal Shortcuts, and touch Set Up or Add Action.", "Choose Siri.", "Type Hey Jarvis, then say it three times."], "ol"),
       text("Then say \"Hey Jarvis\", wait a moment, and say \"Call Myra\". It calls at once, also while other apps are open."),
-      heading("Or this Jarvis by its name"), text("This opens the page by voice. Use another name for it, such as \"Open Jarvis\". A call needs one touch here."),
+      heading("Or this Jarvis by its name"), text("This opens the page by voice. Use another name for it, such as \"Open Jarvis\". Songs, apps, searches and websites open at once, and it understands them as well as Siri does. A call needs one touch here."),
       heading("1. Copy this address"), text(address, "small"), row(makeButton("main large", "Copy the address", async () => {
         try {
           await navigator.clipboard.writeText(address);
