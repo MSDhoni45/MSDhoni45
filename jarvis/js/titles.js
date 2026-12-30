@@ -23,3 +23,7 @@ export const SOUNDS_LIKE = {
   "Saiyaara": ["Sayara", "Syara", "Sahara"], "Srivalli": ["Sri Valley", "Srivali"], "Naatu Naatu": ["Natu Natu", "Not to not to"], "Agar Tum Saath Ho": ["Agar Tum Sath Ho", "Agatum Sat Ho"], "Kun Faya Kun": ["Kun Fire Kun", "Confire Kun"],
   "Hanuman Chalisa": ["Hanuman Chalisa", "Hanuman Jaleesa"], "Kala Chashma": ["Color Chashma", "Kala Chasma"], "Lungi Dance": ["Loongy Dance"], "Teri Mitti": ["Terry Mitty"], "Kal Ho Naa Ho": ["Kalhonaho", "Cal Ho Na Ho"], "Brown Munde": ["Brown Monday"],
 };
+
+export const NAMES_LIKE = {
+  Bibek: ["Bebek", "Bee Beck", "Bee Back", "B back", "Bye back", "Bibeck"], Vivek: ["Vivec", "We wake", "Vivake"], Ankit: ["Uncut", "Unkit"], Rohit: ["Row hit", "Rohith"], Riddhi: ["Ridhi", "Riddy"], Ishani: ["Eshani", "Ishaani"],
+};

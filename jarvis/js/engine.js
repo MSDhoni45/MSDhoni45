@@ -5,7 +5,7 @@
 // Models: Silero VAD (MIT) and Moonshine tiny for English (MIT), and openWakeWord for "Hey Jarvis".
 
 import {loadSpotter, NameSpotter, SURE, SURE_SHORT} from "./spotter.js";
-import {APPS, SONGS, SOUNDS_LIKE} from "./titles.js";
+import {APPS, NAMES_LIKE, SONGS, SOUNDS_LIKE} from "./titles.js";
 
 const RATE = 16_000;
 const STEP = 512;
@@ -108,11 +108,13 @@ function learn(given) {
     if (whole.length < 2) continue;
     for (const label of new Set([whole, whole.split(" ")[0]])) {
       if (label.length < 2) continue;
-      const ids = numbered(` ${shaped(label)}`)?.slice(0, 10);
-      if (!ids) continue;
-      const there = known.get(ids.join());
-      if (!there) known.set(ids.join(), {ids, label, owners: [name]});
-      else if (!there.owners.includes(name)) there.owners.push(name);
+      for (const spelt of [shaped(label), ...NAMES_LIKE[shaped(label)] ?? []]) {
+        const ids = numbered(` ${spelt}`)?.slice(0, 10);
+        if (!ids) continue;
+        const there = known.get(ids.join());
+        if (!there) known.set(ids.join(), {ids, label, owners: [name]});
+        else if (!there.owners.includes(name)) there.owners.push(name);
+      }
     }
   }
   return [...known.values()];
@@ -277,6 +279,35 @@ async function byTitle(heard, sound, isNamed, {text, ids: before}) {
     text: isIt ? `${isNamed ? "Hey Jarvis, " : ""}${isPlay ? "play" : "open"} ${best.label}${isPlay && /spotify/i.test(free.text) ? " on Spotify" : ""}` : free.text};
 }
 
+// "Hey Jarvis, pay 500 rupees to Ankit" comes out as "play 200 rubies to Antique". What is sure is a number, something like
+// rupees, and "to"; the person is found among the contacts by the sound, as for a call.
+const COUNT = "(?:\\d[\\d,]*|a|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|lakh|and)";
+const PAYS = new RegExp(`\\b(${COUNT}(?:[\\s-]+${COUNT})*)\\s*(?:r[uo]+[pb]\\w*|rs\\.?)\\s+(?:to|two|for|through|do)\\b\\s*(.*)$`, "i");
+
+// "They 500 who beats to Ankit": a number, a few words and "to" may be a payment, if "rupees to" fits the sound there.
+const MAY_PAY = new RegExp(`^(?:\\W*hey,? jarvis\\W*)?(?:\\w+\\W+){0,2}?(${COUNT}(?:[\\s-]+${COUNT})*)\\s+(?:[\\w']+\\s+){1,3}(?:to|two|do|the)\\b\\s*(.*)$`, "i");
+const RUPEES_ARE_NEAR = -9;
+
+async function whomToPay(heard, sound, text, isNamed) {
+  if (!PAYS.test(text)) {
+    const [, count] = isNamed && MAY_PAY.exec(text) || [];
+    if (!count || !/\d|hundred|thousand/i.test(count)) return null;
+    const start = numbered(` Hey Jarvis, pay ${count}`);
+    const row = [...start, ...numbered(" rupees to")];
+    const chances = await weigh(heard, [[...row, END]]);
+    if (row.slice(start.length).reduce((sum, id, n) => sum + chances(0, start.length + n)(id), 0) < RUPEES_ARE_NEAR) return null;
+    text = `pay ${count} rupees to `;
+  }
+  // Once more from behind "pay": otherwise a piece of that word becomes a number, and 500 is 2500.
+  const again = await write(sound, numbered(" Hey Jarvis, pay"), heard);
+  const [, amount, rest] = PAYS.exec(again.text) ?? PAYS.exec(text);
+  const isSure = PAYS.exec(text)[1].replace(/\W/g, "") === amount.replace(/\W/g, "");
+  if (!amount || !/\d|hundred|thousand|lakh|t(?:en|wenty|hirty)|f(?:orty|ifty|ifteen)|sixty|seventy|eighty|ninety/i.test(amount)) return null;
+  const how = amount.trim().replace(/^(?:a|and)\s+(?=\d|one|two|three|four|five|six|seven|eight|nine)/i, "");
+  const people = names.length ? (await whoIsMeant(heard, numbered(` Hey Jarvis, pay ${how} rupees to`))).filter(({sum}) => sum > LEAST_LIKELY - 6) : [];
+  return {text: `pay ${how} rupees to ${people[0]?.label ?? (rest.replace(/[.!?,]+$/, "").trim() || "somebody")}`, pays: {amount: how, isSure, people}};
+}
+
 async function understand(given, isNamed) {
   const began = performance.now();
   const sound = louder(given);
@@ -284,7 +315,13 @@ async function understand(given, isNamed) {
   // The name was heard for sure, so the rest is written once more from there. Otherwise a misheard name spoils what follows.
   const isName = isNamed && sound.length > 1.2 * RATE;
   if (isName && !/^\W*hey,? jarvis\b/i.test(text)) ({text, ids} = await write(sound, numbered(" Hey Jarvis,"), heard));
+  const paid = payment => ({kind: "said", people: [], choice: [], isNamed, seconds: sound.length / RATE, ...payment, took: Math.round(performance.now() - began)});
+  const payment = sound.length < 9 * RATE ? await whomToPay(heard, sound, text, isName) : null;
+  if (payment) return paid(payment);
   const title = sound.length < 9 * RATE && (isName || /^\W*(?:pl|op|o'p)/i.test(text)) ? await byTitle(heard, sound, isName, {text, ids}) : null;
+  // "Play 200 rubies to Deepak" is no song.
+  const payment2 = title && PAYS.test(title.free ?? "") ? await whomToPay(heard, sound, title.free, isName) : null;
+  if (payment2) return paid(payment2);
   const said = {kind: "said", text, seconds: sound.length / RATE, people: [], choice: [], isNamed};
   const call = numbers.get("\u2581Call");
   if (choices.length && sound.length < 3 * RATE) {

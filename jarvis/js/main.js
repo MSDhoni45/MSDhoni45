@@ -19,6 +19,7 @@ import {MODELS, STANDARD_MODEL} from "./prices.js";
 import {Reminders, whenDue} from "./reminders.js";
 import {isRecording} from "./record.js";
 import {goTo, offer, whomToCall} from "./going.js";
+import {askToPay, fromCode, wantsPay} from "./pay.js";
 import {canStayOpen, OpenEar} from "./open.js";
 import {goToClaude, isForClaude} from "./builder.js";
 import {Studio} from "./studio.js";
@@ -252,6 +253,15 @@ function helpCall(called) {
   return true;
 }
 
+async function helpPay({who, amount, app, isSure = true}, code) {
+  const isId = /^\S+@\S+$/.test(who);
+  const name = isId ? "" : contacts.only(who)?.name ?? who.slice(0, 60);
+  const isKnown = await askToPay({name, amount, app, id: code?.id ?? (isId ? who : "")});
+  const words = `${amount || "How many"} rupees to ${name || who}${isSure ? "." : ". Is that right?"} ${isKnown ? "Choose your payment app, and enter your PIN there." : "I need their UPI ID once."}`;
+  showHint(words);
+  voice.say(words);
+}
+
 async function ask(text, {photos = [], spoken = false, heardAs = "", extra = "", others = []} = {}) {
   // A new colour with every order, unless the owner keeps one.
   if (!settings.lookStays) looks.next();
@@ -259,6 +269,10 @@ async function ask(text, {photos = [], spoken = false, heardAs = "", extra = "",
     const person = hearWhom(text);
     if (person) return callNow(person);
   }
+  // A payment is prepared here, with or without a key. The owner presses the last button.
+  const code = fromCode(photos.find(photo => photo.code)?.code ?? "");
+  const payment = !extra && !brain.isBusy ? wantsPay(text) : null;
+  if (payment || (code && !settings.claudeKey)) return helpPay(payment ?? {who: code.name, amount: code.amount, app: "any"}, code);
   const act = !photos.length && !extra && !brain.isBusy ? atOnce(text, contacts) : null;
   if (act && await doAtOnce(act, text)) return;
   if (!act && !photos.length && !extra && !brain.isBusy && helpCall(wantsCall(text))) return;
@@ -342,6 +356,9 @@ const listener = new Listener(settings, {
 const ATTENTIVE_FOR = 120_000;
 // By how much the best name has to be better than the next one to be called without asking
 const SURELY = .7;
+const BARELY = 1.6;
+// So badly does the best name fit that the owner is asked, even about one
+const UNLIKELY = -9.8;
 const NOISE = /^\W*(?:(?:oh|ah|um+|uh+|hm+|mm+|yeah|you|so|okay|ok|bye|thank you|thanks|thank you for watching|the|a|i)\W*)*$/i;
 let attentiveUntil = 0;
 let choosable = [];
@@ -374,7 +391,7 @@ function choose(people) {
   ears.choose(people.map(({name}) => name));
 }
 
-function hearSaid({text, people, choice, writesTo = [], isNamed: wasNamed = false}) {
+function hearSaid({text, people, choice, writesTo = [], pays = null, isNamed: wasNamed = false}) {
   let words = putRight(text, readWords(settings.ownWords)).trim();
   // "Hey char this play Believer" was "Hey Jarvis, play Believer".
   const isHailed = /^\W*(?:hey|hi|h\W{0,2}r)\b.{0,16}?\b(?:play|open|ask|search|navigate)\s/i.test(words);
@@ -401,9 +418,17 @@ function hearSaid({text, people, choice, writesTo = [], isNamed: wasNamed = fals
   }
   if (NOISE.test(words)) return;
   closeGoing();
+  if (pays && isAttentive) {
+    attend();
+    const payment = wantsPay(words);
+    const [best] = pays.people;
+    const next = pays.people.find(({label}) => label !== best.label);
+    const isClear = best && (!next || best.sum - next.sum > BARELY);
+    if (payment) return helpPay({...payment, who: isClear ? best.owners[0] : payment.who, isSure: isClear && pays.isSure}, null);
+  }
   if (isHailed) words = words.replace(/^\W*(?:hey|hi|h\W{0,2}r)\b.{0,16}?\b(?=(?:play|open|ask|search|navigate)\s)/i, "");
   const order = atOnce(words, contacts);
-  const isOrder = Boolean(order) || Boolean(wantsCall(words));
+  const isOrder = Boolean(order) || Boolean(wantsCall(words)) || Boolean(isAttentive && wantsPay(words.replace(/^\W*(?:h\w*\W+)?[jtgdc]\w*v?[ie]s\b[\s,.!?]*/i, "")));
   // "Play cricket" may be the room. Songs, searches and pages are opened only for somebody who speaks to Jarvis.
   if (!isAttentive && (!isOrder || order?.isLoose)) return;
   attend();
@@ -421,13 +446,16 @@ function callOneOf(people) {
   // people: names that fit the sound, the best first. Who shares a name, or sounds nearly the same, is asked about once.
   attend();
   const [best] = people;
-  const near = people.filter(({sum}) => best.sum - sum < SURELY);
+  const isDoubtful = best.sum < UNLIKELY;
+  // The less any name fits the sound, the more the first one has to be ahead of the others.
+  const near = people.filter(({sum}) => best.sum - sum < (isDoubtful ? 5 : best.sum < -8 ? BARELY : SURELY));
   // "Papa" is Papa, even if there is a Papa Singh, too. Only if all have longer names, all of them may be meant.
   const meant = [...new Set(near.flatMap(({owners, label}) => owners.includes(label) ? [label] : owners))]
     .map(name => contacts.named(name)).filter(one => one?.numbers.length);
   if (!meant.length) return showHint("That contact has no number.");
-  const lately = contacts.lately(meant);
-  if (meant.length === 1 || lately) return dial(lately ?? meant[0]);
+  // Who was called last is only taken where the name itself is clear, such as one of two people called Rahul.
+  const lately = best.sum < -8 ? null : contacts.lately(meant);
+  if (!isDoubtful && (meant.length === 1 || lately)) return dial(lately ?? meant[0]);
   const few = meant.slice(0, 3);
   choose(few);
   showHint(`${few.map(({name}) => name).join(" or ")}?`);
