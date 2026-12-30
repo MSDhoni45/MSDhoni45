@@ -5,8 +5,8 @@
 // chooseContact(), setVoice(when).
 
 import {
-  calendarCard, callCard, chatCard, contactCard, emailCard, mapCard, messageCard, MIND_NAMES, mindCard, NotPossible, PAY_NAMES, payCard, openCard, photoCard, SEARCH_PLACES,
-  searchCard, textCard, tidyNumber,
+  calendarCard, callCard, chatCard, contactCard, emailCard, mapCard, messageCard, MIND_NAMES, mindCard, NotPossible, PAY_NAMES, payCard, playCard, openCard, photoCard, SEARCH_PLACES,
+  searchCard, textCard, tidyNumber, wellKnown,
 } from "./actions.js";
 import {battery, canPickContacts, deviceName, isComputer, isIPhoneApp, thisDevice, zone} from "./device.js";
 import {goesAhead} from "./going.js";
@@ -44,6 +44,14 @@ const TOOLS = [
     needs: ["where", "words"],
     label: input => ["Preparing a search", input.words],
     card: input => searchCard(input),
+  },
+  {
+    name: "play_video",
+    description: "Plays a song or a video on YouTube: the first one that fits the words opens and plays. Use it whenever the owner wants to hear or watch something.",
+    input: {words: text("The song and the singer, or what the video is about")},
+    needs: ["words"],
+    label: input => ["Playing on YouTube", input.words],
+    card: input => playCard(input),
   },
   {
     name: "open_map",
@@ -453,12 +461,12 @@ const PHONE_TOOLS = [
   },
   {
     name: "play_music",
-    description: "Plays a song, an artist or a kind of music in the music app of the phone. For a video use search_in with youtube.",
+    description: "Plays a song, an artist or a kind of music in the music app of the phone. For YouTube, or if no music app is named, use play_video.",
     input: {words: text("What to play")},
     needs: ["words"],
     label: input => ["Playing", input.words],
     run: ({words}) => {
-      if (!phone.play(words)) throw new Refused("No music app on this phone takes that. Use search_in with youtube.");
+      if (!phone.play(words)) throw new Refused("No music app on this phone takes that. Use play_video.");
       return "Handed to the music app. Some apps play it at once, others show it first.";
     },
   },
@@ -560,8 +568,38 @@ export function atOnce(words, contacts) {
     if (!person?.numbers.length || (phone && (!JSON.parse(phone.permissions()).calls || !phone.isKnown(person.numbers[0])))) return null;
     return {name: "call", card: () => callCard({name: person.name, number: person.numbers[0]}), input: {name: person.name, number: person.numbers[0]}, says: `Calling ${person.name}.`};
   }
+  const more = opensSomething(said);
+  if (more) return more;
   const [, app] = /^(?:open|launch|start|खोलो|ओपन)\s+(?:the\s+|my\s+)?([\p{L}\p{N} ]{2,25}?)(?:\s+app)?$/iu.exec(said) ?? /^([\p{L}\p{N} ]{2,25}?)\s+(?:kholo|khol do|open karo|खोलो|खोल दो|ओपन करो)$/iu.exec(said) ?? [];
-  return app && phone ? {name: "open_app", input: {name: app}, says: `Opening ${app}.`} : null;
+  if (!app) return null;
+  if (phone) return {name: "open_app", input: {name: app}, says: `Opening ${app}.`};
+  const known = wellKnown(app);
+  return known ? {name: "open_address", isLoose: true, card: () => known.card, input: {address: known.card.button.href}, says: `Opening ${app}.`} : null;
+}
+
+const SITES = {google: "google", youtube: "youtube", "you tube": "youtube", amazon: "amazon", flipkart: "flipkart", spotify: "spotify", instagram: "instagram", linkedin: "linkedin", swiggy: "swiggy", zomato: "zomato", blinkit: "blinkit", wikipedia: "wikipedia"};
+const SITE_NAMES = Object.keys(SITES).join("|");
+
+function opensSomething(said) {
+  // A song, a search, the way somewhere, or a question for another assistant. They are only for Jarvis if it was spoken to: isLoose.
+  const at = (name, input, card, says) => ({name, input, card: () => card(input), says, isLoose: true});
+  // "On YouTube" is often heard as "in the audio tube".
+  said = said.replace(/\s+(?:on|in|and)\s+(?:the\s+|a\s+)?(?:you|your|audio|u|new)[\s-]*tube?s?$/i, " on YouTube");
+  const [, song, where = "youtube"] = new RegExp(`^(?:play|put on|bajao|chalao|sunao|बजाओ|चलाओ|सुनाओ)\\s+(?:me\\s+)?(?:(?:a|the|some)\\s+)?(.{2,90}?)(?:\\s+(?:on|in|from|par|pe|पर)\\s+(youtube|you tube|yt|y t|spotify))?$`, "i").exec(said)
+    ?? new RegExp(`^(?:(?:youtube|you tube|yt)\\s+(?:par|pe|पर)\\s+)?(.{2,90}?)(?:\\s+(youtube|you tube|yt)\\s+(?:par|pe|पर))?\\s+(?:bajao|baja do|chalao|chala do|sunao|suna do|laga do|lagao|बजाओ|बजा दो|चलाओ|चला दो|सुनाओ|लगाओ|लगा दो)$`, "i").exec(said) ?? [];
+  if (song && !/^(?:it|that|this|with|around|safe|the role)$/i.test(song)) {
+    const words = song.replace(/^(?:song|gaana|gana|video)\s+(?:of\s+)?/i, "").replace(/\s+(?:gaana|gana)$/i, " song");
+    return where.toLowerCase() === "spotify" ? at("search_in", {where: "spotify", words}, searchCard, `Looking for ${words} on Spotify.`) : at("play_video", {words}, playCard, `Playing ${words}.`);
+  }
+  const [, task1] = /^(?:ask|as|asked|tell)\s+(?:chat|chad|jack)[\s-]*g(?:[\s.-]*[pbtd]\b\.?|[pbtd]+){1,3}[\s,-]+(?:to\s+|about\s+|that\s+)?(.{3,900})$/i.exec(said) ?? /^(?:open|use)\s+(?:chat|chad)[\s-]*g[\s.-]*[pbt][\s.-]*[tpd]\.?\s+(?:and\s+(?:ask|write|say|search|make|tell)|to)\s+(.{3,900})$/i.exec(said) ?? [];
+  if (task1) return at("give_to", {where: "chatgpt", task: task1}, mindCard, "Giving it to ChatGPT.");
+  const [, there, thing] = new RegExp(`^(?:search|look up|find)\\s+(?:(?:on|in)\\s+)?(${SITE_NAMES})\\s+(?:for\\s+)?(.{2,120})$`, "i").exec(said) ?? /^(google)\s+(.{2,120})$/i.exec(said) ?? [];
+  const [, thing2, there2] = new RegExp(`^(?:search|look up|look for|find|show)\\s+(?:for\\s+)?(.{2,120}?)\\s+(?:on|in)\\s+(${SITE_NAMES})$`, "i").exec(said) ?? [];
+  const [site, words] = [there ?? there2, thing ?? thing2];
+  if (site && !/^(?:maps|drive|meet|calendar)\b/i.test(words)) return at("search_in", {where: SITES[site.toLowerCase()], words}, searchCard, `Searching for ${words}.`);
+  const [, place] = /^(?:navigate|directions|take me|drive|show (?:me )?the way|the way)\s+to\s+(.{2,100})$/i.exec(said) ?? /^(?:get|give me|show me)\s+directions\s+to\s+(.{2,100})$/i.exec(said) ?? [];
+  if (place) return at("open_map", {place, directions: true}, mapCard, `The way to ${place}.`);
+  return null;
 }
 
 export function wantsCall(words) {
@@ -609,7 +647,7 @@ async function doneByPhone(name, input, app) {
     return outcome === "sent" ? `Sent to ${who} on WhatsApp.`
       : "WhatsApp is open with the words, but send wasn't pressed. The owner has to press it. It has not been sent.";
   }
-  const card = {open_chat: chatCard, give_to: input.where === "claude_code" ? null : mindCard, search_in: searchCard, open_map: mapCard, email: given => emailCard(given, app.mailApp), message: messageCard, open_it: input.text ? messageCard : null, open_address: openCard}[name]?.(input);
+  const card = {open_chat: chatCard, give_to: input.where === "claude_code" ? null : mindCard, search_in: searchCard, play_video: playCard, open_map: mapCard, email: given => emailCard(given, app.mailApp), message: messageCard, open_it: input.text ? messageCard : null, open_address: openCard}[name]?.(input);
   if (!card) return null;
   if (name === "open_it") name = "message";
   // An address could carry something private to a stranger's site, so a long one is shown before.

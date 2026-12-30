@@ -5,6 +5,7 @@
 // Models: Silero VAD (MIT) and Moonshine tiny for English (MIT), and openWakeWord for "Hey Jarvis".
 
 import {loadSpotter, NameSpotter, SURE, SURE_SHORT} from "./spotter.js";
+import {APPS, SONGS, SOUNDS_LIKE} from "./titles.js";
 
 const RATE = 16_000;
 const STEP = 512;
@@ -33,6 +34,7 @@ let tokens = [];
 let numbers = new Map();
 let names = [];
 let choices = [];
+let [apps, songs] = [[], []];
 let past = [];
 
 const load = file => ort.InferenceSession.create(`${model.folder}${file}`, {executionProviders: ["wasm"]});
@@ -53,6 +55,7 @@ async function begin(folder) {
     tokens[Number(place)] = bytes;
     if (Number(place) >= FIRST_WHOLE) numbers.set(new TextDecoder().decode(bytes), Number(place));
   }
+  [apps, songs] = [APPS, SONGS].map(all => all.flatMap(label => [label, ...SOUNDS_LIKE[label] ?? []].map(spelt => ({label, owners: [label], ids: numbered(` ${spelt}`)}))).filter(({ids}) => ids));
   // One after another, because an iPhone has little memory to spare.
   voice = await load("voice.onnx");
   encoder = await load("hear-encoder.ort");
@@ -138,9 +141,9 @@ async function listenTo(sound) {
 
 const ones = (count, length) => new ort.Tensor("int64", new BigInt64Array(count * length).fill(1n), [count, length]);
 
-async function write(sound) {
-  // The likeliest words, one after another
-  const heard = await listenTo(sound);
+async function write(sound, start = [], given = null) {
+  // The likeliest words, one after another. start: the words that are known to come first
+  const heard = given ?? await listenTo(sound);
   const hidden = new ort.Tensor("float32", heard.data, [1, heard.length, heard.width]);
   const mask = ones(1, heard.length);
   let kept = Object.fromEntries(past.map(name => [name, nothing(1, shapeOf())]));
@@ -154,7 +157,8 @@ async function write(sound) {
     });
     const {data} = answer.logits;
     let best = 0;
-    for (let n = 1; n < data.length; n++) if (data[n] > data[best]) best = n;
+    if (ids.length < start.length) best = start[ids.length];
+    else for (let n = 1; n < data.length; n++) if (data[n] > data[best]) best = n;
     if (best === END) break;
     ids.push(best);
     last = best;
@@ -194,7 +198,7 @@ async function weigh(heard, rows) {
   };
 }
 
-async function whoIsMeant(heard, before, among = names, end = ".") {
+async function whoIsMeant(heard, before, among = names, end = ".", most = LAST_ROUND) {
   // The contacts whose names fit the sound best behind the words before, such as " Call"
   if (!among.length) return [];
   const start = before;
@@ -205,13 +209,13 @@ async function whoIsMeant(heard, before, among = names, end = ".") {
   const second = await weigh(heard, beginnings.map(id => [...start, id, END]));
   const chances = new Map(beginnings.map((id, n) => [id, second(n, start.length + 1)]));
   const near = rated.filter(one => chances.has(one.ids[0])).map(one => ({...one, sum: one.sum + (one.ids.length > 1 ? chances.get(one.ids[0])(one.ids[1]) : 0)}))
-    .sort((a, b) => b.sum - a.sum).slice(0, LAST_ROUND);
+    .sort((a, b) => b.sum - a.sum).slice(0, most);
   const stop = end ? [numbers.get(end)] : [];
   const last = await weigh(heard, near.map(({ids}) => [...start, ...ids, ...stop, END]));
   return near.map(({owners, label, ids}, row) => {
     let sum = 0;
     [...ids, ...stop].forEach((id, n) => { sum += last(row, start.length + n)(id); });
-    return {owners, label, sum};
+    return {owners, label, ids, sum};
   }).sort((a, b) => b.sum - a.sum).slice(0, 5);
 }
 
@@ -243,10 +247,44 @@ function louder(sound) {
   return times > 1 ? sound.map(value => value * times) : sound;
 }
 
+// "play" and "open" behind the name, and how much likelier than nothing at all they have to be
+const VERB_IS_NEAR = -6;
+// How much likelier the free words may be than one of the list, for each part of its name
+const TITLE_IS_NEAR = 2.2;
+
+async function byTitle(heard, sound, isNamed, {text, ids: before}) {
+  // "Hey Jarvis, play Kesariya on YouTube" and "open Instagram". Gives back {text, near} or null.
+  const name = isNamed ? numbered(" Hey Jarvis,") : [];
+  const [play, open] = (isNamed ? [" play", " open"] : [" Play", " Open"]).map(numbered);
+  const chance = (await weigh(heard, [[...name, play[0], END]]))(0, name.length);
+  const [forPlay, forOpen] = [chance(play[0]), chance(open[0])];
+  const isPlay = forPlay >= forOpen;
+  const near = Math.max(forPlay, forOpen);
+  if (near < (isNamed ? VERB_IS_NEAR : -1.5) && !/^\W*(?:play|open)\b/i.test(text)) return null;
+  const start = [...name, ...isPlay ? play : open];
+  // Often the words already stand there as they should.
+  const free = start.every((id, n) => before[n] === id) ? {text, ids: before} : await write(sound, start, heard);
+  const found = await whoIsMeant(heard, start, isPlay ? songs : apps, "", 14);
+  if (!found.length) return {text: free.text, near};
+  const row = free.ids.slice(0, start.length + 12);
+  const chances = await weigh(heard, [[...row, END]]);
+  const [best] = found;
+  const {ids} = best;
+  // The same number of words of both, because the free ones may go on with "on YouTube"
+  const freely = row.slice(start.length, start.length + ids.length).reduce((sum, id, n) => sum + chances(0, start.length + n)(id), 0);
+  const isIt = freely - best.sum < TITLE_IS_NEAR * ids.length + 1;
+  return {near, free: free.text, best: `${best.label} ${best.sum.toFixed(1)} against ${freely.toFixed(1)}`,
+    text: isIt ? `${isNamed ? "Hey Jarvis, " : ""}${isPlay ? "play" : "open"} ${best.label}${isPlay && /spotify/i.test(free.text) ? " on Spotify" : ""}` : free.text};
+}
+
 async function understand(given, isNamed) {
   const began = performance.now();
   const sound = louder(given);
-  const {text, ids, heard} = await write(sound);
+  let {text, ids, heard} = await write(sound);
+  // The name was heard for sure, so the rest is written once more from there. Otherwise a misheard name spoils what follows.
+  const isName = isNamed && sound.length > 1.2 * RATE;
+  if (isName && !/^\W*hey,? jarvis\b/i.test(text)) ({text, ids} = await write(sound, numbered(" Hey Jarvis,"), heard));
+  const title = sound.length < 9 * RATE && (isName || /^\W*(?:pl|op|o'p)/i.test(text)) ? await byTitle(heard, sound, isName, {text, ids}) : null;
   const said = {kind: "said", text, seconds: sound.length / RATE, people: [], choice: [], isNamed};
   const call = numbers.get("\u2581Call");
   if (choices.length && sound.length < 3 * RATE) {
@@ -254,6 +292,9 @@ async function understand(given, isNamed) {
     const both = [...await whoIsMeant(heard, [], choices), ...await whoIsMeant(heard, [call], choices)];
     said.choice = both.sort((a, b) => b.sum - a.sum).slice(0, 2);
   }
+  // "Play" that fits better than "call" isn't a call.
+  const isCall = async () => !title || (isName && (await weigh(heard, [[...numbered(" Hey Jarvis,"), numbers.get("\u2581call"), END]]))(0, numbered(" Hey Jarvis,").length)(numbers.get("\u2581call")) > title.near);
+  if (title && !choices.length && !await isCall()) return {...said, ...title, took: Math.round(performance.now() - began)};
   if (names.length && sound.length < 7 * RATE) {
     let before = null;
     if (isNamed) {

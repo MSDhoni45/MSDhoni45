@@ -147,7 +147,7 @@ const isBuilding = () => brain.isBusy && studio.isRunning;
 async function doAtOnce({name, input, says, card}, text) {
   hush();
   if (!phone && card) {
-    contacts.use(input.name);
+    if (input.name) contacts.use(input.name);
     // Straight to the phone app or WhatsApp. Only a browser that doesn't let the page do that shows the button.
     showHint(says);
     if (ears.state === "on") goTo(card());
@@ -375,8 +375,10 @@ function choose(people) {
 }
 
 function hearSaid({text, people, choice, writesTo = [], isNamed: wasNamed = false}) {
-  const words = putRight(text, readWords(settings.ownWords)).trim();
-  const isNamed = wasNamed || /\bjarvis\b/i.test(words);
+  let words = putRight(text, readWords(settings.ownWords)).trim();
+  // "Hey char this play Believer" was "Hey Jarvis, play Believer".
+  const isHailed = /^\W*(?:hey|hi|h\W{0,2}r)\b.{0,16}?\b(?:play|open|ask|search|navigate)\s/i.test(words);
+  const isNamed = wasNamed || isHailed || /\bjarvis\b/i.test(words);
   const isAttentive = isNamed || Date.now() < attentiveUntil;
   if (choosable.length) {
     const was = choosable;
@@ -399,11 +401,14 @@ function hearSaid({text, people, choice, writesTo = [], isNamed: wasNamed = fals
   }
   if (NOISE.test(words)) return;
   closeGoing();
-  const isOrder = Boolean(atOnce(words, contacts)) || Boolean(wantsCall(words));
-  if (!isAttentive && !isOrder) return;
+  if (isHailed) words = words.replace(/^\W*(?:hey|hi|h\W{0,2}r)\b.{0,16}?\b(?=(?:play|open|ask|search|navigate)\s)/i, "");
+  const order = atOnce(words, contacts);
+  const isOrder = Boolean(order) || Boolean(wantsCall(words));
+  // "Play cricket" may be the room. Songs, searches and pages are opened only for somebody who speaks to Jarvis.
+  if (!isAttentive && (!isOrder || order?.isLoose)) return;
   attend();
   // The name is often written wrongly, as "Hey Tarvis". Where the sound said it was the name, it goes.
-  const plain = words.replace(wasNamed ? /^\W*(?:h\w*\W+)?[jtgdc]\w+\b[\s,.!?]*/i : /^\W*(?:(?:hey|hi|ok|okay|hello)\W+)?jarvis\b[\s,.!?]*/i, "");
+  const plain = isHailed ? words : words.replace(wasNamed ? /^\W*(?:h\w*\W+)?[jtgdc]\w+\b[\s,.!?]*/i : /^\W*(?:(?:hey|hi|ok|okay|hello)\W+)?jarvis\b[\s,.!?]*/i, "");
   if (!plain) return chime();
   if (/^\W*(?:stop|be quiet|cancel)\W*$/i.test(plain)) return stopEverything();
   showHint(plain, false);
