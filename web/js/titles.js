@@ -50,10 +50,21 @@ const letters = words => plainly(words).replace(/ /g, "").replace(/aa/g, "a").re
 // The official video of each, checked with YouTube on 31 December 2026
 const VIDEOS = new Map(`Kesariya BddP6PYo2gs|Tum Hi Ho Umqb9KENgmk|Raataan Lambiyan orYf6VDtj_k|Apna Bana Le u2NAuswnTKs|Channa Mereya bzSTpdcs-EI|Ae Dil Hai Mushkil 6FURuLYrR_Q|Agar Tum Saath Ho sK7riqg2mr4|Kabira jHNNMj5bNQw|Ilahi fdubeMFwuGs|Bekhayali VOLKJJvfAbg|Heeriye RLzC55ai0eo|Srivalli hcMzwMrr1tE|Kun Faya Kun T94PHkuydcw|Pasoori 5Eqb_-j3FDA|Tu Hai Kahan AX6OrbgS8lI|Excuses vX2cDW8LUWk|Dilbar JFcgOboQZ08|Believer 7wtfhZwyrcc|Believer by Imagine Dragons 7wtfhZwyrcc|Thunder fKopy74weus|Shape of You JGwWNGJdvx8|Perfect 2Vv-BfVoq4g|Photograph nSDgHBxUbVQ|Blinding Lights 4NRXx6U8ABQ|Starboy 34Na4j8AVgA|Save Your Tears XXYlFuWEuKI|Closer PT2_F-1esPk|Something Just Like This FM7MFYoylVs|Faded 60ItHLz5WEA|Alone 1-xGerv5FOk|Despacito kJQP7kiw5Fk|Bad Guy DyDfgMOUjCI|Birds of a Feather V9PVRfjEBTI|Levitating TUVcZfQe-Kw|Flowers G7KNmW9a75Y|As It Was H5v3kku4y6Q|Watermelon Sugar E07s5ZYygMg|Stay kTJczUoc26U|Peaches tQ0yjYUFKAE|Baby kffacxfA7G4|Calm Down WcIcVapfqXw|Cheap Thrills nYh-n7EOtMA|Dance Monkey q0hyYWKXF0Q|Counting Stars hT_nvWreIhg|Let Me Love You euCqAq6BRa4|Love Me Like You Do AJtDXIazrMo|Until I Found You GxldQ9eX2wo|Night Changes syFZfO_wfMQ|Lose Yourself _Yhyp-_hX2s|Rap God XbGs_qK2PQA|God's Plan xpVfcZ0ZcFM|Bohemian Rhapsody fJ9rUzIMcZQ|Die With a Smile kPa7bsKwL-c|Jhoome Jo Pathaan YxWlaYCA8MU|Besharam Rang huxhqphtDrM|Satranga HrnrqYxYrbk|Arjan Vailly zqGW6x_5N0k|Oo Antava u_wB6byrl5k|Tum Se Hi mt9xg0mmt28|Senorita 2Z0Put0teCM|Gerua AEIVhBS6baE|Galliyan FxAG_11PzCk|Hawayein cs1e0fRyI18|Raabta zlt38OOqwDc|Brown Munde VNs_cCtdbPc|295 n_FCrCQ6-bA|Lungi Dance 69CEiHfS_mc|London Thumakda udra3Mfw2oo|Kala Chashma k4yXQkG2s1E|Gallan Goodiyaan jCEdTq3j-0U|Ghungroo qFkNATtc3mc|Jai Ho xwwAVRyNmgQ|Teri Mitti wF_B_aagLfI|Hanuman Chalisa AETFvQonfV8|Tauba Tauba LK7-_dgAVQE|Aaj Ki Raat hxMNYkLN7tI|Sajni k3g_WjLCsXM|Husn gJLVTKhTnog|Millionaire XO8wew38VM8|Demons mWRsgZuwf_8|Bones TO-_3tck2tg|Enemy D9G1VOjN_84|Die For You uPD0QOGTmMI|On My Way dhYOPzcsbGM|Unstoppable cxjvTXo9WWM|Hotel California 09839DpTctU|APT ekr2nIex040|Senorita by Shawn Mendes Pkh8UtuejGw|Chaleya VAdGW7QDJiU|Pehle Bhi Main iAIBF2ngbWY|O Maahi Zlqf9cuaOBw|Tere Vaaste X7WXHhokylc|Phir Aur Kya Chahiye 8sLS2knUa6Y|What Jhumka 87JIOAX3njM|Saiyaara BSJa1UytM8w|Barbaad 0v5eHPfy5Lk|Dhun Wqu4MRQOgyo|Jo Tum Mere Ho ilNt2bikxDI|Baarishein PJWemSzExXs|Kahani Suno _XBVWlI8TsQ|Softly cWMxCE2HTag|Lover mH_LFkWxpI0|Born to Shine dCmp56tSSmA|So High GgmFC8y8q3k|With You mZQH8CPQ-wo|Paro DxsDekHDKXo|Naatu Naatu 4_eEgJhsBMo|Kal Ho Naa Ho g0eO74UmRBs|Shayad MJyKN-8UncM|Tujhe Kitna Chahne Lage 2IGDsD-dLF8|Chaiyya Chaiyya 9MX-QejdVaQ`.split("|").map(line => [line.slice(0, -12).toLowerCase(), line.slice(-11)]));
 
+function apart(one, other) {
+  let row = [...other, 0].map((_, n) => n);
+  for (let a = 1; a <= one.length; a++) {
+    const next = [a];
+    for (let b = 1; b <= other.length; b++) next.push(Math.min(row[b] + 1, next[b - 1] + 1, row[b - 1] + (one[a - 1] === other[b - 1] ? 0 : 1)));
+    row = next;
+  }
+  return row.at(-1);
+}
+
 function titleOf(words) {
   // "kesaria" and "Kesariya by Arijit Singh" are Kesariya. "Perfect by somebody else" isn't Perfect.
   const all = [...SONGS, ...Object.entries(SOUNDS_LIKE).filter(([title]) => SONGS.includes(title)).flatMap(([title, ways]) => ways.map(way => [title, way]))].map(one => Array.isArray(one) ? one : [one, one]);
-  const find = asked => asked && all.find(([, way]) => letters(way) === asked)?.[0];
+  // One or two letters may be wrong in a long name: "Casario" is Kesariya.
+  const find = asked => asked && (all.find(([, way]) => letters(way) === asked) ?? (asked.length > 5 ? all.find(([, way]) => letters(way).length > 5 && apart(letters(way), asked) <= (asked.length > 8 ? 2 : 1)) : null))?.[0];
   const whole = find(letters(words));
   if (whole) return whole;
   const [, song, who] = /^(.+?)\s+(?:by|from|of|movie)\s+(.+)$/i.exec(words) ?? [];
