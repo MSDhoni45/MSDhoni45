@@ -270,7 +270,7 @@ export class Panel {
 
   #model() {
     const {settings: now, save: keep} = this.#app;
-    this.#add(toggle("Stronger Claude for big jobs", "Websites and business plans go to Sonnet 5.6 instead of the quick one. They get much better, and one costs roughly 10 to 50 cents instead of a few.", now.isStrongForBig, isStrongForBig => keep({isStrongForBig})));
+    this.#add(toggle("Stronger Claude for big jobs", "Websites and business plans go to Opus 5.6 instead of the quick one. They get much better, and one costs roughly 20 cents to 1 dollar instead of a few cents.", now.isStrongForBig, isStrongForBig => keep({isStrongForBig})));
     const {settings, save} = this.#app;
     this.#add(
       text("It counts from your next message on. The prices are what Anthropic takes for a million tokens, which are pieces of "
