@@ -145,8 +145,13 @@ const brain = new Brain({
 const ABOUT_A_PAGE = /\b(?:page|site|colou?rs?|section|button|header|footer|menu|font|design|picture|image|change|make|add|remove|logo|text|title|bigger|smaller|darker|lighter|carry on|continue|finish|go on|hero|background|move|replace)\b/i;
 const isBuilding = () => brain.isBusy && studio.isRunning;
 
-async function doAtOnce({name, input, says, card}, text) {
+async function doAtOnce({name, input, says, card, tell}, text) {
   hush();
+  if (tell) {
+    showHint(tell);
+    voice.say(tell);
+    return true;
+  }
   if (!phone && card) {
     if (input.name) contacts.use(input.name);
     // Straight there, without a button. A page may always lead to another page; only WhatsApp and the phone may be refused.
@@ -158,7 +163,7 @@ async function doAtOnce({name, input, says, card}, text) {
   lastWords = {spoken: false, inHindi: false};
   showHint(says);
   if (name === "call") voice.say(says);
-  const {text: answer, isError} = await run({name, input}, {isStopped: () => false, addCard() {}, contacts, mailApp: settings.mailApp, recordingChanged: () => refresh()});
+  const {text: answer, isError} = await run({name, input}, {isStopped: () => false, addCard() {}, contacts, reminders, mailApp: settings.mailApp, recordingChanged: () => refresh()});
   if (!isError) return true;
   if (/stopped/.test(answer)) showHint("Stopped.");
   return /stopped/.test(answer);
@@ -437,7 +442,7 @@ function hearSaid({text, people, choice, writesTo = [], pays = null, isNamed: wa
   if (!plain) return chime();
   if (/^\W*(?:stop|be quiet|cancel)\W*$/i.test(plain)) return stopEverything();
   showHint(plain, false);
-  if (!settings.claudeKey && !isOrder && !withoutClaude(plain, phone) && !isForClaude(plain)) return showHint(`I heard "${plain}". Say it as a question, or say "Make a website for" and what it is for.`);
+  if (!settings.claudeKey && !isOrder && !withoutClaude(plain, phone) && !isForClaude(plain)) return showHint(`I heard "${plain}". I don't know that one. Try "Open WhatsApp", "Send hi to Myra" or "Play Kesariya".`);
   ask(plain, {spoken: true, heardAs: "English by a small recogniser that often takes a word for one that sounds like it"});
 }
 
@@ -480,7 +485,7 @@ function watchLeaving(otherwise) {
     closeGoing();
     otherwise();
     backup = setTimeout(closeGoing, 9000);
-  }, 3000);
+  }, 1300);
 }
 
 function dial(person) {
