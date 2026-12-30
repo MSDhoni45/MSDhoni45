@@ -18,7 +18,10 @@ import {watchPresses} from "./press.js";
 import {MODELS, STANDARD_MODEL} from "./prices.js";
 import {Reminders, whenDue} from "./reminders.js";
 import {isRecording} from "./record.js";
-import {offer, whomToCall} from "./going.js";
+import {goTo, offer, whomToCall} from "./going.js";
+import {askToPay, fromCode, wantsPay} from "./pay.js";
+import {canStayOpen, OpenEar} from "./open.js";
+import {goToClaude, isForClaude} from "./builder.js";
 import {Studio} from "./studio.js";
 import {useStudio} from "./sites.js";
 import {chime, unlock} from "./sound.js";
@@ -105,7 +108,7 @@ const isHindi = text => hasDevanagari(text) || languageOf(text) === "hi";
 
 const memory = new Memory({...await read("memory", {facts: [], next: 1}), keep: kept => write("memory", kept)});
 
-const contacts = new Contacts({people: [], ...await read("contacts", {}), keep: kept => write("contacts", kept)});
+const contacts = new Contacts({people: [], ...await read("contacts", {}), keep: kept => { write("contacts", kept); ears?.know(contacts.everybody); }});
 
 const sites = new Sites({...await read("sites", {}), keep: kept => write("sites", kept)});
 useSites(sites);
@@ -145,8 +148,11 @@ const isBuilding = () => brain.isBusy && studio.isRunning;
 async function doAtOnce({name, input, says, card}, text) {
   hush();
   if (!phone && card) {
-    contacts.use(input.name);
-    offer(card());
+    if (input.name) contacts.use(input.name);
+    // Straight there, without a button. A page may always lead to another page; only WhatsApp and the phone may be refused.
+    showHint(says);
+    if (name === "call") dial(contacts.named(input.name) ?? {name: input.name, numbers: [input.number]});
+    else leaveFor(card());
     return true;
   }
   lastWords = {spoken: false, inHindi: false};
@@ -158,7 +164,39 @@ async function doAtOnce({name, input, says, card}, text) {
   return /stopped/.test(answer);
 }
 
-function helpCall(called) {
+// "The second one" is the second, so "one" counts last.
+const placeIn = words => /\b(?:third|three|teesra)\b/i.test(words) ? 2 : /\b(?:second|two|other|doosra|dusra)\b/i.test(words) ? 1 : /\b(?:first|one|yes|yeah|haan|pehla)\b/i.test(words) ? 0 : -1;
+
+// Whom Jarvis has asked about: "Rahul Verma or Rahul Singh?"
+let askedAbout = null;
+
+function hearWhom(words) {
+  // The answer to that question. Gives back the person, or null.
+  const people = askedAbout;
+  askedAbout = null;
+  if (!people) return null;
+  const place = placeIn(words);
+  if (people[place]) return people[place];
+  const said = wantsCall(words) || words.trim().replace(/[.!?]+$/, "");
+  const fits = contacts.find(said).filter(one => people.some(({name}) => name === one.name));
+  return fits[0] ?? null;
+}
+
+async function allowCalls(called) {
+  // The one permission a call needs. As soon as it is there, the call goes on by itself.
+  phone.allow("basics");
+  for (let n = 0; n < 60; n++) {
+    await new Promise(resolve => { setTimeout(resolve, 500); });
+    if (JSON.parse(phone.permissions()).calls) return ask(`Call ${called}`, {spoken: true});
+  }
+}
+
+function callNow(person) {
+  const number = person.numbers[0];
+  return doAtOnce({name: "call", input: {name: person.name, number}, says: `Calling ${person.name}.`}, "");
+}
+
+function helpCall(called, isFromOutside = false) {
   // A call that didn't go by itself: says what is missing, or lets the owner choose. Returns whether that was all.
   if (!called) return false;
   const tell = words => { hush(); showHint(words); voice.say(words); };
@@ -178,6 +216,34 @@ function helpCall(called) {
   }
   const only = contacts.only(called);
   const people = only?.numbers.length ? [only] : found;
+  if (phone && !JSON.parse(phone.permissions()).calls) {
+    tell(`Please allow phone calls once. Then I call ${called} myself.`);
+    allowCalls(called);
+    return true;
+  }
+  if (phone) {
+    // Without a touch: whoever is surely meant, or was called last. Otherwise the owner is asked, and just says the name.
+    const known = people.filter(({numbers}) => phone.isKnown(numbers[0]));
+    const one = known.length === 1 ? known[0] : contacts.lately(known);
+    if (one) {
+      callNow(one);
+      return true;
+    }
+    if (known.length) {
+      askedAbout = known.slice(0, 3);
+      lastWords = {spoken: true, inHindi: false};
+      const question = `${askedAbout.map(({name}) => name).join(", or ")}?`;
+      hush();
+      lastSentence = question;
+      showHint(question);
+      voice.say(question);
+      return true;
+    }
+  }
+  if (people.length === 1 && !isFromOutside) {
+    dial(people[0]);
+    return true;
+  }
   tell(people.length > 1 ? `Which ${called} shall I call?` : `Touch the button to call ${people[0].name}.`);
   whomToCall(people, (person, number) => {
     contacts.use(person.name);
@@ -187,7 +253,26 @@ function helpCall(called) {
   return true;
 }
 
+async function helpPay({who, amount, app, isSure = true}, code) {
+  const isId = /^\S+@\S+$/.test(who);
+  const name = isId ? "" : contacts.only(who)?.name ?? who.slice(0, 60);
+  const isKnown = await askToPay({name, amount, app, id: code?.id ?? (isId ? who : "")});
+  const words = `${amount || "How many"} rupees to ${name || who}${isSure ? "." : ". Is that right?"} ${isKnown ? "Choose your payment app, and enter your PIN there." : "I need their UPI ID once."}`;
+  showHint(words);
+  voice.say(words);
+}
+
 async function ask(text, {photos = [], spoken = false, heardAs = "", extra = "", others = []} = {}) {
+  // A new colour with every order, unless the owner keeps one.
+  if (!settings.lookStays) looks.next();
+  if (askedAbout) {
+    const person = hearWhom(text);
+    if (person) return callNow(person);
+  }
+  // A payment is prepared here, with or without a key. The owner presses the last button.
+  const code = fromCode(photos.find(photo => photo.code)?.code ?? "");
+  const payment = !extra && !brain.isBusy ? wantsPay(text) : null;
+  if (payment || (code && !settings.claudeKey)) return helpPay(payment ?? {who: code.name, amount: code.amount, app: "any"}, code);
   const act = !photos.length && !extra && !brain.isBusy ? atOnce(text, contacts) : null;
   if (act && await doAtOnce(act, text)) return;
   if (!act && !photos.length && !extra && !brain.isBusy && helpCall(wantsCall(text))) return;
@@ -198,6 +283,10 @@ async function ask(text, {photos = [], spoken = false, heardAs = "", extra = "",
     if (answer) {
       showHint(answer);
       return voice.say(answer);
+    }
+    if (isForClaude(text)) {
+      showHint("Claude is on it.");
+      return goToClaude(text);
     }
     if (spoken) voice.say("I heard you, but to answer that I need your Claude key. Please put it in.");
     if (!bar.text) bar.text = text;
@@ -261,6 +350,151 @@ const listener = new Listener(settings, {
   onNothing: wasAsked => { if (!wasAsked) showHint("I didn't hear anything."); },
 });
 
+// The ear that needs no touch. For a while after the page was opened, or after the last words, everything that is said is for
+// Jarvis. Later only plain orders are, such as "Call Vivek", and whatever follows its name.
+
+const ATTENTIVE_FOR = 120_000;
+// By how much the best name has to be better than the next one to be called without asking
+const SURELY = .7;
+const BARELY = 1.6;
+// So badly does the best name fit that the owner is asked, even about one
+const UNLIKELY = -9.8;
+const NOISE = /^\W*(?:(?:oh|ah|um+|uh+|hm+|mm+|yeah|you|so|okay|ok|bye|thank you|thanks|thank you for watching|the|a|i)\W*)*$/i;
+let attentiveUntil = 0;
+let choosable = [];
+
+const attend = () => { attentiveUntil = Date.now() + ATTENTIVE_FOR; };
+
+const ears = new OpenEar({
+  onChange: () => refresh(),
+  onLevel: value => { if (!voice.isSpeaking) showLevel(value); },
+  onName() {
+    if (voice.isSpeaking) return;
+    // No sound here: the owner may be in the middle of "Hey Jarvis, call Myra".
+    attend();
+    refresh();
+  },
+  onSaid: heard => { hearSaid(heard); refresh(); },
+});
+
+function usesOpenEar() {
+  return canStayOpen && settings.wakeWord && !settings.elevenKey && settings.language !== "hi" && ears.state !== "failed";
+}
+
+function heedAlways() {
+  ears.want(usesOpenEar() && !document.hidden && !listener.isOn && !isRecording() && !get("alarm").open);
+  ears.beDeaf(voice.isSpeaking || panel.isOpen);
+}
+
+function choose(people) {
+  choosable = people;
+  ears.choose(people.map(({name}) => name));
+}
+
+function hearSaid({text, people, choice, writesTo = [], pays = null, isNamed: wasNamed = false}) {
+  let words = putRight(text, readWords(settings.ownWords)).trim();
+  // "Hey char this play Believer" was "Hey Jarvis, play Believer".
+  const isHailed = /^\W*(?:hey|hi|h\W{0,2}r)\b.{0,16}?\b(?:play|open|ask|search|navigate)\s/i.test(words);
+  const isNamed = wasNamed || isHailed || /\bjarvis\b/i.test(words);
+  const isAttentive = isNamed || Date.now() < attentiveUntil;
+  if (choosable.length) {
+    const was = choosable;
+    choose([]);
+    const place = placeIn(words);
+    closeGoing();
+    if (/^\W*(?:no|stop|cancel|nobody|nothing|close)\b/i.test(words)) return showHint("All right.");
+    const meant = was[place] ?? (choice[0]?.sum > -9 ? was.find(({name}) => name === choice[0].owners[0]) : null);
+    if (meant) return dial(meant);
+  }
+  // Talk in the room that only sounds a little like a call isn't one.
+  if (people.length && (isAttentive || people[0].sum > -9)) return callOneOf(people);
+  if (writesTo.length) {
+    const [, message] = /\b(?:that|saying|say)\s+(.{2,300})$/is.exec(words) ?? [];
+    const person = writesTo[0].owners.map(name => contacts.named(name)).find(one => one?.numbers[0]?.startsWith("+"));
+    if (person && message && (!writesTo[1] || writesTo[0].sum - writesTo[1].sum > SURELY)) {
+      attend();
+      return ask(`WhatsApp ${person.name} saying ${message}`, {spoken: true, heardAs: "English"});
+    }
+  }
+  if (NOISE.test(words)) return;
+  closeGoing();
+  if (pays && isAttentive) {
+    attend();
+    const payment = wantsPay(words);
+    const [best] = pays.people;
+    const next = pays.people.find(({label}) => label !== best.label);
+    const isClear = best && (!next || best.sum - next.sum > BARELY);
+    if (payment) return helpPay({...payment, who: isClear ? best.owners[0] : payment.who, isSure: isClear && pays.isSure}, null);
+  }
+  if (isHailed) words = words.replace(/^\W*(?:hey|hi|h\W{0,2}r)\b.{0,16}?\b(?=(?:play|open|ask|search|navigate)\s)/i, "");
+  const order = atOnce(words, contacts);
+  const isOrder = Boolean(order) || Boolean(wantsCall(words)) || Boolean(isAttentive && wantsPay(words.replace(/^\W*(?:h\w*\W+)?[jtgdc]\w*v?[ie]s\b[\s,.!?]*/i, "")));
+  // "Play cricket" may be the room. Songs, searches and pages are opened only for somebody who speaks to Jarvis.
+  if (!isAttentive && (!isOrder || order?.isLoose)) return;
+  attend();
+  // The name is often written wrongly, as "Hey Tarvis". Where the sound said it was the name, it goes.
+  const plain = isHailed ? words : words.replace(wasNamed ? /^\W*(?:h\w*\W+)?[jtgdc]\w+\b[\s,.!?]*/i : /^\W*(?:(?:hey|hi|ok|okay|hello)\W+)?jarvis\b[\s,.!?]*/i, "");
+  if (!plain) return chime();
+  if (/^\W*(?:stop|be quiet|cancel)\W*$/i.test(plain)) return stopEverything();
+  showHint(plain, false);
+  if (!settings.claudeKey && !isOrder && !withoutClaude(plain, phone) && !isForClaude(plain)) return showHint(`I heard "${plain}". Say it as a question, or say "Make a website for" and what it is for.`);
+  ask(plain, {spoken: true, heardAs: "English by a small recogniser that often takes a word for one that sounds like it"});
+}
+
+function callOneOf(people) {
+  closeGoing();
+  // people: names that fit the sound, the best first. Who shares a name, or sounds nearly the same, is asked about once.
+  attend();
+  const [best] = people;
+  const isDoubtful = best.sum < UNLIKELY;
+  // The less any name fits the sound, the more the first one has to be ahead of the others.
+  const near = people.filter(({sum}) => best.sum - sum < (isDoubtful ? 5 : best.sum < -8 ? BARELY : SURELY));
+  // "Papa" is Papa, even if there is a Papa Singh, too. Only if all have longer names, all of them may be meant.
+  const meant = [...new Set(near.flatMap(({owners, label}) => owners.includes(label) ? [label] : owners))]
+    .map(name => contacts.named(name)).filter(one => one?.numbers.length);
+  if (!meant.length) return showHint("That contact has no number.");
+  // Who was called last is only taken where the name itself is clear, such as one of two people called Rahul.
+  const lately = best.sum < -8 ? null : contacts.lately(meant);
+  if (!isDoubtful && (meant.length === 1 || lately)) return dial(lately ?? meant[0]);
+  const few = meant.slice(0, 3);
+  choose(few);
+  showHint(`${few.map(({name}) => name).join(" or ")}?`);
+  voice.say(`${few.map(({name}) => name).join(", or ")}?`);
+  whomToCall(few.map(({name, numbers}) => ({name, numbers: numbers.slice(0, 1)})), person => { choose([]); contacts.use(person.name); });
+}
+
+function leaveFor(card) {
+  goTo(card);
+  if (/^https?:/.test(card.button.href) && !/^https:\/\/wa\.me/.test(card.button.href)) return;
+  watchLeaving(() => offer(card));
+}
+
+function watchLeaving(otherwise) {
+  // Some browsers let a page open the phone or WhatsApp only once without a touch. Then one button stands there for a few seconds.
+  clearTimeout(backup);
+  let hasGone = false;
+  const gone = () => { hasGone = true; };
+  for (const [where, kind] of [[window, "blur"], [window, "pagehide"], [document, "visibilitychange"]]) where.addEventListener(kind, gone, {once: true});
+  backup = setTimeout(() => {
+    if (hasGone || document.hidden || !document.hasFocus() || panel.isOpen) return;
+    closeGoing();
+    otherwise();
+    backup = setTimeout(closeGoing, 9000);
+  }, 3000);
+}
+
+function dial(person) {
+  if (!settings.lookStays) looks.next();
+  contacts.use(person.name);
+  showHint(`Calling ${person.name}`);
+  goTo({button: {href: `tel:${person.numbers[0]}`}});
+  // The iPhone asks "Call ...?" itself. No number is shown beside it.
+  watchLeaving(() => offer({title: `Call ${person.name}`, facts: [], button: {label: `Call ${person.name}`, href: `tel:${person.numbers[0]}`}}));
+}
+let backup = 0;
+
+const closeGoing = () => document.querySelectorAll("dialog.going").forEach(box => { box.close(); box.remove(); });
+
 const isBusy = () => brain.isBusy || voice.isSpeaking;
 
 const wake = new (phone ? PhoneWakeEar : WakeEar)({onChange: refresh, onName(how) {
@@ -277,6 +511,8 @@ const wake = new (phone ? PhoneWakeEar : WakeEar)({onChange: refresh, onName(how
 }});
 
 function heedTheName() {
+  heedAlways();
+  if (usesOpenEar()) return wake.want(false);
   // An iPhone makes its voice quiet while a microphone is on, so it doesn't listen for the name while it speaks.
   wake.want(canWake && settings.wakeWord && listener.canHearItsName && (phone || !document.hidden)
     && !listener.isOn && !isRecording() && (phone || !panel.isOpen) && !get("alarm").open && (phone || isAndroid || isComputer || !voice.isSpeaking));
@@ -290,7 +526,7 @@ function stopEverything() {
 let press = "";
 
 watchPresses({
-  canHold: () => listener.canHold,
+  canHold: () => listener.canHold && !usesOpenEar(),
   down() {
     if (listener.isOn) press = "finish";
     else {
@@ -307,7 +543,11 @@ watchPresses({
     else listener.letGoAtOnce();
   },
   tap() {
-    if (listener.isOn) listener.finish();
+    if (usesOpenEar() && ["on", "loading", "starting"].includes(ears.state) && !isBusy()) {
+      // It listens anyway. A touch only says that the next words are for Jarvis.
+      attend();
+      refresh();
+    } else if (listener.isOn) listener.finish();
     else if (isBusy() && !isBuilding()) stopEverything();
     else {
       hush();
@@ -365,8 +605,17 @@ const TOUCH = isComputer ? "Click" : "Touch";
 function wordsFor(state) {
   // The word below the rings, the line below it, and what the button is called
   const press = `${TOUCH} and speak${listener.canHold ? isComputer ? ", or hold the space bar while you speak" : ", or hold while you speak" : ""}`;
+  // Safari's own recognition goes deaf beside an ear for the name, so on an iPhone the page never listens for it.
+  const isNameless = isFragile && !listener.canHearItsName;
+  if (state === "idle" && usesOpenEar()) {
+    const isAttentive = Date.now() < attentiveUntil;
+    if (ears.state === "on") return [ears.isSpeaking ? "Hearing you" : "Listening", isAttentive ? `Just speak, for example "Call Mum"` : `Say "Call" and a name, or "Jarvis" and anything`, "Talk to Jarvis"];
+    if (ears.state === "loading") return ["One moment", "I'm learning to listen. The first time takes about a minute.", "Talk to Jarvis"];
+    if (ears.state === "blocked") return ["Ready", "Allow the microphone, or touch the screen once. Then just speak.", "Talk to Jarvis"];
+    if (ears.state === "starting") return ["One moment", "The microphone is being switched on", "Talk to Jarvis"];
+  }
   return {
-    idle: [settings.claudeKey ? "Ready" : "Claude key missing", !settings.claudeKey ? `Say "${phone ? "Jarvis, call" : "Call"} Mum". For answers, put in your Claude key` : wake.state === "on" ? `Say "Jarvis", or ${TOUCH.toLowerCase()} and speak` : wake.state === "blocked"
+    idle: [settings.claudeKey ? "Ready" : "Claude key missing", isNameless ? `Touch the rings and speak. For "Hey Jarvis", see Settings` : !settings.claudeKey ? `Say "${phone ? "Jarvis, call" : "Call"} Mum". For answers, put in your Claude key` : wake.state === "on" ? `Say "Jarvis", or ${TOUCH.toLowerCase()} and speak` : wake.state === "blocked"
       ? `${TOUCH} the screen once, then say "Jarvis"` : listener.kind ? press : "Type below. This browser can't listen by itself.", "Talk to Jarvis"],
     opening: ["One moment", "The microphone is being switched on", "Cancel"],
     listening: ["Listening", listener.isHeld ? "Let go when you have finished" : "I notice when you have finished", "I have finished speaking"],
@@ -394,7 +643,7 @@ function refresh() {
   if (state !== "listening" && hintUntil === Infinity) hintUntil = 0;
   const [word, plainLine, name] = wordsFor(state);
   const line = isBuilding() && !listener.isOn ? `${wake.state === "on" ? "Say \"Jarvis\", or touch" : TOUCH}, and tell me a change` : plainLine;
-  showState(state);
+  showState(state === "idle" && ears.isSpeaking ? "listening" : state);
   arrange();
   if (get("state").textContent !== word) get("state").textContent = word;
   const isHint = Date.now() < hintUntil;
@@ -410,7 +659,7 @@ function refresh() {
   get("sound").setAttribute("aria-pressed", String(!isQuiet));
   get("sound").querySelector("use").setAttribute("href", isQuiet ? "#i-quiet" : "#i-speaker");
   const usesDevice = listener.kind === "device";
-  get("language").hidden = !usesDevice;
+  get("language").hidden = !usesDevice && !canStayOpen;
   get("language").textContent = settings.language === "hi" ? "मैं हिन्दी सुन रहा हूँ" : "Listening for English";
   get("language").lang = settings.language;
 
@@ -444,7 +693,7 @@ function updateIfIdle() {
 function welcome() {
   const hour = new Date().getHours();
   get("greeting").textContent = `Good ${hour < 5 ? "night" : hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"}.`;
-  get("advice").textContent = settings.claudeKey ? "Try one of these, or ask anything." : "I'm Jarvis. I can call people for you now. To answer questions I need your own Claude key.";
+  get("advice").textContent = settings.claudeKey ? "Try one of these, or ask anything." : phone ? "I'm Jarvis. I can call people for you now. To answer questions I need your own Claude key." : "I'm Jarvis. Say \"Call Mum\", \"Make a website for my shop\", or ask a question. Without a Claude key I open Claude for the last two.";
 }
 
 function start() {
@@ -475,6 +724,7 @@ function start() {
       if (!isUnlocked && !listener.isOn) voice.unlock();
       isUnlocked = true;
       wake.touched();
+      ears.touched();
     }, {capture: true, passive: true});
   }
 
@@ -499,6 +749,7 @@ function start() {
       heedTheName();
     }
     else {
+      attend();
       welcome();
       fitIn();
       refresh();
@@ -535,6 +786,32 @@ function arrange() {
   document.body.classList.toggle("lowest", room.high < least && document.activeElement === get("say"));
 }
 
+function saidOutside() {
+  // What an iPhone shortcut has written down after "Hey Jarvis": the address ends in #say= and the words.
+  const [, words = ""] = /^#say=(.{1,600})$/s.exec(location.hash) ?? [];
+  try {
+    return decodeURIComponent(words.replace(/\+/g, " ")).trim();
+  } catch {
+    return "";
+  }
+}
+
+function takeOrder(words) {
+  // Any site could lead to such an address, so only a call goes on by itself, and it still needs a touch on its button.
+  // Everything else waits in the line until the owner sends it.
+  if (panel.isOpen) panel.close();
+  if (!phone && wantsCall(words)) return helpCall(wantsCall(words), true);
+  bar.text = words;
+  showHint("Touch the arrow to send it.");
+}
+
+window.addEventListener("hashchange", () => {
+  const words = isThere ? saidOutside() : "";
+  if (!words) return;
+  history.replaceState(null, "", location.pathname);
+  takeOrder(words);
+});
+
 async function takeUp() {
   // The conversation goes on where it was, if that isn't long ago. Of the older ones the last hundred stay.
   const talks = await allTalks();
@@ -551,16 +828,22 @@ if (window !== window.top) {
   await takeUp();
   alarm.watch(reminders);
   isThere = true;
+  attend();
+  ears.know(contacts.everybody);
   reminders.look();
   bar.refresh();
   refresh();
   updates.start();
   // Whoever comes from the page for all devices wants to install it.
   const wantsInstall = location.hash === "#install" && !isInstalled;
+  const order = saidOutside();
   if (location.hash) history.replaceState(null, "", location.pathname);
-  if (wantsInstall) panel.open("install");
-  else if (phone && !settings.hasSeenPhone) {
-    save({hasSeenPhone: true});
+  const allowed = phone ? JSON.parse(phone.permissions()) : {};
+  const isHeld = Boolean(phone) && !isIPhoneApp && isAndroid && !(allowed.front && allowed.unlimited);
+  if (order) takeOrder(order);
+  else if (wantsInstall) panel.open("install");
+  else if (phone && (!settings.hasSeenPhone || isHeld && !settings.hasSeenAlways)) {
+    save({hasSeenPhone: true, hasSeenAlways: true});
     panel.open("phone");
   } else if (!phone && !contacts.count && !settings.hasSeenContacts && (settings.claudeKey || settings.hasSeenKey || isInstalled)) {
     save({hasSeenContacts: true});
@@ -569,6 +852,10 @@ if (window !== window.top) {
     // Only once: calls and other plain orders go without a key, and a page in front of them every time is in the way.
     save({hasSeenKey: true});
     panel.open("key");
+  }
+  else if (isFragile && !usesOpenEar() && !listener.canHearItsName && !settings.hasSeenAlways) {
+    save({hasSeenAlways: true});
+    panel.open("always");
   }
   if (phone) {
     phone.wakeWanted(settings.wakeWord);

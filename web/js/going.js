@@ -6,6 +6,12 @@ import {phone} from "./phone.js";
 
 const SECONDS = 4;
 
+export function goTo({button: {href}}) {
+  // Opens the phone app or WhatsApp at once. An iPhone asks "Call ...?" itself, and no page can take that away.
+  const place = href.replace(/^https:\/\/wa\.me\/(\d+)\??/, (_, number) => `whatsapp://send?phone=${number}&`);
+  location.href = place;
+}
+
 export function offer(card) {
   // In a browser another app opens only by the owner's touch. So the button comes at once, large and alone.
   const box = make("dialog", "going");
@@ -28,7 +34,8 @@ export function whomToCall(people, act) {
   const all = people.flatMap(person => person.numbers.slice(0, 3).map(number => ({person, number}))).slice(0, 6);
   box.append(make("h2", "", people.length > 1 ? "Whom shall I call?" : `Call ${people[0].name}`));
   for (const {person, number} of all) {
-    const label = `${person.name}, ${number}`;
+    // The number only where somebody has more than one
+    const label = person.numbers.length > 1 ? `${person.name}, ${number}` : person.name;
     if (phone) {
       box.append(makeButton("main large", label, () => { close(); act(person, number); }));
       continue;
