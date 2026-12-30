@@ -253,6 +253,8 @@ function helpCall(called) {
 }
 
 async function ask(text, {photos = [], spoken = false, heardAs = "", extra = "", others = []} = {}) {
+  // A new colour with every order, unless the owner keeps one.
+  if (!settings.lookStays) looks.next();
   if (askedAbout) {
     const person = hearWhom(text);
     if (person) return callNow(person);
@@ -429,6 +431,7 @@ function callOneOf(people) {
 }
 
 function dial(person) {
+  if (!settings.lookStays) looks.next();
   contacts.use(person.name);
   showHint(`Calling ${person.name}`);
   goTo({button: {href: `tel:${person.numbers[0]}`}});
