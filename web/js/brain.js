@@ -23,7 +23,7 @@ const LONGEST_PLAIN = 150_000;
 // After such a pause a new conversation begins by itself. The old one can be opened again.
 export const TOO_LONG_AGO = 8 * 3600_000;
 const MOMENT = 2000;
-const STRONGER = "claude-sonnet-5-6";
+const STRONGER = "claude-opus-5-6";
 const PLANNING = /\b(?:business|company|startup|marketing|launch|content)\s+(?:plan|strategy|idea|ideas|model)\b|\bhow (?:to|do i|can i|could i) (?:build|start|make|create)\b.*\b(?:company|startup|business|app|platform|product|like)\b/i;
 export const BUILDING = /\b(?:web\s?-?site|web\s?-?page|landing\s?-?page|home\s?-?page|portfolio page)\b|वेबसाइट|वेब साइट/i;
 const TITLE_LENGTH = 80;
