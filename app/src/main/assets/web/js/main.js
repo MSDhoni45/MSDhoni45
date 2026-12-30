@@ -162,6 +162,9 @@ async function doAtOnce({name, input, says, card}, text) {
   return /stopped/.test(answer);
 }
 
+// "The second one" is the second, so "one" counts last.
+const placeIn = words => /\b(?:third|three|teesra)\b/i.test(words) ? 2 : /\b(?:second|two|other|doosra|dusra)\b/i.test(words) ? 1 : /\b(?:first|one|yes|yeah|haan|pehla)\b/i.test(words) ? 0 : -1;
+
 // Whom Jarvis has asked about: "Rahul Verma or Rahul Singh?"
 let askedAbout = null;
 
@@ -170,7 +173,7 @@ function hearWhom(words) {
   const people = askedAbout;
   askedAbout = null;
   if (!people) return null;
-  const place = /\b(?:first|one|yes|yeah|haan)\b/i.test(words) ? 0 : /\b(?:second|two)\b/i.test(words) ? 1 : /\b(?:third|three)\b/i.test(words) ? 2 : -1;
+  const place = placeIn(words);
   if (people[place]) return people[place];
   const said = wantsCall(words) || words.trim().replace(/[.!?]+$/, "");
   const fits = contacts.find(said).filter(one => people.some(({name}) => name === one.name));
@@ -371,7 +374,7 @@ function hearSaid({text, people, choice, writesTo = [], isNamed: wasNamed = fals
   if (choosable.length) {
     const was = choosable;
     choose([]);
-    const place = /\b(?:first|one|yes|yeah)\b/i.test(words) ? 0 : /\b(?:second|two|other)\b/i.test(words) ? 1 : /\b(?:third|three)\b/i.test(words) ? 2 : -1;
+    const place = placeIn(words);
     closeGoing();
     if (/^\W*(?:no|stop|cancel|nobody|nothing|close)\b/i.test(words)) return showHint("All right.");
     const meant = was[place] ?? (choice[0]?.sum > -9 ? was.find(({name}) => name === choice[0].owners[0]) : null);
