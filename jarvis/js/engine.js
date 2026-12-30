@@ -26,7 +26,7 @@ const [FIRST_ROUND, LAST_ROUND] = [28, 40];
 // How much likelier "call" has to be, at most, than what was understood, to be taken for it
 const CALL_IS_NEAR = -9.5;
 // A name that fits worse than this isn't meant.
-const LEAST_LIKELY = -19;
+const LEAST_LIKELY = -17;
 
 let ort, voice, encoder, decoder, spotter;
 let tokens = [];
@@ -216,6 +216,11 @@ async function whoIsMeant(heard, before, among = names, end = ".") {
 }
 
 const CALLS = /^(?:\W*(?:hey|hi|ok|okay)\W+)?(?:\W*[jtgh]\w{2,6}s\b\W*)?(?:please\s+|can you\s+|could you\s+)?(call|phone|ring|dial)\b/i;
+// "Hey Jarvis, I want you to call Myra", and what is often written instead of it
+const ASKS_TO_CALL = /\b(?:want|wanted|please|place|pleased|can|could|canoe|need|would|like|hey|he|jarvis)\b.*\b(?:call|called|calls|cold|col|cole)\b(?:\W+[\w']+){0,4}\W*$/i;
+const CARRIERS = ["I want you to call", "Hey Jarvis, I want you to call", "Jarvis, I want you to call", "Can you call", "Can you please call", "Hey Jarvis, can you call", "Hey Jarvis, can you please call",
+  "Please call", "Hey Jarvis, please call", "I want to call", "Hey Jarvis, I want to call", "Could you call"];
+const CARRIER_IS_NEAR = -32;
 const WRITES = /^\W*(?:send (?:a )?(?:message|whatsapp) to|message|text|what'?s ?(?:up|app|that))\b/i;
 
 // What is asked most, and is short enough to be misheard
@@ -249,7 +254,7 @@ async function understand(given, isNamed) {
     const both = [...await whoIsMeant(heard, [], choices), ...await whoIsMeant(heard, [call], choices)];
     said.choice = both.sort((a, b) => b.sum - a.sum).slice(0, 2);
   }
-  if (names.length && sound.length < 4.5 * RATE) {
+  if (names.length && sound.length < 7 * RATE) {
     let before = null;
     if (isNamed) {
       // "Hey Jarvis, call Myra" in one breath
@@ -264,6 +269,16 @@ async function understand(given, isNamed) {
     }
     const found = CALLS.exec(text);
     if (!before && found) before = numbered(` ${found[0].trim().replace(/^\W+/, "")}`);
+    else if (!before && ASKS_TO_CALL.test(text)) {
+      // The words in front are usual ones, so the likeliest of those is taken, however they were written.
+      const rows = CARRIERS.map(words => numbered(` ${words}`));
+      const chances = await weigh(heard, rows.map(row => [...row, END]));
+      const sums = rows.map((row, n) => row.reduce((sum, id, at) => sum + chances(n, at)(id), 0));
+      const best = sums.indexOf(Math.max(...sums));
+      said.near = 0;
+      said.carrier = sums[best];
+      if (sums[best] > CARRIER_IS_NEAR) before = rows[best];
+    }
     if (before) said.people = (await whoIsMeant(heard, before)).filter(({sum}) => sum + (said.near ?? 0) > LEAST_LIKELY);
   }
   if (!said.people.length && names.length && WRITES.test(text)) {

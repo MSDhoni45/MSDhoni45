@@ -162,6 +162,38 @@ async function doAtOnce({name, input, says, card}, text) {
   return /stopped/.test(answer);
 }
 
+// "The second one" is the second, so "one" counts last.
+const placeIn = words => /\b(?:third|three|teesra)\b/i.test(words) ? 2 : /\b(?:second|two|other|doosra|dusra)\b/i.test(words) ? 1 : /\b(?:first|one|yes|yeah|haan|pehla)\b/i.test(words) ? 0 : -1;
+
+// Whom Jarvis has asked about: "Rahul Verma or Rahul Singh?"
+let askedAbout = null;
+
+function hearWhom(words) {
+  // The answer to that question. Gives back the person, or null.
+  const people = askedAbout;
+  askedAbout = null;
+  if (!people) return null;
+  const place = placeIn(words);
+  if (people[place]) return people[place];
+  const said = wantsCall(words) || words.trim().replace(/[.!?]+$/, "");
+  const fits = contacts.find(said).filter(one => people.some(({name}) => name === one.name));
+  return fits[0] ?? null;
+}
+
+async function allowCalls(called) {
+  // The one permission a call needs. As soon as it is there, the call goes on by itself.
+  phone.allow("basics");
+  for (let n = 0; n < 60; n++) {
+    await new Promise(resolve => { setTimeout(resolve, 500); });
+    if (JSON.parse(phone.permissions()).calls) return ask(`Call ${called}`, {spoken: true});
+  }
+}
+
+function callNow(person) {
+  const number = person.numbers[0];
+  return doAtOnce({name: "call", input: {name: person.name, number}, says: `Calling ${person.name}.`}, "");
+}
+
 function helpCall(called) {
   // A call that didn't go by itself: says what is missing, or lets the owner choose. Returns whether that was all.
   if (!called) return false;
@@ -182,6 +214,30 @@ function helpCall(called) {
   }
   const only = contacts.only(called);
   const people = only?.numbers.length ? [only] : found;
+  if (phone && !JSON.parse(phone.permissions()).calls) {
+    tell(`Please allow phone calls once. Then I call ${called} myself.`);
+    allowCalls(called);
+    return true;
+  }
+  if (phone) {
+    // Without a touch: whoever is surely meant, or was called last. Otherwise the owner is asked, and just says the name.
+    const known = people.filter(({numbers}) => phone.isKnown(numbers[0]));
+    const one = known.length === 1 ? known[0] : contacts.lately(known);
+    if (one) {
+      callNow(one);
+      return true;
+    }
+    if (known.length) {
+      askedAbout = known.slice(0, 3);
+      lastWords = {spoken: true, inHindi: false};
+      const question = `${askedAbout.map(({name}) => name).join(", or ")}?`;
+      hush();
+      lastSentence = question;
+      showHint(question);
+      voice.say(question);
+      return true;
+    }
+  }
   if (ears.state === "on" && people.length === 1) {
     dial(people[0]);
     return true;
@@ -196,6 +252,10 @@ function helpCall(called) {
 }
 
 async function ask(text, {photos = [], spoken = false, heardAs = "", extra = "", others = []} = {}) {
+  if (askedAbout) {
+    const person = hearWhom(text);
+    if (person) return callNow(person);
+  }
   const act = !photos.length && !extra && !brain.isBusy ? atOnce(text, contacts) : null;
   if (act && await doAtOnce(act, text)) return;
   if (!act && !photos.length && !extra && !brain.isBusy && helpCall(wantsCall(text))) return;
@@ -314,7 +374,7 @@ function hearSaid({text, people, choice, writesTo = [], isNamed: wasNamed = fals
   if (choosable.length) {
     const was = choosable;
     choose([]);
-    const place = /\b(?:first|one|yes|yeah)\b/i.test(words) ? 0 : /\b(?:second|two|other)\b/i.test(words) ? 1 : /\b(?:third|three)\b/i.test(words) ? 2 : -1;
+    const place = placeIn(words);
     closeGoing();
     if (/^\W*(?:no|stop|cancel|nobody|nothing|close)\b/i.test(words)) return showHint("All right.");
     const meant = was[place] ?? (choice[0]?.sum > -9 ? was.find(({name}) => name === choice[0].owners[0]) : null);

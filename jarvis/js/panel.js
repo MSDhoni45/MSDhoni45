@@ -285,7 +285,11 @@ export class Panel {
   #always() {
     const status = this.#status();
     const address = `${location.origin}${location.pathname}#say=`;
-    this.#add(text("A page can't listen while it is closed, but the iPhone can. You set it up once, with iOS 18 or later."),
+    this.#add(heading("Calls without a touch"),
+      text("Apple lets only Siri call without a touch, not a page or another app. So let \"Hey Jarvis\" wake Siri. With iOS 18 or later, once:"),
+      list(["Open Settings, Accessibility, Vocal Shortcuts, and touch Set Up or Add Action.", "Choose Siri.", "Type Hey Jarvis, then say it three times."], "ol"),
+      text("Then say \"Hey Jarvis\", wait a moment, and say \"Call Myra\". It calls at once, also while other apps are open."),
+      heading("Or this Jarvis by its name"), text("This opens the page by voice. Use another name for it, such as \"Open Jarvis\". A call needs one touch here."),
       heading("1. Copy this address"), text(address, "small"), row(makeButton("main large", "Copy the address", async () => {
         try {
           await navigator.clipboard.writeText(address);
@@ -298,8 +302,8 @@ export class Panel {
         "Add the action URL Encode. It takes the dictated text by itself.", "Add the action Open URLs. Paste the address there, and directly behind it put URL Encoded Text, without a space.",
         "Touch the play button once, speak, and allow what the iPhone asks."], "ol"),
       heading("3. Give it its name"), list(["Open Settings, Accessibility, Vocal Shortcuts, and touch Set Up or Add Action.", "Choose the shortcut Jarvis.",
-        "Type Hey Jarvis, then say it three times."], "ol"),
-      text("From then on say \"Hey Jarvis\", wait a moment, and say \"Call\" and a name. Touch the button to call."),
+        "Type Open Jarvis, then say it three times."], "ol"),
+      text("From then on say \"Open Jarvis\", wait a moment, and say \"Call\" and a name. Touch the button to call."),
       text("The shortcut opens Safari, so give Jarvis your contacts there, too. Without iOS 18, say \"Hey Siri, Jarvis\" instead of step 3.", "small"),
       row(makeButton("", "Contacts", () => this.open("contacts"))));
   }
