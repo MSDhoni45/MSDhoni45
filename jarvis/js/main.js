@@ -543,7 +543,8 @@ watchPresses({
     else listener.letGoAtOnce();
   },
   tap() {
-    if (usesOpenEar() && ["on", "loading", "starting"].includes(ears.state) && !isBusy()) {
+    // A touch on an iPhone uses Apple's own recogniser, which knows songs and names better than the small one here.
+    if (usesOpenEar() && !(isFragile && listener.kind === "device") && ["on", "loading", "starting"].includes(ears.state) && !isBusy()) {
       // It listens anyway. A touch only says that the next words are for Jarvis.
       attend();
       refresh();
@@ -801,6 +802,9 @@ function takeOrder(words) {
   // Everything else waits in the line until the owner sends it.
   if (panel.isOpen) panel.close();
   if (!phone && wantsCall(words)) return helpCall(wantsCall(words), true);
+  // A song, an app, a search or a new page does no harm, so it goes at once. With a key, words cost money, so they wait.
+  const order = atOnce(words, contacts);
+  if (order?.isLoose || (!settings.claudeKey && isForClaude(words))) return ask(words, {spoken: true});
   bar.text = words;
   showHint("Touch the arrow to send it.");
 }
