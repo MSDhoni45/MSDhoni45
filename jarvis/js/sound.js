@@ -27,7 +27,17 @@ export function unlock() {
   restPlayer();
 }
 
+let isKept = false;
+
+export function keepMicrophone(is) {
+  // While the page listens all the time, nobody may switch the sound of an iPhone to something without a microphone.
+  isKept = false;
+  useSound(is ? "play-and-record" : "auto");
+  isKept = is;
+}
+
 export function useSound(type) {
+  if (isKept) return;
   // Only Safari has this. "playback" is heard with the silent switch on, and "play-and-record" goes with the microphone.
   try {
     if (navigator.audioSession) navigator.audioSession.type = type;

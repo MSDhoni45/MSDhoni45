@@ -6,6 +6,12 @@ import {phone} from "./phone.js";
 
 const SECONDS = 4;
 
+export function goTo({button: {href}}) {
+  // Opens the phone app or WhatsApp at once. An iPhone asks "Call ...?" itself, and no page can take that away.
+  const place = href.replace(/^https:\/\/wa\.me\/(\d+)\??/, (_, number) => `whatsapp://send?phone=${number}&`);
+  location.href = place;
+}
+
 export function offer(card) {
   // In a browser another app opens only by the owner's touch. So the button comes at once, large and alone.
   const box = make("dialog", "going");

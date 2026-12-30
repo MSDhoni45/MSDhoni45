@@ -16,6 +16,19 @@ export class Contacts {
     this.#keep = keep;
   }
 
+  get everybody() {
+    return this.#people.filter(({numbers}) => numbers.length).map(({name}) => name);
+  }
+
+  named(name) {
+    return this.#people.find(person => person.name === name) ?? null;
+  }
+
+  lately(people) {
+    // The one of these who was called last, or null
+    return people.filter(({name}) => this.#used[plain(name)]).sort((one, other) => this.#used[plain(other.name)] - this.#used[plain(one.name)])[0] ?? null;
+  }
+
   get count() {
     return this.#people.length;
   }

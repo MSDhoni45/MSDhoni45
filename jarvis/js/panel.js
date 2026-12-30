@@ -20,6 +20,7 @@ import {allTalks, askToStay, dropTalk, keepsNothing} from "./store.js";
 import {versionOf} from "./updates.js";
 import {outside} from "./view.js";
 import {canWake} from "./wake.js";
+import {canStayOpen} from "./open.js";
 import {bestVoices, deviceVoices} from "./voices.js";
 
 const KEY_PAGE = "https://platform.claude.com/keys/api-keys";
@@ -310,6 +311,8 @@ export class Panel {
     if (canWake) {
       this.#add(heading("Say its name"), toggle("Listen for \"Jarvis\"", (phone ? "Say \"Jarvis\" or \"Hey Jarvis\", wait for the sound, then speak. It works while "
         + `other apps are open, too, and uses some battery. ${isMacApp ? "" : isIPhoneApp ? "An iPhone doesn't let it come to the front, so you may have to touch its notification. If you swipe Jarvis away, it stops. " : "After the phone has been switched off, open Jarvis once. "}`
+        : canStayOpen && !settings.elevenKey ? "The microphone goes on by itself when you open Jarvis, and you just speak. After two quiet minutes only calls and other plain orders count, "
+          + "or what follows \"Jarvis\". It understands English. The screen stays on, which uses more battery. The first time it loads about 60 MB. "
         : (isFragile && !settings.elevenKey ? `On this ${thisDevice} it needs an ElevenLabs key, see below. ` : "") + "Say it, wait for the two notes, then speak. It works while Jarvis is open on the screen, which then stays on and uses "
         + "more battery. The first time it loads about 18 MB. ")
         + `The sound is checked on this ${thisDevice} only, until it hears the name.`, settings.wakeWord,

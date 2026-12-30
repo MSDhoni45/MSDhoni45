@@ -1,0 +1,181 @@
+// The ear that needs no touch: it opens with the page and stays open. The microphone is asked for once, its sound goes to
+// engine.js, and what comes back are whole sentences. Nothing of it leaves this device.
+
+import {canRecord, isAndroid, isIOS} from "./device.js";
+import {phone} from "./phone.js";
+import {keepMicrophone, levelOf, Resampler} from "./sound.js";
+import {scriptAddress} from "./updates.js";
+
+const RATE = 16_000;
+const FOLDER = new URL("../wake/", import.meta.url).href;
+const TRY_AGAIN_AFTER = 3000;
+const LONGEST_WAKING = 1500;
+// Without the filters for phone calls: they cost sounds that tell one name from another, and they make an iPhone's own voice quiet.
+const SOUND_WANTED = {audio: {channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: true}};
+
+export const canStayOpen = !phone && canRecord && typeof WebAssembly === "object" && Boolean(window.Worker) && (isIOS || isAndroid);
+
+export class OpenEar {
+  // off, starting, loading (the first time, about 60 MB), on, blocked (the owner has to touch the screen once or allow the
+  // microphone) or failed
+  state = "off";
+  isSpeaking = false;
+
+  #calls;
+  #isWanted = false;
+  #turn = 0;
+  #context = null;
+  #stream = null;
+  #lock = null;
+  #engine = null;
+  #isReady = false;
+  #isDeaf = false;
+  #names = [];
+
+  constructor(calls) {
+    // calls: onChange(), onLevel(value), onSaid(what), onName()
+    this.#calls = calls;
+  }
+
+  want(isWanted) {
+    if (this.#isWanted === isWanted || this.state === "failed") return;
+    this.#isWanted = isWanted;
+    if (isWanted) this.#start();
+    else this.#stop();
+  }
+
+  touched() {
+    if (this.#isWanted && this.state === "blocked") this.#start();
+    else if (this.#context && this.#context.state !== "running") this.#context.resume().catch(() => {});
+  }
+
+  know(names) {
+    this.#names = names;
+    if (this.#isReady) this.#engine.postMessage({kind: "names", names});
+  }
+
+  choose(names) {
+    this.#engine?.postMessage({kind: "choices", names});
+  }
+
+  beDeaf(is) {
+    // While Jarvis speaks. The microphone is silent then, too, because an iPhone makes its voice quiet beside one.
+    if (this.#isDeaf === is) return;
+    this.#isDeaf = is;
+    this.#stream?.getTracks().forEach(track => { track.enabled = !is; });
+    this.#engine?.postMessage({kind: "deaf", is});
+  }
+
+  #think() {
+    if (this.#engine) return;
+    this.#engine = new Worker(scriptAddress("js/engine.js"), {type: "module"});
+    this.#engine.onerror = () => this.#fail();
+    this.#engine.onmessage = ({data}) => {
+      if (data.kind === "ready") {
+        this.#isReady = true;
+        this.know(this.#names);
+        if (this.#context) this.#set("on");
+      } else if (data.kind === "failed") {
+        this.#fail();
+      } else if (data.kind === "name") {
+        this.#calls.onName();
+      } else if (data.kind === "said") {
+        this.#speaks(false);
+        this.#calls.onSaid(data);
+      } else if (data.kind === "speaking" || data.kind === "nothing") {
+        this.#speaks(data.kind === "speaking");
+      }
+    };
+    this.#engine.postMessage({kind: "begin", folder: FOLDER});
+  }
+
+  #speaks(is) {
+    this.isSpeaking = is;
+    this.#calls.onChange();
+  }
+
+  #fail() {
+    // Then the page listens the old way, with a touch.
+    this.#stop();
+    this.#engine?.terminate();
+    this.#engine = null;
+    this.#set("failed");
+  }
+
+  async #start() {
+    const turn = ++this.#turn;
+    const isOld = () => turn !== this.#turn;
+    this.#set("starting");
+    let [context, stream] = [null, null];
+    try {
+      this.#think();
+      keepMicrophone(true);
+      stream = await navigator.mediaDevices.getUserMedia(SOUND_WANTED);
+      if (isOld()) return close(null, stream);
+      // Made after the microphone is on, because then an iPhone lets it run without a touch.
+      context = new AudioContext();
+      await Promise.race([context.resume(), new Promise(resolve => { setTimeout(resolve, LONGEST_WAKING); })]);
+      if (!isOld() && context.state !== "running") throw new DOMException("Needs a touch", "NotAllowedError");
+      await context.audioWorklet.addModule(scriptAddress("js/mic.js"));
+      if (isOld()) return close(context, stream);
+      const microphone = new AudioWorkletNode(context, "microphone", {numberOfOutputs: 0});
+      const resampler = new Resampler(context.sampleRate, RATE);
+      microphone.port.onmessage = ({data}) => {
+        if (isOld() || this.#isDeaf) return;
+        const samples = resampler.push(data);
+        this.#calls.onLevel(levelOf(samples));
+        this.#engine?.postMessage({kind: "sound", samples});
+      };
+      context.createMediaStreamSource(stream).connect(microphone);
+      stream.getTracks().forEach(track => { track.enabled = !this.#isDeaf; });
+      // A phone call or another app has taken the microphone.
+      stream.getTracks()[0].onended = () => { if (!isOld()) this.#again(); };
+      context.onstatechange = () => { if (!isOld() && context.state === "interrupted") context.resume().catch(() => {}); };
+      [this.#context, this.#stream] = [context, stream];
+      this.#set(this.#isReady ? "on" : "loading");
+      this.#stayAwake(isOld);
+    } catch (error) {
+      close(context, stream);
+      if (isOld()) return;
+      this.#set("blocked");
+      if (error.name !== "NotAllowedError") setTimeout(() => { if (!isOld() && this.state === "blocked") this.#again(); }, TRY_AGAIN_AFTER);
+    }
+  }
+
+  #again() {
+    this.#stop();
+    if (this.#isWanted) this.#start();
+  }
+
+  async #stayAwake(isOld) {
+    // When the screen goes dark, a phone stops the page and with it the listening.
+    try {
+      const lock = await navigator.wakeLock?.request("screen");
+      if (isOld()) lock?.release();
+      else this.#lock = lock;
+    } catch {
+      // Low battery, for example. Then the screen goes dark as usual.
+    }
+  }
+
+  #stop() {
+    this.#turn++;
+    this.#lock?.release().catch(() => {});
+    close(this.#context, this.#stream);
+    [this.#context, this.#stream, this.#lock] = [null, null, null];
+    this.isSpeaking = false;
+    keepMicrophone(false);
+    this.#set("off");
+  }
+
+  #set(state) {
+    if (this.state === state) return;
+    this.state = state;
+    this.#calls.onChange();
+  }
+}
+
+function close(context, stream) {
+  stream?.getTracks().forEach(track => { track.onended = null; track.stop(); });
+  if (context && context.state !== "closed") context.close().catch(() => {});
+}
