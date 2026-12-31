@@ -100,13 +100,17 @@ const plainName = name => name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
 
 const shaped = name => name.split(" ").map(word => word[0].toUpperCase() + (word === word.toUpperCase() ? word.slice(1).toLowerCase() : word.slice(1))).join(" ");
 
+const TITLE = /^(?:(?:mr|mrs|ms|miss|dr|er|prof|sir|adv|ca|shri|smt|md)\b[.\s]*)+/i;
+
 function learn(given) {
   // Every contact by the whole name and by the first one. Several people may share a first name.
   const known = new Map();
   for (const name of given) {
     const whole = plainName(name);
     if (whole.length < 2) continue;
-    for (const label of new Set([whole, whole.split(" ")[0]])) {
+    // "Mr Nout" is "Mr Nout" or "Nout", never "Mr".
+    const own = whole.replace(TITLE, "") || whole;
+    for (const label of new Set([whole, own, own.split(" ")[0]])) {
       if (label.length < 2) continue;
       for (const spelt of [shaped(label), ...NAMES_LIKE[shaped(label)] ?? []]) {
         const ids = numbered(` ${spelt}`)?.slice(0, 10);
@@ -233,9 +237,10 @@ const WRITES = /^\W*(?:send (?:a )?(?:message|whatsapp) to|message|text|what'?s 
 const PHRASES = ["What's the time?", "What time is it?", "What's the date today?", "What's the weather today?", "Open WhatsApp.", "Stop."];
 const PHRASE_IS_NEAR = 4.5;
 
-async function plainPhrase(heard, ids) {
-  // One of these, if it is nearly as likely as the words that were found
-  const rows = [ids, ...PHRASES.map(phrase => numbered(` ${phrase}`))];
+async function plainPhrase(heard, ids, isBehindName) {
+  // One of these, if it is nearly as likely as the words that were found. Behind the name it is compared with the name in front:
+  // "Hey Jarvis" alone was taken for "Stop" otherwise.
+  const rows = [ids, ...PHRASES.map(phrase => numbered(isBehindName ? ` Hey Jarvis, ${phrase[0].toLowerCase()}${phrase.slice(1)}` : ` ${phrase}`))];
   const chances = await weigh(heard, rows.map(row => [...row, END]));
   const [free, ...sums] = rows.map((row, n) => row.reduce((sum, id, at) => sum + chances(n, at)(id), 0));
   const best = sums.indexOf(Math.max(...sums));
@@ -323,11 +328,48 @@ async function whomToPay(heard, sound, text, isNamed) {
   return {text: `pay ${how} rupees to ${people[0]?.label ?? (rest.replace(/[.!?,]+$/, "").trim() || "somebody")}`, pays: {amount: how, isSure, people}};
 }
 
+// Its name and nothing more. Without these to compare with, "Hello Jarvis" fits "Call James" best of all that is known.
+const GREETINGS = ["Hey Jarvis", "Hey, Jarvis", "Hi Jarvis", "Hi, Jarvis", "Hello Jarvis", "Hello, Jarvis", "Jarvis", "Okay Jarvis", "Okay, Jarvis", "Hello, hello, Jarvis", "Hello", "Hello, hello"];
+// The ear for the name knows "Hey Jarvis" only. Ordinary talk stays below -18 here, and the name with any greeting is mostly above -13.
+const NAME_FITS = -13.5;
+const ALONE = {named: -13.5, hello: -8.6};
+const LONGEST_NAME = 1.85 * RATE;
+const LONGEST_HELLO = 1.3 * RATE;
+const ONLY_NAME = /^\W*(?:(?:hey|hi|hello|hallo|ok|okay)\b\W*)*(?:[jtdgc]\w{1,5}(?:s|z|se)\b\W*)?$/i;
+
+async function howMuchAGreeting(heard) {
+  // sum: the likeliest greeting up to its very end; if an order follows the name, the end is unlikely there. name: how well its
+  // name fits the beginning, whatever comes behind.
+  const [stop, comma] = [numbers.get("."), numbers.get(",")];
+  const rows = GREETINGS.map(words => numbered(` ${words}`));
+  const chances = await weigh(heard, rows.map(row => [...row, stop, END]));
+  const begun = rows.map((row, n) => row.reduce((sum, id, at) => sum + chances(n, at)(id), 0));
+  const sums = rows.map((row, n) => begun[n] + chances(n, row.length)(stop) + chances(n, row.length + 1)(END));
+  const best = sums.indexOf(Math.max(...sums));
+  return {sum: sums[best], words: GREETINGS[best], name: Math.max(...rows.map((row, n) => GREETINGS[n].endsWith("Jarvis") ? begun[n] + chances(n, row.length)(comma) : -Infinity))};
+}
+
+async function isOnlyItsName(greeting, sound, heard, free, isNamed) {
+  if (/\bcall|\bstop|\bplay|\bopen/i.test(free)) return false;
+  if (!isNamed) return /^Hello/.test(greeting.words) && greeting.sum > ALONE.hello && sound.length < LONGEST_HELLO;
+  if (ONLY_NAME.test(free) && sound.length < 1.4 * LONGEST_NAME) return true;
+  if (sound.length > LONGEST_NAME || greeting.sum < ALONE.named) return false;
+  // "Hey Jarvis, stop" is as short.
+  return !await plainPhrase(heard, numbered(" Hey Jarvis,"), true);
+}
+
 async function understand(given, isNamed) {
   const began = performance.now();
   const sound = louder(given);
   let {text, ids, heard} = await write(sound);
   // The name was heard for sure, so the rest is written once more from there. Otherwise a misheard name spoils what follows.
+  if (sound.length < 9 * RATE) {
+    const greeting = await howMuchAGreeting(heard);
+    isNamed ||= greeting.name > NAME_FITS;
+    if (await isOnlyItsName(greeting, sound, heard, text, isNamed)) {
+      return {kind: "said", isGreeting: true, isNamed, text: isNamed ? "Hey Jarvis" : "Hello", seconds: sound.length / RATE, people: [], choice: [], took: Math.round(performance.now() - began)};
+    }
+  }
   const isName = isNamed && sound.length > 1.2 * RATE;
   if (isName && !/^\W*hey,? jarvis\b/i.test(text)) ({text, ids} = await write(sound, numbered(" Hey Jarvis,"), heard));
   const paid = payment => ({kind: "said", people: [], choice: [], isNamed, seconds: sound.length / RATE, ...payment, took: Math.round(performance.now() - began)});
@@ -387,7 +429,7 @@ async function understand(given, isNamed) {
     // Where no name is clear, the owner chooses in WhatsApp. A wrong one would be worse.
     said.text = `${isNamed ? "Hey Jarvis, " : ""}${sends.replace(/^.*\b(?=(?:send|sent|write|message)\b)/i, "").replace(/^sent/i, "send")} ${isClear ? best.owners.length === 1 ? best.owners[0] : best.label : "somebody"}${/\b(?:what'?s|app|up)\b/i.test(text.slice(sends.length)) ? " on WhatsApp" : ""}`;
   }
-  if (!said.people.length && !said.writesTo?.length && said.text === text && ids.length && sound.length < 2.6 * RATE) said.text = await plainPhrase(heard, ids) || text;
+  if (!said.people.length && !said.writesTo?.length && said.text === text && ids.length && sound.length < 2.6 * RATE) said.text = await plainPhrase(heard, ids, isName) || text;
   said.took = Math.round(performance.now() - began);
   return said;
 }

@@ -73,6 +73,12 @@ function titleOf(words) {
   return known && who.split(/\s+/).some(word => word.length > 2 && known.includes(letters(word))) ? title : "";
 }
 
+export function anySong() {
+  // For "play a song": one of those whose video is known, so that it starts by itself
+  const all = SONGS.filter(title => VIDEOS.has(title.toLowerCase()));
+  return all[Math.floor(Math.random() * all.length)];
+}
+
 export function songAddress(words) {
   // The very video, or for any other song YouTube's own list, where the right one stands on top. The first hit of another
   // search engine was sometimes another song, or one that is gone.

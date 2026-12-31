@@ -67,10 +67,9 @@ export class OpenEar {
   }
 
   beDeaf(is) {
-    // While Jarvis speaks. The microphone is silent then, too, because an iPhone makes its voice quiet beside one.
+    // While Jarvis speaks. It still listens for its name then, so that it can be interrupted, but for nothing else.
     if (this.#isDeaf === is) return;
     this.#isDeaf = is;
-    this.#stream?.getTracks().forEach(track => { track.enabled = !is; });
     this.#engine?.postMessage({kind: "deaf", is});
   }
 
@@ -86,7 +85,7 @@ export class OpenEar {
       } else if (data.kind === "failed") {
         this.#fail();
       } else if (data.kind === "name") {
-        this.#calls.onName();
+        this.#calls.onName(data.isShort);
       } else if (data.kind === "said") {
         this.#speaks(false);
         this.#calls.onSaid(data);
@@ -131,13 +130,12 @@ export class OpenEar {
       const resampler = new Resampler(context.sampleRate, RATE);
       microphone.port.onmessage = ({data}) => {
         this.#heardAt = Date.now();
-        if (isOld() || this.#isDeaf) return;
+        if (isOld()) return;
         const samples = resampler.push(data);
-        this.#calls.onLevel(levelOf(samples));
+        if (!this.#isDeaf) this.#calls.onLevel(levelOf(samples));
         this.#engine?.postMessage({kind: "sound", samples});
       };
       context.createMediaStreamSource(stream).connect(microphone);
-      stream.getTracks().forEach(track => { track.enabled = !this.#isDeaf; });
       // A phone call or another app has taken the microphone.
       stream.getTracks()[0].onended = () => { if (!isOld()) this.#again(); };
       context.onstatechange = () => { if (!isOld() && context.state === "interrupted") context.resume().catch(() => {}); };
@@ -160,7 +158,7 @@ export class OpenEar {
     const clock = setInterval(() => {
       if (isOld()) return clearInterval(clock);
       const [track] = this.#stream?.getTracks() ?? [];
-      silent = Date.now() - this.#heardAt > 4000 || (track?.muted && !this.#isDeaf) ? silent + 1 : 0;
+      silent = Date.now() - this.#heardAt > 4000 || track?.muted ? silent + 1 : 0;
       if (silent === 1) this.#context?.resume().catch(() => {});
       if (silent < 3 || document.hidden) return;
       clearInterval(clock);

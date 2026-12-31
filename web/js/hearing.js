@@ -85,3 +85,8 @@ export function withoutClaude(text, phone) {
   if (phone && /\bbattery\b|बैटरी/i.test(text)) return `The battery is at ${phone.battery().split(",")[0]} percent.`;
   return /^\W*(?:hello|hi|hey|namaste|are you there|can you hear me|नमस्ते)\W*$/i.test(text) ? "Yes sir, I can hear you." : "";
 }
+
+// "Hey James", "Hey Java" and "Hello Travis" are what recognisers make of its name behind a greeting.
+const LIKE_ITS_NAME = /^\W*(?:hey|hi|hello|hallo|okay|ok)\W+(?:jarvis|jarvi|jarves|jervis|javis|java|javas|jarvie|james|jams|jamis|travis|darvis|tarvis|charvis|chavis|jobs|jaws|jars|job is|jar vis|service)\b/i;
+
+export const asItsName = words => words.replace(LIKE_ITS_NAME, "Hey Jarvis");
