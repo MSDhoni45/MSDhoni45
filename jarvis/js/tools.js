@@ -13,7 +13,7 @@ import {aVideo, everyday, tidied} from "./everyday.js";
 import {goesAhead} from "./going.js";
 import {NotRemembered} from "./memory.js";
 import {isMacApp, lookAt, phone, sentByPhone} from "./phone.js";
-import {factsOf, readSite} from "./reader.js";
+import {factsOf, findPhotos, readSite} from "./reader.js";
 import {untrusted} from "./prompts.js";
 import {isRecording, record, stopRecording} from "./record.js";
 import {timeLeft, whenDue} from "./reminders.js";
@@ -336,6 +336,19 @@ const TOOLS = [
       const found = await lookAt({address: button.href});
       if (!found || found.error) throw new Refused(`The page couldn't be shown: ${found?.error ?? "unknown"}. Try web_fetch.`);
       return {text: untrusted(button.href, found.facts), picture: found.picture, more: found.more};
+    },
+  },
+  {
+    name: "find_photos",
+    description: "Finds real photos that may be used freely in a website, also in a shop, with their addresses for an img. Use it whenever a page needs photos and the owner "
+      + "has given none. Search for things in two or three plain English words, such as \"leather handbag\", one search for each kind of thing.",
+    input: {words: text("What the photo shows")},
+    needs: ["words"],
+    label: input => ["Looking for photos of", input.words ?? ""],
+    run: async ({words}) => {
+      const all = await findPhotos(words);
+      if (!all.length) throw new Refused("No free photos were found for that. Try other words, or design the place without a photo.");
+      return untrusted("the photo search", all.map(({address, title, by}) => `${address} | ${title}${by ? ` | credit: ${by}` : ""}`).join("\n"));
     },
   },
   {

@@ -89,6 +89,26 @@ export function factsOf({doc, address, title}) {
     ...(fonts.length ? [`Fonts: ${fonts.join(" ")}`] : []), `Pictures:\n${pictures.join("\n") || "none"}`, `Page:\n${copy.innerHTML.replace(/\s+/g, " ").slice(0, LONGEST_FACTS)}`].join("\n");
 }
 
+const plain = html => new DOMParser().parseFromString(inert(String(html ?? "")), "text/html").body.textContent.trim().slice(0, 120);
+
+export async function findPhotos(words) {
+  // Photos that anybody may use, also in a shop: [{address, title, by}]. Openverse first, then Wikimedia Commons.
+  const ask = async address => {
+    const answer = await fetch(address, {signal: AbortSignal.timeout(9000), credentials: "omit", referrerPolicy: "no-referrer"});
+    if (!answer.ok) throw new Error(String(answer.status));
+    return answer.json();
+  };
+  const base = isTrial ? `${location.origin}/trial/photos/` : "https://";
+  const found = await Promise.allSettled([
+    ask(`${base}api.openverse.org/v1/images/?${new URLSearchParams({q: words, license: "cc0,pdm,by", category: "photograph", page_size: 12})}`).then(({results = []}) => results.map(one =>
+      ({address: one.url, title: plain(one.title), by: one.license === "by" ? `${plain(one.creator)}, CC BY ${one.license_version}` : ""}))),
+    ask(`${base}commons.wikimedia.org/w/api.php?${new URLSearchParams({action: "query", generator: "search", gsrnamespace: 6, gsrlimit: 12, gsrsearch: `filetype:bitmap ${words}`, prop: "imageinfo", iiprop: "url|extmetadata", iiurlwidth: 1000, format: "json", origin: "*"})}`).then(({query}) =>
+      Object.values(query?.pages ?? {}).map(({title, imageinfo: [one] = []}) => ({address: one?.thumburl, title: plain(title).replace(/^File:|\.\w+$/g, ""), license: plain(one?.extmetadata?.LicenseShortName?.value), artist: plain(one?.extmetadata?.Artist?.value)}))
+        .filter(({license}) => /^(?:cc0|public domain|cc by \d)/i.test(license)).map(({license, artist, ...one}) => ({...one, by: /^cc by/i.test(license) ? `${artist}, ${license}` : ""}))),
+  ]);
+  return found.flatMap(({value = []}) => value).filter(({address}) => address?.startsWith("https://")).slice(0, 20);
+}
+
 export async function findVideo(words) {
   // The first video YouTube shows for these words, as its address, or "" if that takes too long
   try {

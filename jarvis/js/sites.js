@@ -36,6 +36,14 @@ export class Sites {
     return site;
   }
 
+  addPhotos(site, photos) {
+    // Gives back the short addresses that stand for them in the page.
+    const from = (site.photos ??= []).length;
+    site.photos = [...site.photos, ...photos];
+    this.#save();
+    return photos.map((_, n) => `https://photo.invalid/${from + n + 1}.jpg`);
+  }
+
   rewrite(site, html) {
     site.html = whole(html);
     site.at = Date.now();
@@ -56,7 +64,7 @@ export class Sites {
 
   #save() {
     // Copies of whole sites are large, so only the newest few of those stay.
-    let left = 6_000_000;
+    let left = 60_000_000;
     this.#sites = this.#sites.filter((site, n) => (left -= site.html.length + (site.photos ?? []).join("").length) > 0 || n === 0);
     this.#keep({sites: this.#sites});
   }

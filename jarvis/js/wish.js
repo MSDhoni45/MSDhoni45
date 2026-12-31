@@ -28,6 +28,12 @@ export function addressIn(words) {
   // The owner's own one, however it was heard: "Inflanexus", "Influenex", "influ nexus"
   if (/\binfl\w{0,4}[\s-]?n[ei]x\w*/i.test(words)) return "https://www.influnexus.com";
   const [, host, path = ""] = ADDRESS.exec(words) ?? [];
+  if (!host) {
+    // "Copy the Zara website", "copy the website of Zara"
+    const [, one, other] = /\b(?:copy|clone|replicate|like|same as)\s+(?:the\s+)?(?:(?:web ?site|site|page)\s+(?:of|from)\s+([a-z0-9]{3,20})\b|([a-z0-9]{3,20})(?:['’]s)?\s+(?:web ?site|site|page)\b)/i.exec(words) ?? [];
+    const brand = (one ?? other ?? "").toLowerCase();
+    return brand && !/^(?:this|that|the|same|old|new|whole|entire|exact|their|his|her|its|another|other|good|nice|modern|simple|landing|home|web|first|any|some|shop|store|company|business|portfolio)$/.test(brand) ? `https://www.${brand}.com` : "";
+  }
   return host ? `https://${host.toLowerCase().replace(/ dot /g, ".")}${path.replace(/[.,!?]+$/, "")}` : "";
 }
 

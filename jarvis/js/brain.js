@@ -24,6 +24,10 @@ const LONGEST_PLAIN = 150_000;
 export const TOO_LONG_AGO = 8 * 3600_000;
 const MOMENT = 2000;
 const STRONGER = "claude-opus-5-6";
+// For websites: nearly as good, and the owner waits much less for it.
+const BUILDER = "claude-sonnet-5-6";
+// Goes up whenever the instructions or tools change, so that conversations from before get the new ones.
+const RULES = 24;
 const PLANNING = /\b(?:business|company|startup|marketing|launch|content)\s+(?:plan|strategy|idea|ideas|model)\b|\bhow (?:to|do i|can i|could i) (?:build|start|make|create)\b.*\b(?:company|startup|business|app|platform|product|like)\b/i;
 export const BUILDING = /\b(?:web\s?-?site|web\s?-?page|landing\s?-?page|home\s?-?page|portfolio page)\b|वेबसाइट|वेब साइट/i;
 const TITLE_LENGTH = 80;
@@ -90,7 +94,10 @@ export class Brain {
   open(record) {
     // Takes up a conversation that was kept.
     this.startOver();
-    this.#talk = {record, history: History.from(record.history), hasReply: true, refusals: 0, size: 0};
+    const isOld = record.rules !== RULES;
+    const history = isOld ? History.renewed(record.history, {system: systemPrompt(this.#memory.facts), tools: schemas}) : History.from(record.history);
+    record.rules = RULES;
+    this.#talk = {record, history, hasReply: true, refusals: 0, size: 0};
     this.#screen.show(record.turns);
   }
 
@@ -155,7 +162,7 @@ export class Brain {
     else if (old && this.#isPlain && old.size > LONGEST_PLAIN) this.#leave(VERY_LONG);
     const {model} = this.#settings;
     this.#talk ??= {
-      record: {id: crypto.randomUUID(), changed: Date.now(), title: (request.text || "A photo").slice(0, TITLE_LENGTH), turns: []},
+      record: {id: crypto.randomUUID(), rules: RULES, changed: Date.now(), title: (request.text || "A photo").slice(0, TITLE_LENGTH), turns: []},
       history: new History({model, system: systemPrompt(this.#memory.facts), tools: schemas, isPlain: this.#isPlain}),
       hasReply: false, refusals: 0, size: 0,
     };
@@ -164,7 +171,7 @@ export class Brain {
     const isBig = BUILDING.test(request.text) || request.isBuilding || PLANNING.test(request.text);
     if (BUILDING.test(request.text) || request.isBuilding) this.#talk.isBuilding = true;
     else if (request.text.length > 12 && this.#talk.isBuilding && !/\b(?:page|site|colou?r|section|button|header|footer|font|design|picture|image|change|make|add|remove|logo|text)\b/i.test(request.text)) this.#talk.isBuilding = false;
-    request.talk.history.use((isBig || this.#talk.isBuilding) && this.#settings.isStrongForBig && model === STANDARD_MODEL ? STRONGER : model);
+    request.talk.history.use((isBig || this.#talk.isBuilding) && this.#settings.isStrongForBig && model === STANDARD_MODEL ? this.#talk.isBuilding ? BUILDER : STRONGER : model);
   }
 
   #leave(hint) {
@@ -219,7 +226,7 @@ export class Brain {
     this.#startStretch(request);
     const {claudeKey} = this.#settings;
     // A page that is to look good is worth more thought than the weather.
-    const effort = request.talk.isBuilding ? request.isFirstDraft ? "low" : "medium" : this.#settings.effort;
+    const effort = request.talk.isBuilding ? "low" : this.#settings.effort;
     return call(claudeKey, {...request.talk.history.toKeep(), effort}, request.stopper.signal, item => this.#take(request, item));
   }
 

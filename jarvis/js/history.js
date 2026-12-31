@@ -37,6 +37,20 @@ export class History {
     return history;
   }
 
+  static renewed(kept, {system, tools}) {
+    // A conversation from an older Jarvis. Its replies belong to the old instructions and tools, so only what was said goes on.
+    const messages = [];
+    for (const {role, content} of kept.messages ?? []) {
+      const said = role === "assistant" ? visibleText(content) : content.filter(block => block.type === "text").map(block => block.text).join("\n");
+      if (!said.trim()) continue;
+      if (messages.at(-1)?.role === role) messages.at(-1).content[0].text += `\n\n${said}`;
+      else messages.push({role, content: [words(said)]});
+    }
+    if (messages[0]?.role === "assistant") messages.shift();
+    if (messages.at(-1)?.role === "user") messages.push({role: "assistant", content: [words(CLOSED)]});
+    return new History({model: kept.model, system, tools, messages, isPlain: kept.isPlain});
+  }
+
   toKeep() {
     const {model, system, tools, messages, container, isPlain} = this;
     return {model, system, tools, messages, container, isPlain};

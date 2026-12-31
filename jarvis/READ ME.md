@@ -48,7 +48,8 @@ Both ways cost nothing. Choose one. Afterwards you have an address that you can 
   key, your conversations or anything else of yours, because none of it is in this folder: it stays on each device.
 - Never write a key into one of these files. Everything in the folder is public.
 - The app sends what people say to Anthropic (and to ElevenLabs, if they put in a key for it). To copy a website, or to find a
-  song on YouTube, the address of that page or the name of the song goes to Jina Reader (r.jina.ai), and nothing else does.
+  song on YouTube, the address of that page or the name of the song goes to Jina Reader (r.jina.ai). Search words
+  for free photos go to Openverse and Wikimedia Commons. Nothing else does.
 
 ### A new version
 

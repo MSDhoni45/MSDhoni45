@@ -146,7 +146,11 @@ const brain = new Brain({
     onWrites: (tool, json) => studio.write(tool, json), onStep: (doing, what) => studio.step(doing, what), onEnd: endOfBuilding, onText: words => studio.say(words)},
 });
 
-const ABOUT_A_PAGE = /\b(?:page|site|colou?rs?|section|button|header|footer|menu|font|design|picture|image|change|make|add|remove|logo|text|title|bigger|smaller|darker|lighter|carry on|continue|finish|go on|hero|background|move|replace)\b/i;
+// Goes on with the page made last, asks for another one, or is only a question
+const GOES_ON = /\b(?:change|make|use|copy|add|remove|replace|put|update|same|lower|raise|increase|decrease|reduce)\b.*\b(?:web ?sites?|pages?|shop|store|photos?|images?|pictures?|design|colou?rs?|rates?|prices?|products?|section|button|header|footer|font|logo)\b/i;
+const NEW_ONE = /\b(?:new|another|different|second|next)\s+(?:web ?site|site|page|shop|store|one)\b/i;
+const ASKS_SOMETHING = /^\W*(?:what|who|when|where|why|how|which|is|are|does|did)\b/i;
+const ABOUT_A_PAGE = /\b(?:prices?|rates?|photos?|images|products?|same|page|site|colou?rs?|section|button|header|footer|menu|font|design|picture|image|change|make|add|remove|logo|text|title|bigger|smaller|darker|lighter|carry on|continue|finish|go on|hero|background|move|replace)\b/i;
 const isBuilding = () => brain.isBusy && studio.isRunning;
 
 // Websites
@@ -395,8 +399,14 @@ async function ask(text, {photos = [], spoken = false, heardAs = "", extra = "",
     return brief.hear(text);
   }
   if (choosable.length && !extra && answerWhom(text)) return;
-  const wish = !extra && !photos.length && !brain.isBusy ? wishIn(text) : null;
-  if (wish) return startSite(wish, spoken);
+  if (brain.isBusy && !isBuilding() && /^\W*(?:(?:hey\W+)?jarvis\W+)?(?:stop|cancel|enough|be quiet|ruk|ruko|bas|chup|रुको|बस)(?:\s+(?:it|please|now|jao))?\W*$/i.test(text)) return stopEverything();
+  // Words about the page that was just made belong to it, even if it was closed.
+  const lately = !studio.site && !isBuilding() && settings.claudeKey && !ASKS_SOMETHING.test(text) && GOES_ON.test(text) && !NEW_ONE.test(text)
+    ? sites.all.find(({at}) => Date.now() - at < TOO_LONG_AGO) : null;
+  const wish = !extra && !photos.length && !isBuilding() ? wishIn(text) : null;
+  const isAboutThis = (studio.site || lately) && !NEW_ONE.test(text) && /\b(?:same|this|it|its|these|also|and change|rates?|prices?)\b/i.test(text);
+  if (wish && !isAboutThis) return startSite(wish, spoken);
+  if (lately && (wish || !atOnce(text, contacts))) studio.show(lately);
   if (studio.site?.brief && !extra && !photos.length && !brain.isBusy) {
     const change = changed(studio.site.brief, text);
     if (change) return changeHere(studio.site, change);
@@ -409,9 +419,9 @@ async function ask(text, {photos = [], spoken = false, heardAs = "", extra = "",
   const code = fromCode(photos.find(photo => photo.code)?.code ?? "");
   const payment = !extra && !brain.isBusy ? wantsPay(text) : null;
   if (payment || (code && !settings.claudeKey)) return helpPay(payment ?? {who: code.name, amount: code.amount, app: "any"}, code);
-  const act = !photos.length && !extra && !brain.isBusy ? atOnce(text, contacts) : null;
+  const act = !photos.length && !extra && !isBuilding() ? atOnce(text, contacts) : null;
   if (act && await doAtOnce(act, text)) return;
-  if (!act && !photos.length && !extra && !brain.isBusy && helpCall(wantsCall(text))) return;
+  if (!act && !photos.length && !extra && helpCall(wantsCall(text))) return;
   const codes = photos.map(({code}) => code).filter(Boolean);
   if (codes.length) extra = [extra, untrusted("the QR code in the photo", codes.join("\n"))].filter(Boolean).join("\n");
   if (!settings.claudeKey) {
@@ -435,7 +445,19 @@ async function ask(text, {photos = [], spoken = false, heardAs = "", extra = "",
   if (wasBuilding && /^\W*(?:stop|cancel|enough|ruk|ruko|bas|रुको|बस)(?:\s+(?:it|please|now|jao))?\W*$/i.test(text)) return stopEverything();
   const draft = wasBuilding ? studio.keepDraft() : null;
   if (wasBuilding) brain.stop();
+  const isInterrupted = brain.isBusy && !wasBuilding;
+  if (isInterrupted) {
+    // The owner doesn't wait for the end of an answer to say more. What was asked isn't lost.
+    brain.stop();
+    extra = [extra, "The owner spoke while you were still busy with their last message, so that reply was cut off. Take both messages together and do what they want now, unless the new one replaces the old."].filter(Boolean).join("\n");
+  }
   const site = draft ?? studio.site;
+  if (photos.length && (site || BUILDING.test(text))) {
+    const pictures = photos.map(({data}) => `data:image/jpeg;base64,${data}`);
+    if (!site) sites.photosForNext = pictures;
+    const addresses = site ? sites.addPhotos(site, pictures) : pictures.map((_, n) => `https://photo.invalid/${n + 1}.jpg`);
+    extra = [extra, `In a website these photos of the owner's have the addresses ${addresses.join(", ")}, in this order. If they belong on the page, use them there.`].filter(Boolean).join("\n");
+  }
   if (site) {
     const isWhole = /<\/html>\s*$/i.test(site.html);
     const note = isWhole ? `The website ${site.id}, "${site.name}", is open on the screen, and the owner sees it. If their words are about it, change it with change_website.`
@@ -521,7 +543,7 @@ const ears = new OpenEar({
     if (voice.isSpeaking) {
       // "Hey Jarvis" in the middle of an answer: it stops and listens. Its own voice may say "Jarvis" alone.
       if (isShort || panel.isOpen) return;
-      stopEverything();
+      hush();
       hailed();
     }
     // No sound here: the owner may be in the middle of "Hey Jarvis, call Myra".
@@ -714,7 +736,8 @@ const wake = new (phone ? PhoneWakeEar : WakeEar)({onChange: refresh, onName(how
   if (listener.isOn) return;
   if (panel.isOpen) panel.close();
   if (isBuilding()) hush();
-  else if (isBusy()) stopEverything();
+  // What it is working on goes on while the owner speaks. Only their words decide what becomes of it.
+  else if (isBusy()) hush();
   wake.want(false);
   if (!phone) chime();
   begin(false);
@@ -740,16 +763,14 @@ watchPresses({
   down() {
     if (listener.isOn) press = "finish";
     else {
-      press = isBusy() && !isBuilding() ? "stop" : "talk";
-      if (isBuilding()) hush();
-      if (press === "stop") stopEverything();
+      // A touch never throws work away: Jarvis falls silent and listens. The square beside the line below stops it.
+      press = "talk";
+      if (isBusy()) hush();
       begin(true);
     }
   },
   up(wasLong) {
     if (press === "finish" || wasLong) listener.finish();
-    // A short touch while Jarvis was busy only stops it.
-    else if (press === "stop") listener.cancel();
     else listener.letGoAtOnce();
   },
   tap() {
@@ -760,8 +781,9 @@ watchPresses({
       refresh();
     } else if (listener.isOn) listener.finish();
     else if (isBusy() && !isBuilding()) {
-      stopEverything();
-      if (usesOpenEar()) hailed();
+      hush();
+      if (usesOpenEar() && listener.kind !== "device") hailed();
+      else begin(false);
     }
     else {
       hush();
@@ -778,15 +800,16 @@ function begin(isHeld, wasAsked = false) {
   phone?.hints?.(JSON.stringify([...readWords(settings.ownWords).map(({word}) => word), ...contacts.names(80)].slice(0, 100)));
   screen.removeNotice("ear");
   hintUntil = 0;
-  if (!wasAsked) withoutName = 0;
+  withoutName = wasAsked ? withoutName + 1 : 0;
   listener.start({isHeld, wasAsked});
 }
 
 function listenAgain() {
   // Jarvis has just asked something aloud, so the owner can answer without pressing.
   const isOver = !voice.isSpeaking && !brain.isBusy;
-  const hasAsked = isOver && lastWords.spoken && /[?？]["'”’)]*$/.test(lastSentence);
-  if (!hasAsked || !settings.listensAgain || document.hidden || panel.isOpen || get("alarm").open || !bar.isEmpty) return;
+  // After a question always, and otherwise a few times, so that a conversation needs no "Jarvis" before every sentence
+  const isMyTurn = isOver && lastWords.spoken && lastSentence && (/[?？]["'”’)]*$/.test(lastSentence) || withoutName < MOST_WITHOUT_NAME);
+  if (!isMyTurn || !settings.listensAgain || document.hidden || panel.isOpen || get("alarm").open || !bar.isEmpty) return;
   if (listener.kind === "eleven" || (listener.kind && !isFragile)) {
     lastSentence = "";
     begin(false, true);
@@ -834,8 +857,8 @@ function wordsFor(state) {
       ? `${TOUCH} the screen once, then say "Jarvis"` : listener.kind ? press : "Type below. This browser can't listen by itself.", "Talk to Jarvis"],
     opening: ["One moment", "The microphone is being switched on", "Cancel"],
     listening: ["Listening", listener.isHeld ? "Let go when you have finished" : "I notice when you have finished", "I have finished speaking"],
-    thinking: ["Thinking", `${TOUCH} to stop me`, "Stop Jarvis"],
-    speaking: ["Speaking", `${usesOpenEar() && ears.state === "on" ? `Say "Hey Jarvis" or ${TOUCH.toLowerCase()}` : TOUCH} to stop me${listener.canHold ? ", hold to interrupt" : ""}`, "Stop Jarvis"],
+    thinking: ["Thinking", `${TOUCH} and speak if you want to add something`, "Talk to Jarvis"],
+    speaking: ["Speaking", `${(usesOpenEar() && ears.state === "on") || wake.state === "on" ? `Say "Hey Jarvis" or ${TOUCH.toLowerCase()}` : TOUCH} to interrupt me`, "Interrupt Jarvis"],
     offline: ["No connection", "You can read here. I can answer when it is back.", "Talk to Jarvis"],
   }[state];
 }
