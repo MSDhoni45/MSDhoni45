@@ -5,10 +5,12 @@
 
 import {get, make, makeButton} from "./dom.js";
 import {phone} from "./phone.js";
-import {siteFile} from "./sites.js";
+import {filled, siteFile} from "./sites.js";
 import {giveFile} from "./actions.js";
 
-const DRAW_EVERY = 450;
+const DRAW_EVERY = 90;
+// A photo's short address may just be arriving, so the last signs wait.
+const HELD_BACK = 40;
 const LEAST_DRAFT = 150;
 
 export class Studio {
@@ -23,13 +25,17 @@ export class Studio {
   #site = null;
   #writing = null;          // {tool, name, id, html}: what is being written now
   #timer = 0;
+  #stream = null;           // {html, at}: what has gone into the frame so far
+  #isReady = false;
   #began = 0;
   #doing = "";
   #clock = 0;
   #follows = true;
   #isTrying = false;
+  #playing = null;
 
-  constructor({sites, onChange}) {
+  constructor({sites, onChange, onOther}) {
+    // onOther(site): the owner wants to see it in another look
     this.#sites = sites;
     this.#onChange = onChange;
     const head = make("header");
@@ -42,7 +48,8 @@ export class Studio {
     });
     this.tryButton = makeButton("", "Try it", () => this.#try());
     this.shareButton = makeButton("", "Share", () => this.#share());
-    head.append(words, this.codeButton, this.tryButton, this.shareButton, makeButton("", "Close", () => this.close()));
+    this.otherButton = makeButton("", "Other look", () => { if (this.#site) onOther(this.#site); });
+    head.append(words, this.otherButton, this.codeButton, this.tryButton, this.shareButton, makeButton("", "Close", () => this.close()));
     this.#code.hidden = true;
     this.#frame.title = "The website";
     this.#box.append(head, this.#frame, this.#code);
@@ -87,8 +94,7 @@ export class Studio {
   write(tool, json) {
     // json: the input of a tool as far as it has come. Only its beginning is there, so it is read by hand.
     if (!["make_website", "continue_website"].includes(tool)) return;
-    const html = textIn(json, "html");
-    if (html === null) return;
+    if (!this.#writing && !/"html"\s*:\s*"/.test(json)) return;
     if (!this.#writing) {
       const id = textIn(json, "id") ?? "";
       this.#writing = {tool, id, name: textIn(json, "name") ?? "Your website", html: ""};
@@ -99,16 +105,62 @@ export class Studio {
       if (tool === "make_website") this.#site = null;
       this.#title.textContent = tool === "make_website" ? this.#writing.name : this.#sites.find(id)?.name ?? "Your website";
     }
-    this.#writing.html = html;
+    // It is read only when it is drawn: reading all of it for each new word would slow everything down.
+    this.#writing.json = json;
     this.#doing = "Writing the page";
-    this.#timer ||= setTimeout(() => { this.#timer = 0; this.#draw(); this.#tell(); }, DRAW_EVERY);
+    this.#timer ||= setTimeout(() => { this.#timer = 0; this.#read(); this.#draw(); this.#tell(); }, DRAW_EVERY);
+  }
+
+  #read() {
+    if (this.#writing?.json) this.#writing.html = textIn(this.#writing.json, "html") ?? "";
+  }
+
+  async play(name, html, more = {}, seconds = 5) {
+    // Shows a page that is there already as it is put together, from the top. Gives back the site.
+    const isMine = this.#playing = {};
+    if (!this.#began) this.begin();
+    this.#stopTrying();
+    this.#follows = true;
+    this.#site = null;
+    this.#title.textContent = name;
+    this.#sites.photosForNext = more.photos ?? [];
+    this.#writing = {tool: "make_website", id: "", name, html: ""};
+    this.#doing = more.doing ?? "Building the page";
+    const start = performance.now();
+    // The style in the head shows nothing, so it goes in at once.
+    const head = Math.max(0, html.search(/<body\b/i));
+    for (let part = 0; part < 1 && this.#playing === isMine;) {
+      await new Promise(resolve => { setTimeout(resolve, DRAW_EVERY); });
+      if (this.#playing !== isMine) break;
+      part = Math.min(1, (performance.now() - start) / (seconds * 1000));
+      this.#writing.html = html.slice(0, Math.round(head + (html.length - head) * part));
+      this.#draw();
+      this.#tell();
+    }
+    if (this.#playing !== isMine) return null;
+    this.#playing = null;
+    const {doing, ...rest} = more;
+    const site = this.#sites.add(name, html, rest);
+    this.#sites.photosForNext = [];
+    this.show(site);
+    this.end(true);
+    return site;
   }
 
   show(site) {
     // A new state is finished.
+    clearTimeout(this.#timer);
+    this.#timer = 0;
+    // What has grown already stays as it stands, without another flash.
+    const isShown = this.#writing && this.#stream && !this.#isTrying && this.#full(site.html).startsWith(this.#stream.html.slice(0, this.#stream.at));
     this.#writing = null;
     this.#site = site;
     this.#open();
+    if (isShown && this.#pour(this.#full(site.html), true)) {
+      this.#title.textContent = site.name;
+      this.#drawCode(site.html);
+      return this.#tell();
+    }
     this.#title.textContent = site.name;
     this.#draw(true);
     this.#tell();
@@ -116,7 +168,9 @@ export class Studio {
 
   keepDraft() {
     // The owner has interrupted, or the reply broke off. What is there stays, as far as the last whole tag.
+    this.#read();
     const writing = this.#writing;
+    this.#playing = null;
     this.#writing = null;
     if (!writing || writing.html.length < LEAST_DRAFT) return null;
     const part = writing.html.slice(0, writing.html.lastIndexOf(">") + 1);
@@ -132,15 +186,17 @@ export class Studio {
     this.#began = 0;
     if (!isWhole) this.keepDraft();
     if (!this.#site) return this.close();
-    this.#draw(true);
+    if (!isWhole) this.#draw(true);
     const page = this.#isTrying ? null : this.#frame.contentDocument?.scrollingElement;
-    if (page && this.#follows) page.scrollTop = 0;
-    this.#status.textContent = /<\/html>\s*$/i.test(this.#site.html) ? "Ready. Say or type what to change." : "Stopped in the middle. Say \"carry on\" or what to change.";
+    if (page && this.#follows) page.scrollTo({top: 0, behavior: "smooth"});
+    this.#status.textContent = /<\/html>\s*$/i.test(this.#site.html) ? "Ready. Say what to change, or touch \"Other look\"." : "Stopped in the middle. Say \"carry on\" or what to change.";
   }
 
   close() {
     clearInterval(this.#clock);
     this.#began = 0;
+    this.#playing = null;
+    this.#writing = null;
     this.#stopTrying();
     this.#box.hidden = true;
     document.body.classList.remove("studio");
@@ -153,15 +209,19 @@ export class Studio {
     document.body.classList.add("studio");
     this.#frame.setAttribute("sandbox", "allow-same-origin");
     this.#frame.src = "stage.html";
-    this.#frame.onload = () => this.#prepare();
+    this.#isReady = false;
+    this.#frame.onload = () => { if (!this.#isReady) this.#prepare(); };
     this.#onChange();
   }
 
   #prepare() {
     if (this.#isTrying) return;
-    const inside = this.#frame.contentDocument;
-    if (!inside) return;
-    inside.documentElement.innerHTML = "<body></body>";
+    this.#stream = null;
+    this.#isReady = true;
+    this.#draw(true);
+  }
+
+  #listen(inside) {
     inside.addEventListener("click", event => {
       // Links of the page lead away from it, so only those within it work here.
       const link = event.target.closest?.("a[href]");
@@ -171,7 +231,36 @@ export class Studio {
       if (to.length > 1 && to.startsWith("#")) inside.getElementById(to.slice(1))?.scrollIntoView({behavior: "smooth"});
     });
     for (const kind of ["touchstart", "wheel"]) inside.addEventListener(kind, () => { this.#follows = false; }, {passive: true});
-    this.#draw(true);
+  }
+
+  #full(html) {
+    return filled(html, this.#site?.photos ?? this.#sites.photosForNext);
+  }
+
+  #pour(html, isWhole) {
+    // Gives the frame only what is new, as a browser gets a page from the network: nothing that stands there flashes or jumps.
+    // Returns false if what is there already is another page.
+    const {contentDocument: inside} = this.#frame;
+    if (!inside || !this.#isReady) return false;
+    if (!this.#stream || !html.startsWith(this.#stream.html.slice(0, this.#stream.at))) {
+      if (!isWhole && html.length < HELD_BACK) return true;
+      inside.open();
+      this.#listen(inside);
+      this.#stream = {html: "", at: 0};
+    }
+    const to = isWhole ? html.length : Math.max(this.#stream.at, html.length - HELD_BACK);
+    if (to > this.#stream.at) inside.write(html.slice(this.#stream.at, to));
+    this.#stream = {html, at: to};
+    if (isWhole) {
+      inside.close();
+    } else if (this.#follows && inside.scrollingElement) inside.scrollingElement.scrollTop = inside.scrollingElement.scrollHeight;
+    return true;
+  }
+
+  #drawCode(html) {
+    if (this.#code.hidden) return;
+    this.#code.textContent = html;
+    if (this.#writing) this.#code.scrollTop = this.#code.scrollHeight;
   }
 
   get #html() {
@@ -182,19 +271,15 @@ export class Studio {
 
   #draw(isWhole = false) {
     const html = this.#html;
-    if (!this.#code.hidden) {
-      this.#code.textContent = html;
-      if (this.#writing) this.#code.scrollTop = this.#code.scrollHeight;
-    }
+    this.#drawCode(html);
     const inside = this.#isTrying ? null : this.#frame.contentDocument;
-    if (!inside?.body || !html) return;
-    const page = inside.scrollingElement;
-    const at = page?.scrollTop ?? 0;
-    const cut = isWhole && !this.#writing ? html : html.slice(0, html.lastIndexOf(">") + 1);
-    const [, attributes = ""] = /<html([^>]*)>/i.exec(cut) ?? [];
-    inside.documentElement.className = /class="([^"]*)"/i.exec(attributes)?.[1] ?? "";
-    inside.documentElement.innerHTML = cut.replace(/^\s*<!doctype[^>]*>/i, "").replace(/<html[^>]*>|<\/html>/gi, "");
-    if (page) page.scrollTop = this.#writing && this.#follows ? page.scrollHeight : at;
+    if (!inside || !this.#isReady || !html) return;
+    const isEnd = isWhole && !this.#writing;
+    const at = inside.scrollingElement?.scrollTop ?? 0;
+    // A change somewhere in the page: it is written anew, and the owner stays at the place they are looking at.
+    if (isEnd) this.#stream = null;
+    this.#pour(this.#full(html), isEnd);
+    if (isEnd && at && inside.scrollingElement) inside.scrollingElement.scrollTop = at;
   }
 
   #tell() {
@@ -207,14 +292,14 @@ export class Studio {
   #try() {
     const site = this.#site;
     if (!site) return;
-    if (phone?.showPage) return phone.showPage(site.name, site.html);
+    if (phone?.showPage) return phone.showPage(site.name, filled(site.html, site.photos));
     if (this.#isTrying) return this.#stopTrying();
     this.#isTrying = true;
     this.tryButton.textContent = "Back";
     const ready = event => {
       if (event.source !== this.#frame.contentWindow || event.data !== "stage is ready") return;
       window.removeEventListener("message", ready);
-      this.#frame.contentWindow.postMessage(site.html, "*");
+      this.#frame.contentWindow.postMessage(filled(site.html, site.photos), "*");
     };
     window.addEventListener("message", ready);
     this.#frame.setAttribute("sandbox", "allow-scripts");
@@ -225,6 +310,8 @@ export class Studio {
     if (!this.#isTrying) return;
     this.#isTrying = false;
     this.tryButton.textContent = "Try it";
+    this.#isReady = false;
+    this.#stream = null;
     this.#frame.setAttribute("sandbox", "allow-same-origin");
     this.#frame.src = "stage.html";
   }
@@ -232,7 +319,7 @@ export class Studio {
   #share() {
     if (!this.#site) return;
     const file = siteFile(this.#site);
-    if (phone?.shareFile) phone.shareFile(file.name, this.#site.html);
+    if (phone?.shareFile) phone.shareFile(file.name, filled(this.#site.html, this.#site.photos));
     else giveFile(file, this.#site.name).catch(() => {});
   }
 }

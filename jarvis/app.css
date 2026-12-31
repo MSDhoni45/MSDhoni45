@@ -524,3 +524,26 @@ ol.plain { list-style: decimal; }
 .going label { font-weight: 600; }
 .going input:not([type=file]) { display: block; width: 100%; min-height: 48px; margin-top: .3rem; padding: .6rem .7rem; font: inherit; font-size: 16px; color: inherit; background: #0b1424; border: 1px solid currentColor; }
 .going { max-height: 92dvh; overflow-y: auto; }
+
+/* The questions before a website is built */
+.brief { position: fixed; inset: auto 0 calc(env(safe-area-inset-bottom) + .8rem); z-index: 5; width: min(30rem, 100vw - 1.6rem); max-height: 62dvh; padding: 1.1rem; background: var(--raised); border-color: var(--edge); }
+.brief > * { margin: 0 0 .8rem; }
+.brief > :last-child { margin: 0; }
+.brief h2 { font: 700 1.375rem/1.25 var(--panel); }
+.brief .chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.brief .chips button { flex: 1 1 calc(50% - .5rem); width: auto; min-height: 3.1rem; padding: .3rem .7rem; }
+.brief .row { display: flex; }
+.brief .row button { flex: 1; width: auto; padding: .3rem .5rem; }
+.brief .answer { display: flex; gap: .5rem; }
+.brief .answer input { flex: 1; margin: 0; min-width: 0; }
+.brief .answer button { width: auto; }
+.brief .picked { display: grid; gap: .5rem; }
+.brief .picked:empty { display: none; }
+.brief .picked li { display: flex; gap: .6rem; align-items: center; }
+.brief .picked img { flex: none; width: 3rem; height: 3rem; object-fit: cover; }
+.brief .picked input { margin: 0; flex: 1; min-width: 0; }
+.looks-row [data-site="clean"] { background: #fff; color: #14171c; border-color: #1f5eff; }
+.looks-row [data-site="dark"] { background: #0c0d10; color: #fff; border-color: #ff5a36; }
+.looks-row [data-site="warm"] { background: #fbf6ee; color: #5b3319; border-color: #b4552d; }
+.looks-row [data-site="fun"] { background: #ffe9f1; color: #a11d5c; border-color: #e0408a; }
+.looks-row [data-site="rich"] { background: #14110f; color: #e6c57d; border-color: #c9a14e; }

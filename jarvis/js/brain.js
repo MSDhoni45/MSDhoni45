@@ -219,7 +219,7 @@ export class Brain {
     this.#startStretch(request);
     const {claudeKey} = this.#settings;
     // A page that is to look good is worth more thought than the weather.
-    const effort = request.talk.isBuilding ? "medium" : this.#settings.effort;
+    const effort = request.talk.isBuilding ? request.isFirstDraft ? "low" : "medium" : this.#settings.effort;
     return call(claudeKey, {...request.talk.history.toKeep(), effort}, request.stopper.signal, item => this.#take(request, item));
   }
 

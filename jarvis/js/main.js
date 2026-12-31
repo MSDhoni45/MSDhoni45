@@ -22,6 +22,10 @@ import {goTo, offer, whomToCall} from "./going.js";
 import {askToPay, fromCode, wantsPay} from "./pay.js";
 import {canStayOpen, OpenEar} from "./open.js";
 import {goToClaude, isForClaude} from "./builder.js";
+import {Brief} from "./brief.js";
+import {changed, NEXT_LOOK, writeSite} from "./local.js";
+import {asFile, coloursOf, findVideo, readSite} from "./reader.js";
+import {wishIn} from "./wish.js";
 import {Studio} from "./studio.js";
 import {useStudio} from "./sites.js";
 import {chime, unlock} from "./sound.js";
@@ -38,10 +42,10 @@ import {canWake, PhoneWakeEar, WakeEar} from "./wake.js";
 const MOST_TALKS = 100;
 const NOTHING_HEARD_FOR = 4000;
 const EXAMPLES = [
-  "What's the weather like where I am?",
-  "Kal subah 9 baje doctor ke paas jaana hai, calendar mein daal do",
+  "Make a website for my shop",
+  "Copy the website influnexus.com",
   "WhatsApp Mum that I'm on my way",
-  "Set a timer for ten minutes",
+  "Play Kesariya",
 ];
 
 const settings = {
@@ -77,7 +81,7 @@ let isThere = false;
 // Speaking and showing
 
 const voice = new Voice({
-  settings, onChange: () => { refresh(); listenAgain(); },
+  settings, onChange: () => { if (wasSpeaking && !voice.isSpeaking && !choosable.length && withoutName < MOST_WITHOUT_NAME) talk(); wasSpeaking = voice.isSpeaking; refresh(); listenAgain(); },
   onProblem: found => screen.addNotice("voice", found),
 });
 // What Jarvis has said last, to know whether it was a question
@@ -112,7 +116,7 @@ const contacts = new Contacts({people: [], ...await read("contacts", {}), keep: 
 
 const sites = new Sites({...await read("sites", {}), keep: kept => write("sites", kept)});
 useSites(sites);
-const studio = new Studio({sites, onChange: () => refresh()});
+const studio = new Studio({sites, onChange: () => refresh(), onOther: site => otherLook(site)});
 useStudio(site => studio.show(site));
 const MAKING = /\b(?:build|make|create|design|redesign|copy|clone|rebuild|code|prepare|want|need|bana|banao|banado|banaiye)\b|बना/i;
 
@@ -139,11 +143,121 @@ const brain = new Brain({
     chooseContact: canPickContacts ? chooseContact : null, isStopped: () => brain.isStopped, setVoice: readAloud => save({readAloud}), recordingChanged: () => refresh(), showSite: site => studio.show(site),
   },
   calls: {onChange: refresh, sayLine, keep: keepTalk, spent, buttons: () => screen.buttons(),
-    onWrites: (tool, json) => studio.write(tool, json), onStep: (doing, what) => studio.step(doing, what), onEnd: isWhole => studio.end(isWhole), onText: words => studio.say(words)},
+    onWrites: (tool, json) => studio.write(tool, json), onStep: (doing, what) => studio.step(doing, what), onEnd: endOfBuilding, onText: words => studio.say(words)},
 });
 
 const ABOUT_A_PAGE = /\b(?:page|site|colou?rs?|section|button|header|footer|menu|font|design|picture|image|change|make|add|remove|logo|text|title|bigger|smaller|darker|lighter|carry on|continue|finish|go on|hero|background|move|replace)\b/i;
 const isBuilding = () => brain.isBusy && studio.isRunning;
+
+// Websites
+
+const brief = new Brief({
+  onChange: () => refresh(),
+  onDone: wish => { buildSite(wish).catch(error => { console.error(error); studio.close(); tellOwner("That didn't work. Please try once more."); }); },
+  say(question) {
+    // A question aloud, and the ears open for the answer
+    attend();
+    hush();
+    lastWords = {spoken: wasBriefSpoken, inHindi: false};
+    lastSentence = question;
+    if (wasBriefSpoken && settings.readAloud !== "never" || settings.readAloud === "always") voice.say(question);
+  },
+});
+let wasBriefSpoken = false;
+// What Claude is building now, so that it can be built here if Claude can't
+let wanted = null;
+
+function tellOwner(words) {
+  hush();
+  showHint(words);
+  if (settings.readAloud !== "never") voice.say(words);
+}
+
+function startSite(wish, spoken) {
+  wasBriefSpoken = spoken;
+  // Whoever has written down everything isn't asked again.
+  if (wish.isDetailed && settings.claudeKey && !wish.isCopy) return buildSite({...wish, kind: wish.kind || "service", look: wish.look || "clean"});
+  brief.start(wish);
+}
+
+function withPhotos(wish) {
+  // The photos apart, and in the products only their short addresses
+  const photos = [];
+  const items = wish.items.map(item => item.photo?.startsWith("data:") ? {...item, photo: `https://photo.invalid/${photos.push(item.photo)}.jpg`} : item);
+  return {plan: {...wish, items}, photos};
+}
+
+async function buildSite(wish) {
+  if (brain.isBusy) stopEverything();
+  studio.close();
+  if (wish.isCopy && wish.isExact) return copySite(wish);
+  if (!settings.claudeKey) return buildHere(wish);
+  const {plan, photos} = withPhotos(wish);
+  wanted = wish;
+  sites.photosForNext = photos;
+  // A fresh conversation is quicker, and has the newest tools.
+  brain.startOver();
+  const lines = [`Kind: ${plan.kindSaid || plan.kind}`, plan.name && `Name: ${plan.name}`, plan.items.length && `Products or services, all of them, exactly so:\n${plan.items.map(({name, price, photo}) => `- ${name}${price ? `, ₹${price}` : ""}${photo ? `, picture ${photo}` : ""}`).join("\n")}`,
+    `Look: ${plan.lookSaid || plan.look}${plan.colour ? `, main colour ${plan.colour}` : ""}`, plan.contact && `Contact: ${plan.contact}. Every product gets a button that writes to it, with the product's name in the message.`,
+    plan.isLike && plan.address && `Take the structure and the style of ${plan.address}: call look_at_website first. The name, texts and products are the owner's, not that site's.`].filter(Boolean);
+  lastWords = {spoken: wasBriefSpoken, inHindi: false};
+  brain.ask({text: plan.text || "Build the website.", photos: [], spoken: wasBriefSpoken, heardAs: "", extra: `The app has asked the owner, and this is settled. Build it now, without asking anything:\n${lines.join("\n")}`, others: [],
+    isAloud: settings.readAloud === "always" || (settings.readAloud === "when_spoken_to" && wasBriefSpoken), isBuilding: true, isFirstDraft: true});
+  studio.begin();
+}
+
+function endOfBuilding(isWhole) {
+  const wish = wanted;
+  wanted = null;
+  studio.end(isWhole);
+  if (isWhole) sites.photosForNext = [];
+  // Claude couldn't be reached, or there is no credit left: then it is built here, and the message about Claude stays in the conversation.
+  else if (wish && !studio.site && !brain.isStopped) setTimeout(() => buildHere(wish, "Claude didn't answer, so I built it myself."), 0);
+}
+
+async function buildHere(wish, says = "") {
+  let {colour} = wish;
+  if (wish.isLike && wish.address && !colour) {
+    studio.begin();
+    studio.step("Looking at", new URL(wish.address).host);
+    const {doc} = await readSite(wish.address).catch(() => ({}));
+    if (!studio.isOpen) return;
+    const found = doc && coloursOf(doc);
+    if (found) colour = [found.theme, ...found.all].find(isStrong) ?? "";
+  }
+  const {plan, photos} = withPhotos({...wish, colour});
+  const site = await studio.play(plan.name || "Your website", writeSite(plan), {photos, brief: plan}, 5);
+  if (site) tellOwner(says || `Here is ${plan.name || "your website"}. ${plan.items.length ? "Say what to change, or ask for another look." : `Say "add", a product and its price, or ask for another look.`}`);
+}
+
+const isStrong = hex => { const all = [1, 3, 5].map(at => parseInt(hex?.slice(at, at + 2), 16)); return Math.max(...all) - Math.min(...all) > 60; };
+
+async function copySite({address}) {
+  const {host} = new URL(address);
+  studio.begin();
+  studio.step("Reading", host);
+  let site;
+  try {
+    site = await readSite(address);
+  } catch (error) {
+    studio.close();
+    return tellOwner(`I couldn't read ${host}. ${/timed? ?out|abort/i.test(error.message + error.name) ? "It took too long. Please try once more." : error.message}`);
+  }
+  if (!studio.isOpen) return;
+  const made = await studio.play(site.title.slice(0, 60), asFile(site), {doing: `Copying ${host}`}, 6);
+  if (made) tellOwner(`That is the copy of ${host.replace(/^www\./, "")}. ${settings.claudeKey ? "Say what to change." : "Touch Share to keep the file."}`);
+}
+
+function otherLook(site) {
+  if (site.brief) return changeHere(site, {brief: {...site.brief, look: NEXT_LOOK[site.brief.look] ?? "warm", layout: (site.brief.layout ?? 0) + 1, colour: ""}, says: "Here is another look."});
+  if (!settings.claudeKey) return tellOwner("Only a website I designed can change its look. This one is a copy.");
+  ask("Show me this website in a clearly different design: other colours, letters and arrangement, with the same texts, products and pictures.");
+}
+
+function changeHere(site, {brief: plan, says}) {
+  studio.show(sites.rewrite(Object.assign(site, {brief: plan, name: plan.name || site.name}), writeSite(plan)));
+  tellOwner(says);
+}
 
 async function doAtOnce({name, input, says, card, tell}, text) {
   hush();
@@ -157,7 +271,12 @@ async function doAtOnce({name, input, says, card, tell}, text) {
     // Straight there, without a button. A page may always lead to another page; only WhatsApp and the phone may be refused.
     showHint(says);
     if (name === "call") dial(contacts.named(input.name) ?? {name: input.name, numbers: [input.number]});
-    else leaveFor(card());
+    else if (name === "play_video" && /results\?/.test(card().button.href)) {
+      // The very video instead of a list to choose from
+      const href = await findVideo(input.words);
+      const list = card();
+      leaveFor(href ? {...list, button: {...list.button, href}} : list);
+    } else leaveFor(card());
     return true;
   }
   lastWords = {spoken: false, inHindi: false};
@@ -170,7 +289,7 @@ async function doAtOnce({name, input, says, card, tell}, text) {
 }
 
 // "The second one" is the second, so "one" counts last.
-const placeIn = words => /\b(?:third|three|teesra)\b/i.test(words) ? 2 : /\b(?:second|two|other|doosra|dusra)\b/i.test(words) ? 1 : /\b(?:first|one|yes|yeah|haan|pehla)\b/i.test(words) ? 0 : -1;
+const placeIn = words => words.trim().split(/\s+/).length > 5 ? -1 : /\b(?:third|three|teesra)\b/i.test(words) ? 2 : /\b(?:second|two|other|doosra|dusra)\b/i.test(words) ? 1 : /\b(?:first|one|yes|yeah|yep|sure|ok|okay|haan|han|ji|pehla|right|correct)\b/i.test(words) ? 0 : -1;
 
 // Whom Jarvis has asked about: "Rahul Verma or Rahul Singh?"
 let askedAbout = null;
@@ -245,6 +364,7 @@ function helpCall(called, isFromOutside = false) {
       return true;
     }
   }
+  if (people.length === 1 && !isFromOutside && !contacts.isSurely(people[0], called)) return askWhom(people);
   if (people.length === 1 && !isFromOutside) {
     dial(people[0]);
     return true;
@@ -270,6 +390,17 @@ async function helpPay({who, amount, app, isSure = true}, code) {
 async function ask(text, {photos = [], spoken = false, heardAs = "", extra = "", others = []} = {}) {
   // A new colour with every order, unless the owner keeps one.
   if (!settings.lookStays) looks.next();
+  if (brief.isOpen && !extra && !photos.length) {
+    wasBriefSpoken = spoken;
+    return brief.hear(text);
+  }
+  if (choosable.length && !extra && answerWhom(text)) return;
+  const wish = !extra && !photos.length && !brain.isBusy ? wishIn(text) : null;
+  if (wish) return startSite(wish, spoken);
+  if (studio.site?.brief && !extra && !photos.length && !brain.isBusy) {
+    const change = changed(studio.site.brief, text);
+    if (change) return changeHere(studio.site, change);
+  }
   if (askedAbout) {
     const person = hearWhom(text);
     if (person) return callNow(person);
@@ -289,6 +420,7 @@ async function ask(text, {photos = [], spoken = false, heardAs = "", extra = "",
       showHint(answer);
       return voice.say(answer);
     }
+    if (studio.site) return tellOwner(`I didn't get that. Try "add silver ring 799", "make it green" or "another look".`);
     if (isForClaude(text)) {
       showHint("Claude is on it.");
       return goToClaude(text);
@@ -362,13 +494,25 @@ const ATTENTIVE_FOR = 120_000;
 // By how much the best name has to be better than the next one to be called without asking
 const SURELY = .7;
 const BARELY = 1.6;
-// So badly does the best name fit that the owner is asked, even about one
-const UNLIKELY = -9.8;
 const NOISE = /^\W*(?:(?:oh|ah|um+|uh+|hm+|mm+|yeah|you|so|okay|ok|bye|thank you|thanks|thank you for watching|the|a|i)\W*)*$/i;
 let attentiveUntil = 0;
 let choosable = [];
+let choosableUntil = 0;
+// How well a name fitted in trials with real voices: whoever was meant came out at -6.3 or better, everybody else at -6.6 or worse.
+const FITS = -6.4;
+const AHEAD = 2.5;
 
 const attend = () => { attentiveUntil = Date.now() + ATTENTIVE_FOR; };
+
+// Orders such as "Call Mum" are heeded for as long as that. Anything else, such as a question, may just as well be talk in the room,
+// so it counts only right after "Hey Jarvis" or right after Jarvis has spoken. It never opens another app or costs money otherwise.
+const TALKING_FOR = 12_000;
+// So many answers may follow each other without the name, or Jarvis would end up in conversation with the room.
+const MOST_WITHOUT_NAME = 3;
+let withoutName = 0;
+let talkingUntil = 0;
+let wasSpeaking = false;
+const talk = () => { talkingUntil = Date.now() + TALKING_FOR; attend(); };
 
 const ears = new OpenEar({
   onChange: () => refresh(),
@@ -381,7 +525,8 @@ const ears = new OpenEar({
       hailed();
     }
     // No sound here: the owner may be in the middle of "Hey Jarvis, call Myra".
-    attend();
+    withoutName = 0;
+    talk();
     refresh();
   },
   onSaid: heard => { hearSaid(heard); refresh(); },
@@ -394,20 +539,58 @@ function usesOpenEar() {
 function heedAlways() {
   ears.want(usesOpenEar() && !document.hidden && !listener.isOn && !isRecording() && !get("alarm").open);
   ears.beDeaf(voice.isSpeaking || panel.isOpen);
+  ears.attend(Date.now() < attentiveUntil);
+}
+
+function askWhom(few) {
+  // Rather one short question than a call to somebody who wasn't meant
+  hush();
+  closeGoing();
+  choose(few);
+  attend();
+  const question = few.length === 1 ? `Call ${few[0].name}?` : `${few.map(({name}) => name).join(", or ")}?`;
+  lastWords = {spoken: true, inHindi: false};
+  lastSentence = question;
+  showHint(question);
+  voice.say(question);
+  whomToCall(few.map(({name, numbers}) => ({name, numbers: numbers.slice(0, 1)})), person => { choose([]); contacts.use(person.name); });
+  return true;
+}
+
+function answerWhom(words) {
+  // The answer to that question. Returns whether it was one. After a while a "yes" in the room is no answer any more.
+  const few = choosable;
+  const isLate = Date.now() > choosableUntil;
+  choose([]);
+  closeGoing();
+  if (isLate) return false;
+  if (/^\W*(?:no|nope|nahi|stop|cancel|nobody|nothing|close|wrong)\b/i.test(words)) {
+    showHint("All right. Say the name once more.");
+    return true;
+  }
+  const said = wantsCall(words) || words.trim().replace(/[.!?]+$/, "");
+  const named = few.filter(person => contacts.isSurely(person, said));
+  const meant = named.length === 1 ? named[0] : few[placeIn(words)];
+  if (meant) dial(meant);
+  return Boolean(meant);
 }
 
 function choose(people) {
   choosable = people;
+  choosableUntil = Date.now() + 25_000;
   ears.choose(people.map(({name}) => name));
 }
 
 function hailed() {
-  attend();
+  withoutName = 0;
+  talk();
   chime();
+  // The recogniser of an Android phone knows names, songs and Hindi far better than the small one here.
+  if (isAndroid && listener.kind === "device" && !listener.isOn) return begin(false);
   showHint("Yes? I'm listening.");
 }
 
-function hearSaid({text, people, choice, writesTo = [], pays = null, isNamed: wasNamed = false, isGreeting = false}) {
+function hearSaid({text, people, choice, writesTo = [], pays = null, isNamed: wasNamed = false, isGreeting = false, isCallWritten = false}) {
   if (isGreeting) {
     if (!wasNamed && Date.now() >= attentiveUntil) return;
     choose([]);
@@ -419,18 +602,22 @@ function hearSaid({text, people, choice, writesTo = [], pays = null, isNamed: wa
   const isHailed = /^\W*(?:hey|hi|h\W{0,2}r)\b.{0,16}?\b(?:play|open|ask|search|navigate)\s/i.test(words);
   const isNamed = wasNamed || isHailed || /\bjarvis\b/i.test(words);
   const isAttentive = isNamed || Date.now() < attentiveUntil;
+  const isTalking = isNamed || Date.now() < talkingUntil;
+  if (brief.isOpen && isAttentive) {
+    if (NOISE.test(words) && !/^\W*(?:no|yes|yeah)\b/i.test(words)) return;
+    attend();
+    showHint(words);
+    return brief.hear(words);
+  }
   if (choosable.length) {
     const was = choosable;
-    choose([]);
-    const place = placeIn(words);
-    closeGoing();
-    if (/^\W*(?:no|stop|cancel|nobody|nothing|close)\b/i.test(words)) return showHint("All right.");
-    const meant = was[place] ?? (choice[0]?.sum > -9 ? was.find(({name}) => name === choice[0].owners[0]) : null);
+    if (answerWhom(words)) return;
+    const meant = choice[0]?.sum > FITS ? was.find(({name}) => name === choice[0].owners[0]) : null;
     if (meant) return dial(meant);
   }
-  // Talk in the room that only sounds a little like a call isn't one.
-  if (people.length && (isAttentive || people[0].sum > -9)) return callOneOf(people);
-  if (writesTo.length) {
+  // Nobody is called from talk in the room: either Jarvis was spoken to, or the sentence plainly begins with "call".
+  if (people.length && (isTalking || (isAttentive && isCallWritten) || (isCallWritten && people[0].sum > FITS))) return callOneOf(people, isNamed || isCallWritten);
+  if (writesTo.length && (isTalking || (isAttentive && /^\W*(?:please\s+)?(?:send|message|whatsapp|text|write)\b/i.test(words)))) {
     const [, message] = /\b(?:that|saying|say)\s+(.{2,300})$/is.exec(words) ?? [];
     const person = writesTo[0].owners.map(name => contacts.named(name)).find(one => one?.numbers[0]?.startsWith("+"));
     if (person && message && (!writesTo[1] || writesTo[0].sum - writesTo[1].sum > SURELY)) {
@@ -450,9 +637,15 @@ function hearSaid({text, people, choice, writesTo = [], pays = null, isNamed: wa
   }
   if (isHailed) words = words.replace(/^\W*(?:hey|hi|h\W{0,2}r)\b.{0,16}?\b(?=(?:play|open|ask|search|navigate)\s)/i, "");
   const order = atOnce(words, contacts);
-  const isOrder = Boolean(order) || Boolean(wantsCall(words)) || Boolean(isAttentive && wantsPay(words.replace(/^\W*(?:h\w*\W+)?[jtgdc]\w*v?[ie]s\b[\s,.!?]*/i, "")));
+  const isOrder = Boolean(order) || Boolean(wishIn(words)) || Boolean(studio.isOpen && (isTalking || (isAttentive && (ABOUT_A_PAGE.test(words) || (studio.site?.brief && changed(studio.site.brief, words)))))) || Boolean(wantsCall(words)) || Boolean(isAttentive && wantsPay(words.replace(/^\W*(?:h\w*\W+)?[jtgdc]\w*v?[ie]s\b[\s,.!?]*/i, "")));
   // "Play cricket" may be the room. Songs, searches and pages are opened only for somebody who speaks to Jarvis.
-  if (!isAttentive && (!isOrder || order?.isLoose)) return;
+  if (!isAttentive && (!isOrder || order?.isLoose || !order)) {
+    // It was heard, and the owner sees why nothing happens.
+    if (isOrder) showHint(`I heard "${words.slice(0, 60)}". Say "Hey Jarvis" first.`);
+    return;
+  }
+  if (!isTalking && !isOrder) return showHint(`I heard "${words.slice(0, 60)}". To ask me, say "Hey Jarvis" first.`);
+  withoutName = isNamed ? 0 : withoutName + 1;
   attend();
   // The name is often written wrongly, as "Hey Tarvis". Where the sound said it was the name, it goes.
   const plain = isHailed ? words : words.replace(wasNamed ? /^\W*(?:h\w*\W+)?[jtgdc]\w+\b[\s,.!?]*/i : /^\W*(?:(?:hey|hi|ok|okay|hello)\W+)?jarvis\b[\s,.!?]*/i, "");
@@ -463,26 +656,21 @@ function hearSaid({text, people, choice, writesTo = [], pays = null, isNamed: wa
   ask(plain, {spoken: true, heardAs: "English by a small recogniser that often takes a word for one that sounds like it"});
 }
 
-function callOneOf(people) {
+function callOneOf(people, isPlain = true) {
   closeGoing();
-  // people: names that fit the sound, the best first. Who shares a name, or sounds nearly the same, is asked about once.
+  // people: names that fit the sound, the best first. It dials by itself only if one name fits well and no other comes near.
   attend();
   const [best] = people;
-  const isDoubtful = best.sum < UNLIKELY;
-  // The less any name fits the sound, the more the first one has to be ahead of the others.
-  const near = people.filter(({sum}) => best.sum - sum < (isDoubtful ? 5 : best.sum < -8 ? BARELY : SURELY));
+  const near = people.filter(({sum}) => best.sum - sum < AHEAD);
   // "Papa" is Papa, even if there is a Papa Singh, too. Only if all have longer names, all of them may be meant.
   const meant = [...new Set(near.flatMap(({owners, label}) => owners.includes(label) ? [label] : owners))]
     .map(name => contacts.named(name)).filter(one => one?.numbers.length);
   if (!meant.length) return showHint("That contact has no number.");
+  const isSure = isPlain && best.sum > FITS;
   // Who was called last is only taken where the name itself is clear, such as one of two people called Rahul.
-  const lately = best.sum < -8 ? null : contacts.lately(meant);
-  if (!isDoubtful && (meant.length === 1 || lately)) return dial(lately ?? meant[0]);
-  const few = meant.slice(0, 3);
-  choose(few);
-  showHint(`${few.map(({name}) => name).join(" or ")}?`);
-  voice.say(`${few.map(({name}) => name).join(", or ")}?`);
-  whomToCall(few.map(({name, numbers}) => ({name, numbers: numbers.slice(0, 1)})), person => { choose([]); contacts.use(person.name); });
+  const lately = isSure && near.every(({label}) => label === best.label) ? contacts.lately(meant) : null;
+  if (isSure && (meant.length === 1 || lately)) return dial(lately ?? meant[0]);
+  askWhom(meant.slice(0, 3));
 }
 
 function leaveFor(card) {
@@ -515,7 +703,7 @@ function dial(person) {
 }
 let backup = 0;
 
-const closeGoing = () => document.querySelectorAll("dialog.going").forEach(box => { box.close(); box.remove(); });
+const closeGoing = () => document.querySelectorAll("dialog.going:not(.brief)").forEach(box => { box.close(); box.remove(); });
 
 const isBusy = () => brain.isBusy || voice.isSpeaking;
 
@@ -566,7 +754,7 @@ watchPresses({
   },
   tap() {
     // A touch on an iPhone uses Apple's own recogniser, which knows songs and names better than the small one here.
-    if (usesOpenEar() && !(isFragile && listener.kind === "device") && ["on", "loading", "starting"].includes(ears.state) && !isBusy()) {
+    if (usesOpenEar() && listener.kind !== "device" && ["on", "loading", "starting"].includes(ears.state) && !isBusy()) {
       // It listens anyway. A touch only says that the next words are for Jarvis.
       attend();
       refresh();
@@ -590,6 +778,7 @@ function begin(isHeld, wasAsked = false) {
   phone?.hints?.(JSON.stringify([...readWords(settings.ownWords).map(({word}) => word), ...contacts.names(80)].slice(0, 100)));
   screen.removeNotice("ear");
   hintUntil = 0;
+  if (!wasAsked) withoutName = 0;
   listener.start({isHeld, wasAsked});
 }
 
@@ -719,7 +908,7 @@ function updateIfIdle() {
 function welcome() {
   const hour = new Date().getHours();
   get("greeting").textContent = `Good ${hour < 5 ? "night" : hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"}.`;
-  get("advice").textContent = settings.claudeKey ? "Try one of these, or ask anything." : phone ? "I'm Jarvis. I can call people for you now. To answer questions I need your own Claude key." : "I'm Jarvis. Say \"Call Mum\", \"Make a website for my shop\", or ask a question. Without a Claude key I open Claude for the last two.";
+  get("advice").textContent = settings.claudeKey ? "Try one of these, or ask anything." : phone ? "I'm Jarvis. I can call people for you now. To answer questions I need your own Claude key." : "I'm Jarvis. Say \"Call Mum\", \"Play Kesariya\" or \"Make a website for my shop\". Questions open in your own Claude, until you put in a key.";
 }
 
 function start() {
@@ -732,7 +921,7 @@ function start() {
     if (isHindi(example)) line.lang = "hi-Latn";
     get("examples").append(line);
   }
-  get("new").addEventListener("click", () => { hush(); brain.startOver(); studio.close(); welcome(); refresh(); bar.refresh(); });
+  get("new").addEventListener("click", () => { hush(); brief.close(); brain.startOver(); studio.close(); welcome(); refresh(); bar.refresh(); });
   get("sound").addEventListener("click", () => {
     hush();
     save({readAloud: settings.readAloud === "never" ? "when_spoken_to" : "never"});

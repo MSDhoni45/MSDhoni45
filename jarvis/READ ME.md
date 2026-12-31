@@ -11,8 +11,9 @@ prepares messages, calls, emails, maps and calendar entries, runs timers, and re
 Windows. No phone and no browser lets a web page touch other apps by itself. So Jarvis puts one large button on the
 screen, and the person touches it and presses send in the other app.
 
-**What everybody needs:** a Claude key of their own (<https://platform.claude.com/keys/api-keys>). Claude costs money per
-use, and each person pays with their own key. An ElevenLabs key is optional and gives a much better voice.
+**What answers and designed websites need:** a Claude key of one's own (<https://platform.claude.com/keys/api-keys>). Claude costs money per
+use, and each person pays with their own key. Calls, songs, apps and simple websites work
+without one. An ElevenLabs key is optional and gives a much better voice.
 
 ## Put it online in five minutes
 
@@ -46,7 +47,8 @@ Both ways cost nothing. Choose one. Afterwards you have an address that you can 
 - Anybody who knows the address can open the app. They see an empty Jarvis that asks for **their** key. Nobody can see your
   key, your conversations or anything else of yours, because none of it is in this folder: it stays on each device.
 - Never write a key into one of these files. Everything in the folder is public.
-- The app sends what people say to Anthropic (and to ElevenLabs, if they put in a key for it) and to nobody else.
+- The app sends what people say to Anthropic (and to ElevenLabs, if they put in a key for it). To copy a website, or to find a
+  song on YouTube, the address of that page or the name of the song goes to Jina Reader (r.jina.ai), and nothing else does.
 
 ### A new version
 

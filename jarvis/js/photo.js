@@ -65,3 +65,11 @@ async function decode(file) {
     }
   }
 }
+
+export async function pagePhoto(file) {
+  // One for a website: small enough to be kept, large enough to look good
+  const picture = await decode(file);
+  const address = drawn(picture, 1000, .8);
+  picture.close?.();
+  return address;
+}
