@@ -9,7 +9,7 @@ import {
   searchCard, textCard, tidyNumber, wellKnown,
 } from "./actions.js";
 import {battery, canPickContacts, deviceName, isApple, isComputer, isIPhoneApp, thisDevice, zone} from "./device.js";
-import {everyday} from "./everyday.js";
+import {aVideo, everyday, tidied} from "./everyday.js";
 import {goesAhead} from "./going.js";
 import {NotRemembered} from "./memory.js";
 import {isMacApp, lookAt, phone, sentByPhone} from "./phone.js";
@@ -544,7 +544,8 @@ const CARDS = {message: messageCard, open_chat: chatCard, search_in: searchCard,
 export function atOnce(words, contacts) {
   // First as it stands, then as people say it: "open YouTube and play Kesariya".
   const plain = words.trim().replace(/[.!?।]+$/, "").replace(/^(?:(?:hey|hi|ok|okay|हे|ओके)[\s,]+)?(?:jarvis|jarvi|javis|जार्विस|जारविस)[\s,.!?]+/i, "").replace(POLITE, "").replace(/^(?:me|us)\s+(?=open|play|send)/i, "");
-  const act = atOncePlainly(words, contacts);
+  const film = aVideo(tidied(plain));
+  const act = atOncePlainly(film?.again ?? words, contacts);
   if (act) return act;
   const meant = everyday(plain, contacts);
   if (!meant) return null;

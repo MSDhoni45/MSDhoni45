@@ -3,6 +3,7 @@
 // words that say the same more plainly, {tell} for what this device can't do, or null.
 
 import {amountOf} from "./pay.js";
+import {anySong} from "./titles.js";
 
 const VERB = "(?:open|launch|start|go to|go on|visit|show me|use|take me to|switch to|khol(?:o| do)?)";
 const PLACE = {youtube: "youtube", "you tube": "youtube", google: "google", chrome: "google", safari: "google", browser: "google", amazon: "amazon", flipkart: "flipkart", spotify: "spotify", instagram: "instagram", insta: "instagram", linkedin: "linkedin", swiggy: "swiggy", zomato: "zomato", blinkit: "blinkit", wikipedia: "wikipedia"};
@@ -84,6 +85,23 @@ function aTime(said) {
   const two = n => String(n).padStart(2, "0");
   return {name: "set_reminder", input: {at: `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}T${two(at.getHours())}:${two(at.getMinutes())}`, text: capital(rest)},
     says: `I'll remind you at ${at.toLocaleTimeString("en-IN", {hour: "numeric", minute: "2-digit"})}: ${rest}. Keep this page open.`};
+}
+
+const FILM = "(?:movie|film|video|trailer|teaser|clip|song|episode|series)";
+
+export function aVideo(said) {
+  // Films, trailers and "how to", as people ask for them. {again} is "play ..." with the words YouTube finds best.
+  const plain = said.replace(/^(?:open\s+)?(?:YouTube|netflix)\s*,?\s*(?:and\s+)?(?=play|watch|show|put)/i, "").replace(/\s+on YouTube$/i, "");
+  if (/^(?:play|put on|start|sing)\s+(?:(?:me|us)\s+)?(?:(?:a|an|any|some|another|the next|next)\s+)?(?:good\s+|nice\s+|random\s+|hindi\s+)?(?:song|songs|music|something|anything|gaana|gana)$|^(?:next|another|change(?: the)?) song$/i.test(plain)) return {again: `play ${anySong()}`};
+  if (/^(?:play|put on|watch|show me|i want to (?:watch|see)|let'?s watch)?\s*(?:a|any|some)\s+(?:good\s+)?(?:movie|film)$/i.test(plain)) return {again: "play full movie"};
+  let [, kind, name] = new RegExp(`^(?:play|watch|see|open|start|put on|show(?: me)?)\\s+(?:me\\s+)?(?:the\\s+|a\\s+)?(${FILM})\\s+(?:of|for|called|named)?\\s*(.{2,80})$`, "i").exec(plain) ?? [];
+  if (name && !/^(?:on|in)$/i.test(name)) {
+    name = name.replace(/^(?:on|about)\s+/i, "");
+    return {again: `play ${/^(?:video|clip)$/i.test(kind) || /^song$/i.test(kind) ? name : `${name} ${kind.toLowerCase()}`}`};
+  }
+  const [, what] = /^(?:watch|see|show me how to|show me)\s+(?:the\s+|a\s+)?(.{2,80})$/i.exec(plain) ?? [];
+  if (what && (/^watch/i.test(plain) || new RegExp(`\\b${FILM}s?$`, "i").test(what) || /^show me how to/i.test(plain))) return {again: `play ${/^show me how to/i.test(plain) ? "how to " : ""}${what}`};
+  return plain !== said && /^(?:play|put on)\s/i.test(plain) ? {again: plain} : null;
 }
 
 export function everyday(words, contacts) {
