@@ -1,0 +1,39 @@
++ V=1.20.1
++ tar xz
++ curl -fsSL https://github.com/microsoft/onnxruntime/releases/download/v1.20.1/onnxruntime-osx-arm64-1.20.1.tgz
++ O=onnxruntime-osx-arm64-1.20.1
++ A=out/Jarvis.app/Contents
++ rm -rf out
++ mkdir -p out/Jarvis.app/Contents/MacOS out/Jarvis.app/Contents/Resources out/Jarvis.app/Contents/Frameworks Jarvis.iconset
++ cp Info.plist out/Jarvis.app/Contents/
++ cp -r web models out/Jarvis.app/Contents/Resources/
++ for s in 16 32 128 256 512
++ sips -z 16 16 web/icons/icon-512.png --out Jarvis.iconset/icon_16x16.png
++ for s in 16 32 128 256 512
++ sips -z 32 32 web/icons/icon-512.png --out Jarvis.iconset/icon_32x32.png
++ for s in 16 32 128 256 512
++ sips -z 128 128 web/icons/icon-512.png --out Jarvis.iconset/icon_128x128.png
++ for s in 16 32 128 256 512
++ sips -z 256 256 web/icons/icon-512.png --out Jarvis.iconset/icon_256x256.png
++ for s in 16 32 128 256 512
++ sips -z 512 512 web/icons/icon-512.png --out Jarvis.iconset/icon_512x512.png
++ sips -z 32 32 web/icons/icon-512.png --out Jarvis.iconset/icon_16x16@2x.png
++ sips -z 512 512 web/icons/icon-512.png --out Jarvis.iconset/icon_256x256@2x.png
++ iconutil -c icns Jarvis.iconset -o out/Jarvis.app/Contents/Resources/Jarvis.icns
++ cp -L onnxruntime-osx-arm64-1.20.1/lib/libonnxruntime.1.20.1.dylib out/Jarvis.app/Contents/Frameworks/
++ clang -c -O2 -target arm64-apple-macos13 -Ionnxruntime-osx-arm64-1.20.1/include spot.c -o spot.o
++ swiftc -O -swift-version 5 -target arm64-apple-macos13 -import-objc-header spot.h main.swift look.swift spot.o out/Jarvis.app/Contents/Frameworks/libonnxruntime.1.20.1.dylib -Xlinker -rpath -Xlinker @executable_path/../Frameworks -o out/Jarvis.app/Contents/MacOS/Jarvis
++ codesign --force --deep -s - out/Jarvis.app
+out/Jarvis.app: replacing existing signature
++ codesign -dv out/Jarvis.app
+Executable=/Users/runner/work/MSDhoni45/MSDhoni45/out/Jarvis.app/Contents/MacOS/Jarvis
+Identifier=com.influnexus.jarvis
+Format=app bundle with Mach-O thin (arm64)
+CodeDirectory v=20400 size=2926 flags=0x2(adhoc) hashes=85+3 location=embedded
+Signature=adhoc
+Info.plist entries=16
+TeamIdentifier=not set
+Sealed Resources version=2 rules=13 files=74
+Internal requirements count=0 size=12
++ cd out
++ ditto -c -k --keepParent Jarvis.app Jarvis-Mac.zip
