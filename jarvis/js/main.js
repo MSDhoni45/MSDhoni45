@@ -5,7 +5,7 @@ import {Bar} from "./bar.js";
 import {Brain, BUILDING, TOO_LONG_AGO} from "./brain.js";
 import {Contacts} from "./contacts.js";
 import {drawCore, showLevel, showState} from "./core.js";
-import {bestOf, FIRST_WORDS, putRight, readWords, withoutClaude} from "./hearing.js";
+import {asItsName, bestOf, FIRST_WORDS, putRight, readWords, withoutClaude} from "./hearing.js";
 import {canPickContacts, isAndroid, isComputer, isFragile, isInstalled, isIPhoneApp, thisDevice} from "./device.js";
 import {get, make, makeButton} from "./dom.js";
 import {hasDevanagari, languageOf} from "./language.js";
@@ -346,7 +346,7 @@ const listener = new Listener(settings, {
   onSaid(text, heardAs) {
     const words = readWords(settings.ownWords);
     const all = [text, ...listener.usesPhone ? otherHearings : []].map(one => putRight(one, words));
-    const best = bestOf(all[0], all.slice(1), contacts);
+    const best = asItsName(bestOf(all[0], all.slice(1), contacts));
     // What came only from its name being called twice is no request.
     if (/^\W*(?:(?:hey|hi|ok|okay|hello)\W+)?jarvis\W*$/i.test(best)) return begin(false);
     ask(best, {spoken: true, heardAs, others: [...new Set(all)].filter(one => one !== best).slice(0, 3)});
@@ -373,8 +373,13 @@ const attend = () => { attentiveUntil = Date.now() + ATTENTIVE_FOR; };
 const ears = new OpenEar({
   onChange: () => refresh(),
   onLevel: value => { if (!voice.isSpeaking) showLevel(value); },
-  onName() {
-    if (voice.isSpeaking) return;
+  onName(isShort) {
+    if (voice.isSpeaking) {
+      // "Hey Jarvis" in the middle of an answer: it stops and listens. Its own voice may say "Jarvis" alone.
+      if (isShort || panel.isOpen) return;
+      stopEverything();
+      hailed();
+    }
     // No sound here: the owner may be in the middle of "Hey Jarvis, call Myra".
     attend();
     refresh();
@@ -396,8 +401,20 @@ function choose(people) {
   ears.choose(people.map(({name}) => name));
 }
 
-function hearSaid({text, people, choice, writesTo = [], pays = null, isNamed: wasNamed = false}) {
-  let words = putRight(text, readWords(settings.ownWords)).trim();
+function hailed() {
+  attend();
+  chime();
+  showHint("Yes? I'm listening.");
+}
+
+function hearSaid({text, people, choice, writesTo = [], pays = null, isNamed: wasNamed = false, isGreeting = false}) {
+  if (isGreeting) {
+    if (!wasNamed && Date.now() >= attentiveUntil) return;
+    choose([]);
+    closeGoing();
+    return hailed();
+  }
+  let words = asItsName(putRight(text, readWords(settings.ownWords)).trim());
   // "Hey char this play Believer" was "Hey Jarvis, play Believer".
   const isHailed = /^\W*(?:hey|hi|h\W{0,2}r)\b.{0,16}?\b(?:play|open|ask|search|navigate)\s/i.test(words);
   const isNamed = wasNamed || isHailed || /\bjarvis\b/i.test(words);
@@ -439,7 +456,7 @@ function hearSaid({text, people, choice, writesTo = [], pays = null, isNamed: wa
   attend();
   // The name is often written wrongly, as "Hey Tarvis". Where the sound said it was the name, it goes.
   const plain = isHailed ? words : words.replace(wasNamed ? /^\W*(?:h\w*\W+)?[jtgdc]\w+\b[\s,.!?]*/i : /^\W*(?:(?:hey|hi|ok|okay|hello)\W+)?jarvis\b[\s,.!?]*/i, "");
-  if (!plain) return chime();
+  if (!plain) return hailed();
   if (/^\W*(?:stop|be quiet|cancel)\W*$/i.test(plain)) return stopEverything();
   showHint(plain, false);
   if (!settings.claudeKey && !isOrder && !withoutClaude(plain, phone) && !isForClaude(plain)) return showHint(`I heard "${plain}". I don't know that one. Try "Open WhatsApp", "Send hi to Myra" or "Play Kesariya".`);
@@ -554,7 +571,10 @@ watchPresses({
       attend();
       refresh();
     } else if (listener.isOn) listener.finish();
-    else if (isBusy() && !isBuilding()) stopEverything();
+    else if (isBusy() && !isBuilding()) {
+      stopEverything();
+      if (usesOpenEar()) hailed();
+    }
     else {
       hush();
       begin(false);
@@ -626,7 +646,7 @@ function wordsFor(state) {
     opening: ["One moment", "The microphone is being switched on", "Cancel"],
     listening: ["Listening", listener.isHeld ? "Let go when you have finished" : "I notice when you have finished", "I have finished speaking"],
     thinking: ["Thinking", `${TOUCH} to stop me`, "Stop Jarvis"],
-    speaking: ["Speaking", `${TOUCH} to stop me${listener.canHold ? ", hold to interrupt" : ""}`, "Stop Jarvis"],
+    speaking: ["Speaking", `${usesOpenEar() && ears.state === "on" ? `Say "Hey Jarvis" or ${TOUCH.toLowerCase()}` : TOUCH} to stop me${listener.canHold ? ", hold to interrupt" : ""}`, "Stop Jarvis"],
     offline: ["No connection", "You can read here. I can answer when it is back.", "Talk to Jarvis"],
   }[state];
 }
@@ -802,7 +822,8 @@ function saidOutside() {
   }
 }
 
-function takeOrder(words) {
+function takeOrder(said) {
+  const words = asItsName(said);
   // Any site could lead to such an address, so only a call goes on by itself, and it still needs a touch on its button.
   // Everything else waits in the line until the owner sends it.
   if (panel.isOpen) panel.close();
