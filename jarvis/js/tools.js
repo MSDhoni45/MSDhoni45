@@ -4,6 +4,7 @@
 // The app hands in what the tools work with: memory, reminders, addCard(card, {name, input}), takePhoto(from),
 // chooseContact(), setVoice(when).
 
+import {clear, overWhatsApp} from "./aside.js";
 import {
   calendarCard, callCard, chatCard, contactCard, emailCard, mapCard, messageCard, MIND_NAMES, mindCard, NotPossible, PAY_NAMES, payCard, playCard, openCard, photoCard, SEARCH_PLACES,
   searchCard, textCard, tidyNumber, wellKnown,
@@ -13,7 +14,7 @@ import {aVideo, everyday, tidied} from "./everyday.js";
 import {goesAhead} from "./going.js";
 import {NotRemembered} from "./memory.js";
 import {isMacApp, lookAt, phone, sentByPhone} from "./phone.js";
-import {factsOf, findPhotos, readSite} from "./reader.js";
+import {factsOf, findPhotos, findVideo, readSite, songFor} from "./reader.js";
 import {untrusted} from "./prompts.js";
 import {isRecording, record, stopRecording} from "./record.js";
 import {timeLeft, whenDue} from "./reminders.js";
@@ -70,11 +71,12 @@ const TOOLS = [
   },
   {
     name: "call",
-    description: "Puts a button on the screen that calls a number.",
-    input: {number: text("The number, best with + and the country code"), name: text("Whose number it is")},
+    description: "Calls a number, over the phone or over WhatsApp.",
+    input: {number: text("The number, best with + and the country code"), name: text("Whose number it is"),
+      over: {type: "string", enum: ["phone", "whatsapp"], description: "whatsapp if the owner asks for a WhatsApp call, otherwise phone"}},
     needs: ["number"],
-    label: input => ["Preparing a call", input.name ?? input.number],
-    card: input => callCard(input),
+    label: input => [input.over === "whatsapp" ? "WhatsApp call" : "Calling", input.name ?? input.number],
+    card: input => input.over === "whatsapp" ? whatsAppCallCard(input) : callCard(input),
   },
   {
     name: "message",
@@ -560,7 +562,19 @@ const POLITE = /^(?:(?:please|kindly|can you|could you|will you|would you|just|n
 
 const CARDS = {message: messageCard, open_chat: chatCard, search_in: searchCard, open_address: openCard, email: input => emailCard(input)};
 
-export function atOnce(words, contacts) {
+const whatsAppCallCard = ({name, number}) => ({...chatCard({name, number}), title: `WhatsApp call to ${name || number}`, note: "Opens the chat. Touch the phone sign at the top there.",
+  button: {...chatCard({name, number}).button, label: `Open ${name || "the chat"} in WhatsApp`}});
+
+export function atOnce(said, contacts) {
+  const words = clear(said);
+  const over = overWhatsApp(said);
+  if (over) {
+    const person = contacts.only(over.who);
+    if (!person?.numbers[0]?.startsWith("+")) return null;
+    const input = {name: person.name, number: person.numbers[0], over: "whatsapp"};
+    return {name: "call", input, isVideo: over.isVideo, isLoose: true, card: () => whatsAppCallCard(input),
+      says: phone ? `Calling ${person.name} on WhatsApp.` : `Opening ${person.name} in WhatsApp. Touch the phone sign at the top.`};
+  }
   // First as it stands, then as people say it: "open YouTube and play Kesariya".
   const plain = words.trim().replace(/[.!?।]+$/, "").replace(/^(?:(?:hey|hi|ok|okay|हे|ओके)[\s,]+)?(?:jarvis|jarvi|javis|जार्विस|जारविस)[\s,.!?]+/i, "").replace(POLITE, "").replace(/^(?:me|us)\s+(?=open|play|send)/i, "");
   const film = aVideo(tidied(plain));
@@ -646,7 +660,7 @@ function opensSomething(said) {
 
 export function wantsCall(words) {
   // Whom the owner wants to call, as they said it, or ""
-  const said = words.trim().replace(/[.!?।]+$/, "").replace(/^(?:(?:hey|hi|ok|okay|हे|ओके)[\s,]+)?(?:jarvis|jarvi|javis|जार्विस|जारविस)[\s,.!?]+/i, "")
+  const said = clear(words).replace(/[.!?।]+$/, "").replace(/^(?:(?:hey|hi|ok|okay|हे|ओके)[\s,]+)?(?:jarvis|jarvi|javis|जार्विस|जारविस)[\s,.!?]+/i, "")
     .replace(/[\s,]+(?:jarvis|जार्विस|जारविस|please|plz|प्लीज|for me|right now|now|abhi|अभी)$/i, "")
     .replace(POLITE, "")
     .replace(/\s+on\s+(?:(?:her|his|the|their|my)\s+)?(?:phone|mobile|number|cell)$/i, "");
@@ -678,10 +692,17 @@ async function doneByPhone(name, input, app) {
     // Only somebody from the contacts, so that nothing that was read somewhere can send words to a stranger
     if (!phone.isKnown(number)) return name === "call" ? null : doneByPhone("open_it", input, app);
     const isCall = name === "call";
+    const isOverWhatsApp = isCall && input.over === "whatsapp";
+    if (isOverWhatsApp && !phone.callOnWhatsApp) return doneByPhone("open_chat", input, app);
     if (!isCall) messageCard(input);
-    const goes = await goesAhead({title: isCall ? "Calling" : isSms ? "Sending as SMS" : "Sending on WhatsApp", facts: [who], text: isCall ? "" : input.text});
+    const goes = await goesAhead({title: isOverWhatsApp ? "Calling on WhatsApp" : isCall ? "Calling" : isSms ? "Sending as SMS" : "Sending on WhatsApp", facts: [who], text: isCall ? "" : input.text});
     if (!goes || app.isStopped()) throw new Refused(`The owner stopped it. Nothing was ${isCall ? "called" : "sent"}.`);
     app.contacts?.use(input.name ?? "");
+    if (isOverWhatsApp) {
+      if (phone.callOnWhatsApp(number, Boolean(input.isVideo))) return `WhatsApp is calling ${who} now.`;
+      const opened = doneByPhone("open_chat", {name: input.name, number}, app);
+      return opened && "WhatsApp didn't take the call by itself, so the chat is open. The owner touches the phone sign at the top.";
+    }
     if (isCall && isMacApp) return phone.call(number) ? `The Mac shows the call to ${who}. The owner confirms it there.` : null;
     if (isCall && isIPhoneApp) return phone.call(number) ? `The iPhone asks whether to call ${who}. The owner touches Call.` : null;
     if (isCall) return phone.call(number) ? `The phone is calling ${who} now.` : null;
@@ -696,7 +717,10 @@ async function doneByPhone(name, input, app) {
   if (name === "open_it") name = "message";
   // An address could carry something private to a stranger's site, so a long one is shown before.
   if (name === "open_address" && !/^https:\/\/[^/?#]+(?:\/[^?#]{0,60})?$/.test(card.button.href)) return null;
-  if (!phone.open(card.button.href)) return null;
+  // The very video instead of a list to choose from
+  const video = name === "play_video" && /results\?/.test(card.button.href) ? await findVideo(songFor(input.words)) : "";
+  if (app.isStopped()) throw new Refused("The owner stopped it. Nothing was opened.");
+  if (!phone.open(video || card.button.href)) return null;
   if (name === "email") return "The draft is open with everything filled in. Gmail keeps it among the drafts when it is closed. It has not been sent.";
   return ["message", "open_it"].includes(name) ? "It is open in the other app with everything filled in. The owner presses send there. It has not been sent."
     : "It is open on the screen now.";
@@ -744,6 +768,11 @@ export async function run({name, input}, app) {
 function putOnScreen(tool, input, app) {
   const card = tool.card(input, app);
   app.addCard(card, {name: tool.name, input});
+  if (app.opensItself?.(card, {name: tool.name, input})) {
+    return `"${card.title}" opens by itself as soon as you have finished this reply, without a touch. So only say in a few words what you are doing, and don't tell the owner to touch a button. `
+      + (tool.name === "call" ? input.over === "whatsapp" ? "In WhatsApp the owner touches the phone sign." : "The phone shows the number, and the owner touches the green button."
+        : ["message", "email"].includes(tool.name) ? "Everything is filled in there, and the owner only presses send. It has not been sent." : "");
+  }
   return `On the screen now: the button "${card.button.label}". Below it the owner reads: "${card.note}" Nothing has been opened, `
     + "sent or saved yet.";
 }

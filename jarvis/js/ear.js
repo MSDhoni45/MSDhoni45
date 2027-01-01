@@ -8,6 +8,7 @@
 
 import {canSpeak, isComputer, isFragile, Recognition} from "./device.js";
 import {wait} from "./dom.js";
+import {withoutEcho} from "./aside.js";
 import {ElevenFailed, HEARD_RATE, hear, openLive, readyToken, reasonFor} from "./eleven.js";
 import {earProblem, elevenProblem} from "./problems.js";
 import {phone} from "./phone.js";
@@ -66,11 +67,22 @@ const REFUSALS = {
   OverconstrainedError: "no_microphone", NotReadableError: "busy_microphone", AbortError: "busy_microphone",
 };
 
+// Nobody ends a sentence like this. ElevenLabs thinks so after a short pause, and then half an order would be carried out.
+const GOES_ON = /(?:[-–—…,]|\.\.\.)\s*$|(?:^|[\s,])(?:to|and|or|the|a|an|my|your|for|with|of|in|on|at|from|that|this|is|are|can|could|will|would|want|i|you|please|because|but|so|if|then|like|uh+|um+|you know|aur|ki|ka|ke|toh|ya|mujhe|और|कि|का|के|की|तो|या|मुझे)[.?!]?\s*$/iu;
+const PAUSE_IN_A_SENTENCE = 2300;
+const withoutDash = text => text.replace(/\s*(?:[-–—…]|\.\.\.)+\s*$/, "");
+
 export class LiveEar {
   isHeld = true;
   wasAsked = false;
+  // While Jarvis speaks: it hears along, and nothing ends it until somebody else's words are in it.
+  isOverhearing = false;
+  language = "hi";
 
   #key;
+  // What Jarvis said while it heard along. In what is heard it is only an echo.
+  #echo = "";
+  #isSkipping = false;
   #calls;
   #isOver = false;
   #isReleased = false;
@@ -150,25 +162,55 @@ export class LiveEar {
   }
 
   get #words() {
-    return [...this.#said, this.#partial].map(part => part.trim()).filter(Boolean).join(" ");
+    const all = [...this.#said.map(withoutDash), this.#partial].map(part => part.trim()).filter(Boolean).join(" ");
+    return this.#echo ? withoutEcho(all, this.#echo) : all;
+  }
+
+  takeOver(echo, hasBegun) {
+    // From now on it listens as if the rings had been touched. hasBegun: the owner is already speaking, and their words stay.
+    // Otherwise Jarvis has come to its end, and whatever was heard until now was its own voice.
+    this.isOverhearing = false;
+    this.#echo = echo;
+    if (!hasBegun) {
+      this.#said = [];
+      if (this.#partial && this.#isLive) {
+        this.#isSkipping = true;
+        setTimeout(() => { this.#isSkipping = false; }, 1200);
+        this.#send(new Uint8Array(HEARD_RATE / 50), true);
+      }
+      this.#partial = "";
+    }
+    // What was sent needs no keeping. Before the connection stands, the recording is all there is.
+    this.#recording.splice(0, this.#isLive ? this.#sent : hasBegun ? 0 : this.#recording.length);
+    this.#sent = 0;
+    this.#spokenFor = 0;
+    if (this.#openedAt) this.#openedAt = this.#spokeAt = performance.now();
   }
 
   async #connect() {
     let socket;
     try {
-      socket = await openLive(this.#key);
+      socket = await openLive(this.#key, this.language);
     } catch {
       // The recording is sent as a whole at the end, and says what is wrong if that doesn't work either.
+      if (this.isOverhearing) this.#end({problem: "no_connection"});
       return;
     }
     if (this.#isOver) return socket.close();
     this.#socket = socket;
     socket.onopen = () => this.#sendWhatIsThere();
     socket.onmessage = ({data}) => { if (!this.#isOver) this.#hearFrom(JSON.parse(data)); };
-    socket.onclose = () => { this.#isBroken = true; };
+    socket.onclose = () => {
+      this.#isBroken = true;
+      if (this.isOverhearing) this.#end({problem: "no_connection"});
+    };
   }
 
   #hearFrom({message_type: kind, text = ""}) {
+    if (this.#isSkipping && /transcript$/.test(kind)) {
+      if (kind === "committed_transcript") this.#isSkipping = false;
+      return;
+    }
     if (kind === "partial_transcript") {
       this.#partial = text;
       if (text.trim()) this.#spokeAt = performance.now();
@@ -177,7 +219,8 @@ export class LiveEar {
       this.#said.push(text);
       this.#partial = "";
       this.#calls.onWords(this.#words);
-      if (this.#words && (this.#isReleased || !this.isHeld)) this.#end({text: this.#words});
+      if (this.isOverhearing) this.#said.splice(0, Math.max(0, this.#said.length - 2));
+      else if (this.#words && (this.#isReleased || (!this.isHeld && !GOES_ON.test(text)))) this.#end({text: this.#words});
     } else if (FINAL.has(reasonFor(kind))) {
       this.#end({problem: notHeard(reasonFor(kind))});
     }
@@ -200,6 +243,8 @@ export class LiveEar {
     this.#calls.onLevel(levelOf(samples));
     this.#recording.push(toPcm(samples));
     this.#sendWhatIsThere();
+    // It may hear along for long. What was sent needs no keeping.
+    if (this.isOverhearing && this.#sent) this.#recording.splice(0, this.#sent), this.#sent = 0;
   }
 
   #sendWhatIsThere() {
@@ -219,11 +264,13 @@ export class LiveEar {
   }
 
   #lookAtTheTime() {
-    if (!this.#openedAt || this.#isReleased) return;
+    if (!this.#openedAt || this.#isReleased || this.isOverhearing) return;
     const now = performance.now();
     const quiet = now - this.#spokeAt;
     if (now - this.#openedAt > LONGEST) this.release();
     else if (this.isHeld) return;
+    // It paused in the middle of a sentence and said no more.
+    else if (this.#said.length && !this.#partial && quiet > PAUSE_IN_A_SENTENCE) this.#end({text: this.#words});
     else if (!this.#hasHeard) quiet > (this.wasAsked ? NOBODY_ANSWERS : NOBODY_SPEAKS) && this.#end({text: ""});
     else if (quiet > (this.#isLive ? PAUSE_WITHOUT_ANSWER : PAUSE_AT_THE_END)) this.release();
   }
@@ -233,7 +280,7 @@ export class LiveEar {
     // Of a connection that broke, the last words are missing.
     if (!this.#hasHeard || (this.#words && !this.#isBroken)) return this.#end({text: this.#words});
     try {
-      this.#end({text: await hear(this.#key, joined(this.#recording, Uint8Array), this.#stopper.signal)});
+      this.#end({text: await hear(this.#key, joined(this.#recording, Uint8Array), this.#stopper.signal, this.language)});
     } catch (error) {
       if (this.#words) return this.#end({text: this.#words});
       this.#end({problem: notHeard(error instanceof ElevenFailed ? error.code : "refused")});
@@ -336,7 +383,7 @@ export class DeviceEar {
   }
 
   get #pauseNow() {
-    return this.#calls.isOrder?.(this.#words) ? PAUSE_AFTER_ORDER : PAUSE_ON_DEVICE;
+    return this.#calls.isOrder?.(this.#words) ? PAUSE_AFTER_ORDER : GOES_ON.test(this.#words) ? PAUSE_IN_A_SENTENCE : PAUSE_ON_DEVICE;
   }
 
   #open() {

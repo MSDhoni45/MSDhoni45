@@ -21,6 +21,8 @@ const TRY_AGAIN_AFTER = 60_000;
 
 export class Voice {
   isSpeaking = false;
+  // All it has said since it began, to tell its own words from others
+  words = "";
 
   #settings;
   #onChange;
@@ -61,6 +63,7 @@ export class Voice {
   }
 
   say(text) {
+    this.words = `${this.words} ${text}`.slice(-1500);
     this.#queue.push(text);
     if (!this.#stopper) this.#run();
   }

@@ -15,6 +15,7 @@ export class Listener {
   #settings;
   #calls;
   #ear = null;
+  #along = null;
 
   constructor(settings, calls) {
     // calls: onChange(), onLevel(value), onWords(text), onSaid(text, heardAs), onProblem(problem), onNothing(wasAsked)
@@ -50,9 +51,57 @@ export class Listener {
     return this.kind === "eleven" || (this.kind === "device" && !isFragile);
   }
 
-  start({isHeld, wasAsked = false}) {
+  get isOverhearing() {
+    return Boolean(this.#along);
+  }
+
+  get canOverhear() {
+    // A microphone makes the voice of an iPhone quiet.
+    return this.kind === "eleven" && !isFragile;
+  }
+
+  overhear(onWords, onEnd = () => {}) {
+    // Hears along while Jarvis speaks. Its own voice is taken out by the phone as far as it can; the words tell the rest.
+    if (this.#ear || this.#along || !this.canOverhear) return;
+    const mine = {wasAsked: false};
+    const ear = new LiveEar(this.#settings.elevenKey, {
+      onOpen: () => {}, isOrder: () => false,
+      onLevel: value => { if (this.#ear === ear) this.#calls.onLevel(value); },
+      onWords: text => { if (this.#along?.ear === ear) onWords(text); else if (this.#ear === ear) this.#calls.onWords(text); },
+      onDone: result => { if (this.#along?.ear === ear) { this.#along = null; onEnd(result); } else this.#finish(ear, result, mine.wasAsked); },
+    });
+    ear.isHeld = false;
+    ear.language = this.#settings.language;
+    ear.isOverhearing = true;
+    this.#along = {ear, mine};
+    ear.start();
+  }
+
+  takeOver({echo = "", hasBegun = false, wasAsked = false} = {}) {
+    // echo: what Jarvis said in the meantime. hasBegun: the owner is already speaking.
+    // What was only overheard is meant for Jarvis. Nothing of it is lost, as it would be if another ear had to open first.
+    if (!this.#along) return false;
+    const {ear, mine} = this.#along;
+    this.#along = null;
+    mine.wasAsked = wasAsked;
+    this.#ear = ear;
+    ear.wasAsked = wasAsked;
+    ear.takeOver(echo, hasBegun);
+    this.#set("open");
+    return true;
+  }
+
+  stopOverhearing() {
+    const along = this.#along;
+    this.#along = null;
+    along?.ear.cancel();
+  }
+
+  start({isHeld, wasAsked = false, echo = ""}) {
     // wasAsked: Jarvis has asked something and waits for the answer. Silence is no reason to complain then.
     if (this.#ear) return;
+    if (!isHeld && this.takeOver({echo, wasAsked})) return;
+    this.stopOverhearing();
     if (!this.kind) return this.#calls.onProblem(earProblem("no_ears"));
     const calls = {
       onOpen: () => { this.#set("open"); },
@@ -64,6 +113,7 @@ export class Listener {
     const ear = this.kind === "eleven" ? new LiveEar(this.#settings.elevenKey, calls) : new DeviceEar(this.#settings.language, calls);
     this.#ear = ear;
     ear.isHeld = isHeld;
+    ear.language = this.#settings.language;
     ear.wasAsked = wasAsked;
     this.#set("opening");
     ear.start();

@@ -28,6 +28,8 @@ export function tidyNumber(text) {
 const shown = (name, number) => name ? `${name}, ${number}` : number;
 
 export function openCard({address, name}) {
+  // WhatsApp itself, and not its page in the browser
+  if (!isComputer && /^(?:whatsapp:\/\/send|(?:https?:\/\/)?(?:wa\.me|(?:www\.|web\.|api\.)?whatsapp\.com)(?:\/send)?)\/?$/i.test(address.trim())) return wellKnown("WhatsApp").card;
   const url = judged(address);
   return {
     icon: "globe", title: name || url.host, facts: [["Address", url.href]], note: "Opens this page in the browser.",

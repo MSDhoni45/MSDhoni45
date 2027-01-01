@@ -3,7 +3,8 @@
 
 import {canRecord, isAndroid, isIOS} from "./device.js";
 import {phone} from "./phone.js";
-import {keepMicrophone, levelOf, Resampler} from "./sound.js";
+import {Louder} from "./aside.js";
+import {keepMicrophone, levelOf, loudness, Resampler} from "./sound.js";
 import {scriptAddress} from "./updates.js";
 
 const RATE = 16_000;
@@ -30,6 +31,7 @@ export class OpenEar {
   #engine = null;
   #isReady = false;
   #isDeaf = false;
+  #louder = new Louder();
   #isAttended = false;
   // Made in the very moment of a touch: later, behind the question about the microphone, an iPhone no longer counts the touch.
   #touchedContext = null;
@@ -139,7 +141,13 @@ export class OpenEar {
         this.#heardAt = Date.now();
         if (isOld()) return;
         const samples = resampler.push(data);
-        if (!this.#isDeaf) this.#calls.onLevel(levelOf(samples));
+        if (!this.#isDeaf) {
+          this.#calls.onLevel(levelOf(samples));
+          this.#louder.forget();
+        } else if (this.#louder.hears(loudness(samples), performance.now())) {
+          this.#louder.forget();
+          this.#calls.onLouder();
+        }
         this.#engine?.postMessage({kind: "sound", samples});
       };
       context.createMediaStreamSource(stream).connect(microphone);

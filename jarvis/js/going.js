@@ -27,6 +27,17 @@ export function offer(card) {
   box.showModal();
 }
 
+export function askForContacts(who, give) {
+  // A page sees the contacts only after they were given to it once. Many can be given at a time, so that it asks no second time.
+  const box = make("dialog", "going");
+  const close = () => { box.close(); box.remove(); };
+  box.append(make("h2", "", who ? `Who is ${who}?` : "Your contacts"), make("p", "", "Mark everybody you call or write to, then Done. I remember them, so this is only once."),
+    makeButton("main large", "Open my contacts", () => { close(); give(); }), makeButton("large", "Close", close));
+  box.addEventListener("cancel", event => { event.preventDefault(); close(); });
+  document.body.append(box);
+  box.showModal();
+}
+
 export function whomToCall(people, act) {
   // One large button for each number. In a browser only a link that is touched may open the phone app.
   const box = make("dialog", "going");

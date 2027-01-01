@@ -68,6 +68,8 @@ body {
   --ball: var(--spark);
   position: fixed;
   inset: 0 0 auto;
+  /* Two fingers on the glass make the page larger than the screen, and then its edge is cut off. The text has its own size. */
+  touch-action: pan-x pan-y;
   height: var(--seen);
   overflow: hidden;
   display: grid;

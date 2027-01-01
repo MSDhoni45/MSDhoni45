@@ -123,8 +123,6 @@ export function everyday(words, contacts) {
   if (time) return time;
   const [, face] = /^(?:video call|facetime|face time)\s+(?:to\s+|with\s+)?(.{2,40})$/i.exec(said) ?? /^(?:make a |start a )?video call (?:to|with)\s+(.{2,40})$/i.exec(said) ?? [];
   if (face) return {face};
-  const [, over] = /^(?:call|phone|ring)\s+(.{2,40}?)\s+(?:on|in|through|via)\s+WhatsApp$/i.exec(said) ?? [];
-  if (over && contacts.only(over)) return {...message(over, "", contacts), says: `Opening ${contacts.only(over).name} in WhatsApp. Touch the phone sign at the top; WhatsApp lets nobody call from outside.`};
   const [, mail, about = ""] = /^(?:send|write|open|compose|draft)\s+(?:an?\s+|the\s+)?(?:e-?mail|mail)(?:\s+to\s+(.{2,40}?))?(?:\s+(?:saying|that|about)\s+(.{1,400}))?$/i.exec(said) ?? [];
   if (/^(?:send|write|compose|draft)\s+(?:an?\s+|the\s+)?(?:e-?mail|mail)\b/i.test(said)) {
     const to = mail ? contacts.only(mail)?.emails?.[0] ?? (/@/.test(mail) ? mail.replace(/\s/g, "") : "") : "";
