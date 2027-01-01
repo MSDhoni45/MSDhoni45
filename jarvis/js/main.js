@@ -248,7 +248,7 @@ async function copySite({address}) {
     return tellOwner(`I couldn't read ${host}. ${/timed? ?out|abort/i.test(error.message + error.name) ? "It took too long. Please try once more." : error.message}`);
   }
   if (!studio.isOpen) return;
-  const made = await studio.play(site.title.slice(0, 60), asFile(site), {doing: `Copying ${host}`}, 6);
+  const made = await studio.play(site.title.slice(0, 60), asFile(site), {doing: `Copying ${host}`, isCopy: true}, 6);
   if (made) tellOwner(`That is the copy of ${host.replace(/^www\./, "")}. ${settings.claudeKey ? "Say what to change." : "Touch Share to keep the file."}`);
 }
 
@@ -277,6 +277,7 @@ async function doAtOnce({name, input, says, card, tell}, text) {
     if (name === "call") dial(contacts.named(input.name) ?? {name: input.name, numbers: [input.number]});
     else if (name === "play_video" && /results\?/.test(card().button.href)) {
       // The very video instead of a list to choose from
+      showHint("Finding the song");
       const href = await findVideo(input.words);
       const list = card();
       leaveFor(href ? {...list, button: {...list.button, href}} : list);

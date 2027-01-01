@@ -28,6 +28,11 @@ const TAKES_SECRETS = 'input[type="password"], input[autocomplete^="cc-"], input
 function tidy(doc, address) {
   // Without scripts, and whole: what a script would have faded in is there at once.
   doc.querySelectorAll('script, noscript, template, base, iframe, object, embed, meta[http-equiv], link[rel~="preload"], link[rel~="modulepreload"], link[rel~="prefetch"], link[rel~="manifest"], link[as="script"]').forEach(one => one.remove());
+  // The curtain over a page that is still loading, as far as it shows in its own style. settle() finds the others.
+  doc.querySelectorAll('[style*="fixed"]').forEach(one => {
+    const css = one.getAttribute("style").replace(/\s/g, "");
+    if (/position:fixed/.test(css) && /inset:0|top:0.*(?:height:100|bottom:0)/.test(css) && /z-index:\d{3,}/.test(css) && one.textContent.trim().length < 200 && !one.querySelector("nav, h1, a[href]")) one.remove();
+  });
   doc.querySelectorAll(TAKES_SECRETS).forEach(field => (field.closest("form") ?? field).remove());
   const whole = given => { try { return new URL(given, address).href; } catch { return given; } };
   const inStyle = css => css.replace(/url\(\s*(['"]?)(?!data:|#)([^'")]+)\1\s*\)/gi, (_, mark, to) => `url(${mark}${whole(to)}${mark})`);
@@ -106,16 +111,63 @@ export async function findPhotos(words) {
       Object.values(query?.pages ?? {}).map(({title, imageinfo: [one] = []}) => ({address: one?.thumburl, title: plain(title).replace(/^File:|\.\w+$/g, ""), license: plain(one?.extmetadata?.LicenseShortName?.value), artist: plain(one?.extmetadata?.Artist?.value)}))
         .filter(({license}) => /^(?:cc0|public domain|cc by \d)/i.test(license)).map(({license, artist, ...one}) => ({...one, by: /^cc by/i.test(license) ? `${artist}, ${license}` : ""}))),
   ]);
-  return found.flatMap(({value = []}) => value).filter(({address}) => address?.startsWith("https://")).slice(0, 20);
+  // One from each in turn, and no more than two of the same person, who mostly shows the same thing again and again
+  const [some, others] = found.map(({value = []}) => value);
+  const all = Array.from({length: 12}, (_, n) => [some[n], others[n]]).flat().filter(one => one?.address?.startsWith("https://"));
+  const count = {};
+  return all.filter(({by}) => !by || (count[by] = (count[by] ?? 0) + 1) < 3).slice(0, 16);
 }
 
 export async function findVideo(words) {
-  // The first video YouTube shows for these words, as its address, or "" if that takes too long
+  // The first video YouTube shows for these words, as its address, or "" if that takes too long. The page is large, so reading
+  // stops at the first one.
+  const stopper = new AbortController();
+  const late = setTimeout(() => stopper.abort(), 9000);
   try {
-    const page = await read(`https://www.youtube.com/results?search_query=${encodeURIComponent(words)}`, {}, 7);
-    const [, id] = /youtube\.com\/watch\?v=([\w-]{11})/.exec(page) ?? [];
-    return id ? `https://www.youtube.com/watch?v=${id}` : "";
+    const answer = await fetch(`${READER}https://www.youtube.com/results?search_query=${encodeURIComponent(words)}`,
+      {headers: {"x-engine": "direct", "x-return-format": "html"}, signal: stopper.signal, credentials: "omit", referrerPolicy: "no-referrer"});
+    if (!answer.ok) return "";
+    const reader = answer.body.pipeThrough(new TextDecoderStream()).getReader();
+    let text = "";
+    while (true) {
+      const {done, value = ""} = await reader.read();
+      text += value;
+      const [, id] = /"videoRenderer":\{"videoId":"([\w-]{11})"/.exec(text) ?? (done ? /watch\?v=([\w-]{11})/.exec(text) : null) ?? [];
+      if (id) return `https://www.youtube.com/watch?v=${id}`;
+      if (done) return "";
+      // Only what could still be the beginning of it
+      if (text.length > 400_000) text = text.slice(-200_000);
+    }
   } catch {
     return "";
+  } finally {
+    clearTimeout(late);
+    stopper.abort();
+  }
+}
+
+export function settle(doc) {
+  // A copied page runs no scripts. So what only a script would take away, such as a curtain that says "Loading", goes, and what only
+  // a script would bring in is there. This needs the page as it is shown, with its style sheets.
+  const view = doc.defaultView;
+  const [wide, high] = [view.innerWidth, view.innerHeight];
+  for (const one of [...doc.body.querySelectorAll("*")]) {
+    if (!one.isConnected) continue;
+    const look = view.getComputedStyle(one);
+    if (look.position !== "fixed") continue;
+    const {width, height} = one.getBoundingClientRect();
+    const said = one.textContent.trim();
+    const isCurtain = width >= wide * .9 && height >= high * .9 && (said.length < 200 || one.tagName === "CANVAS") && !one.querySelector("nav, h1, a[href]");
+    const isCursor = look.pointerEvents === "none" && width < 90 && height < 90 && !said;
+    const isCookies = /cookie|consent/i.test(said) && said.length < 1500 && one.querySelector("button, a");
+    if (isCurtain || isCursor || isCookies) one.remove();
+  }
+  for (const one of [doc.documentElement, doc.body]) if (/hidden|clip/.test(view.getComputedStyle(one).overflowY)) one.style.setProperty("overflow-y", "auto", "important");
+  for (const one of doc.body.querySelectorAll("*")) {
+    const look = view.getComputedStyle(one);
+    // The other slides of a show lie on top of each other, and stay hidden.
+    if (["absolute", "fixed"].includes(look.position) || !(Number(look.opacity) < .1 || (look.visibility === "hidden" && view.getComputedStyle(one.parentElement).visibility !== "hidden"))) continue;
+    if (!one.textContent.trim() && !one.matches("img, video, picture, svg") && !one.querySelector("img, video, svg")) continue;
+    for (const [name, value] of [["animation", "none"], ["transition", "none"], ["opacity", "1"], ["visibility", "visible"], ["transform", "none"], ["filter", "none"], ["clip-path", "none"]]) one.style.setProperty(name, value, "important");
   }
 }

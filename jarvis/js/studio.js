@@ -5,6 +5,7 @@
 
 import {get, make, makeButton} from "./dom.js";
 import {phone} from "./phone.js";
+import {settle} from "./reader.js";
 import {filled, siteFile} from "./sites.js";
 import {giveFile} from "./actions.js";
 
@@ -139,12 +140,28 @@ export class Studio {
     }
     if (this.#playing !== isMine) return null;
     this.#playing = null;
-    const {doing, ...rest} = more;
+    const {doing, isCopy, ...rest} = more;
+    if (isCopy) html = await this.#settled(html);
     const site = this.#sites.add(name, html, rest);
     this.#sites.photosForNext = [];
     this.show(site);
     this.end(true);
     return site;
+  }
+
+  async #settled(html) {
+    // The copy as it stands in the frame, put right there. Its style sheets come from the other site and may take a moment.
+    const inside = this.#frame.contentDocument;
+    if (!this.#pour(html, true) || !inside?.body) return html;
+    const sheets = [...inside.querySelectorAll('link[rel~="stylesheet"]')].filter(link => !link.sheet);
+    await Promise.race([new Promise(resolve => { setTimeout(resolve, 5000); }),
+      Promise.all(sheets.map(link => new Promise(resolve => { link.onload = link.onerror = resolve; })))]);
+    if (this.#frame.contentDocument !== inside) return html;
+    settle(inside);
+    const done = `<!DOCTYPE html>\n${inside.documentElement.outerHTML}`;
+    // It stands there already, so nothing has to be drawn again.
+    this.#stream = {html: done, at: done.length};
+    return done;
   }
 
   show(site) {
