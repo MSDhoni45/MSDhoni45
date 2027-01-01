@@ -225,6 +225,21 @@ async function whoIsMeant(heard, before, among = names, end = ".", most = LAST_R
   }).sort((a, b) => b.sum - a.sum).slice(0, 5);
 }
 
+// How much worse than the written words a WhatsApp call may fit
+const WHATSAPP_IS_NEAR = 18;
+const PLAIN_ENDS = [".", " please.", " now."];
+const WHATSAPP_ENDS = [" over WhatsApp.", " on WhatsApp.", " through WhatsApp.", " in WhatsApp."];
+
+async function howByWhatsApp(heard, before, people) {
+  // How much likelier it is that "over WhatsApp" follows the name than that nothing does. The small model often writes something
+  // else there, or leaves it out, and then it would become a phone call.
+  const rows = people.slice(0, 2).flatMap(({ids}) => [...PLAIN_ENDS.map(end => ({ids, end: end === "." ? [numbers.get(".")] : numbered(end), isOver: false})), ...WHATSAPP_ENDS.map(end => ({ids, end: numbered(end), isOver: true}))]);
+  const chances = await weigh(heard, rows.map(({ids, end}) => [...before, ...ids, ...end, END]));
+  const sums = rows.map(({ids, end}, n) => [...ids, ...end, END].reduce((sum, id, at) => sum + chances(n, before.length + at)(id), 0));
+  const best = isOver => Math.max(...sums.filter((_, n) => rows[n].isOver === isOver));
+  return {by: best(true) - best(false), sum: best(true) + before.reduce((sum, id, at) => sum + chances(0, at)(id), 0)};
+}
+
 const CALLS = /^(?:\W*(?:hey|hi|ok|okay)\W+)?(?:\W*[jtgh]\w{2,6}s\b\W*)?(?:please\s+|can you\s+|could you\s+)?(call|phone|ring|dial)\b/i;
 // "Hey Jarvis, I want you to call Myra", and what is often written instead of it
 const ASKS_TO_CALL = /\b(?:want|wanted|please|place|pleased|can|could|canoe|need|would|like|hey|he|jarvis)\b.*\b(?:call|called|calls|cold|col|cole)\b(?:\W+[\w']+){0,4}\W*$/i;
@@ -420,6 +435,19 @@ async function understand(given, isNamed) {
       if (sums[best] > CARRIER_IS_NEAR) before = rows[best];
     }
     if (before) said.people = (await whoIsMeant(heard, before)).filter(({sum}) => sum + (said.near ?? 0) > LEAST_LIKELY);
+    if (said.people.length) said.byWhatsApp = (await howByWhatsApp(heard, before, said.people)).by;
+    else if (!before && (isNamed || isAttended) && sound.length > 1.1 * RATE && sound.length < 4 * RATE) {
+      // "Goal my Ramotap" was "Call Myra on WhatsApp". It counts if it fits the sound nearly as well as the words that were written.
+      const start = /\byou\b/i.test(text) ? numbered(" Can you call") : isName ? numbered(" Hey Jarvis, call") : [call];
+      const people = await whoIsMeant(heard, start, names, "");
+      if (people.length) {
+        const {by, sum} = await howByWhatsApp(heard, start, people);
+        const written = await weigh(heard, [[...ids, END]]);
+        said.far = [...ids, END].reduce((all, id, at) => all + written(0, at)(id), 0) - sum;
+        said.maybe = by;
+        if (by > 0 && said.far < WHATSAPP_IS_NEAR) Object.assign(said, {people, byWhatsApp: by});
+      }
+    }
   }
   if (!said.people.length && names.length && WRITES.test(text)) {
     const start = /^\W*what/i.test(text) ? " WhatsApp" : ` ${WRITES.exec(text)[0].trim().replace(/^\W+/, "")}`;

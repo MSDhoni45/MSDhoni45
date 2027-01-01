@@ -90,6 +90,9 @@ export class OpenEar {
       if (data.kind === "ready") {
         this.#isReady = true;
         this.know(this.#names);
+        // What was said to it before it was there
+        this.#engine.postMessage({kind: "attended", is: this.#isAttended});
+        this.#engine.postMessage({kind: "deaf", is: this.#isDeaf});
         if (this.#context) this.#set("on");
       } else if (data.kind === "failed") {
         this.#fail();
