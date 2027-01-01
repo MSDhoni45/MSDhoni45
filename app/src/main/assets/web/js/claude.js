@@ -198,7 +198,8 @@ async function readReply(response, signal, onItem) {
         if (event.delta.type === "text_delta") onItem({text: event.delta.text});
       } else if (event.type === "content_block_stop") {
         const written = inputs.get(event.index);
-        if (written) block.input = JSON.parse(written);
+        // A long word that was cut off is no whole JSON. The tool then says what is missing, and what was seen of it stays.
+        if (written) try { block.input = JSON.parse(written); } catch { block.input = {}; }
         onItem({ends: block});
       } else if (event.type === "message_delta") {
         const {stop_reason, container} = event.delta;

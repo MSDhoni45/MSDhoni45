@@ -199,4 +199,66 @@ public class PhoneTest {
         shell("screencap -p /sdcard/four.png");
         shell("input keyevent KEYCODE_ENDCALL");
     }
+
+    private String until(String script, String wanted, int seconds) throws Exception {
+        String got = "";
+        for (int n = 0; n < seconds * 2; n++) { got = page(script); if (got.contains(wanted)) break; Thread.sleep(500); }
+        return got;
+    }
+
+    private void say(String words) throws Exception {
+        page("{document.querySelectorAll('dialog[open]').forEach(d=>d.close());const s=document.querySelector('#say');s.value='" + words + "';s.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#send').click()};0");
+    }
+
+    private void press(String words) throws Exception {
+        page("[...document.querySelectorAll('.brief button')].find(b=>b.textContent.includes('" + words + "'))?.click();0");
+    }
+
+    @Test public void theNewThingsWork() throws Exception {
+        app.startActivity(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        Thread.sleep(12000);
+        String shown = "JSON.stringify([document.querySelector('#studio header')?.textContent,document.querySelector('#studio iframe')?.contentDocument?.body?.innerText.slice(0,3000),document.querySelector('#hint').textContent,document.querySelector('.brief h2')?.textContent])";
+        say("make a website for my shop called One Store selling black dress 2499 and gold chain 1899");
+        String asked = until(shown, "Which look", 10);
+        press("Just build");
+        String built = until(shown, "Ready.", 25);
+        android.util.Log.i("JarvisTest", "asked " + asked.contains("Which look") + " built " + built);
+        shell("screencap -p /sdcard/one.png");
+        say("make it green");
+        Thread.sleep(1500);
+        String green = page("getComputedStyle(document.querySelector('#studio iframe').contentDocument.querySelector('.button')).backgroundColor");
+        android.util.Log.i("JarvisTest", "green " + green);
+        say("copy the website influnexus.com");
+        until(shown, "yours", 10);
+        press("mine");
+        String copied = until(shown, "That is the copy", 60);
+        Thread.sleep(3000);
+        shell("screencap -p /sdcard/two.png");
+        String facts = page("(()=>{const d=document.querySelector('#studio iframe').contentDocument;return d.body.innerText.length+' letters, '+[...d.images].filter(i=>i.naturalWidth).length+' pictures, curtain '+/Loading experience/.test(d.body.textContent)})()");
+        android.util.Log.i("JarvisTest", "copied " + facts + " " + copied.substring(0, Math.min(200, copied.length())));
+        page("window.song='';import(location.origin+'/web/js/reader.js').then(async r=>{const a=Date.now();window.song=(await r.findVideo('khamoshiyan arijit singh')||'none')+' '+(Date.now()-a)+' ms'});0");
+        String song = until("window.song", "ms", 15);
+        android.util.Log.i("JarvisTest", "song " + song);
+        // "Hey Jarvis" in the middle of the work: it listens, and the work goes on
+        say("make a website for my cafe called Chai Point selling masala chai 40");
+        until(shown, "Which look", 10);
+        press("Just build");
+        Thread.sleep(1500);
+        String before = page("document.querySelector('#studio iframe').contentDocument.documentElement.outerHTML.length");
+        page("window.fromPhone('name','');0");
+        Thread.sleep(1200);
+        String middle = page("document.querySelector('#state').textContent+' '+document.querySelector('#studio iframe').contentDocument.documentElement.outerHTML.length");
+        android.util.Log.i("JarvisTest", "middle " + before + " -> " + middle);
+        page("JarvisPhone.abortListening();0");
+        say("call Nobody Known");
+        Thread.sleep(2500);
+        boolean isCalling = !read("dumpsys telephony.registry").matches("(?s).*mCallState=0.*");
+        android.util.Log.i("JarvisTest", "unknown name calls: " + isCalling);
+        assertTrue(asked, asked.contains("Which look"));
+        assertTrue(built, built.contains("Black dress") && built.contains("2,499") && built.contains("Gold chain"));
+        assertEquals("\"rgb(20, 128, 74)\"", green);
+        assertTrue(facts, facts.contains("curtain false") && !facts.startsWith("\"0 "));
+        assertTrue(song, song.contains("watch?v="));
+        assertFalse("nobody is called on a guess", isCalling);
+    }
 }

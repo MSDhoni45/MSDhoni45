@@ -3,15 +3,19 @@
 import {phone} from "./phone.js";
 import {isTrial} from "./trial.js";
 
-const LOOK_EVERY = 3600_000;
+const LOOK_EVERY = 300_000;
 
 // Addresses of scripts go through one narrow gate: only files of this app can pass. The page's rules demand it.
 const policy = window.trustedTypes?.createPolicy("jarvis", {
+  // Only for reading a page into a document that is never shown and runs nothing (reader.js)
+  createHTML: text => text,
   createScriptURL(name) {
     if (!["sw.js", "js/mic.js", "js/engine.js"].includes(name)) throw new TypeError("Not a script of this app.");
     return new URL(`../${name}`, import.meta.url).href;
   },
 });
+
+export const inert = text => policy ? policy.createHTML(text) : text;
 
 export const scriptAddress = name => policy ? policy.createScriptURL(name) : new URL(`../${name}`, import.meta.url).href;
 

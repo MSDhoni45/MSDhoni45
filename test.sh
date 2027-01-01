@@ -12,7 +12,7 @@ $C/raw_contacts --bind account_type:n: --bind account_name:n:
 $C/data --bind raw_contact_id:i:1 --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:Vivek
 $C/data --bind raw_contact_id:i:1 --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:9876543210
 date; free -m | sed -n 2p; pgrep -af qemu-system | cut -c1-80
-timeout -k 5 300 adb shell am instrument -w -r $A.test/androidx.test.runner.AndroidJUnitRunner > out/test.txt 2>&1
+timeout -k 5 480 adb shell am instrument -w -r $A.test/androidx.test.runner.AndroidJUnitRunner > out/test.txt 2>&1
 date; free -m | sed -n 2p; pgrep -af qemu-system | cut -c1-80
 for n in one two three four; do timeout 20 adb pull /sdcard/$n.png out/ || true; done
 grep -E 'JarvisTest|Jarvis  *:|chromium|AndroidRuntime|TestRunner|ANR in|FATAL|DEBUG  *:' out/full.txt | tail -300 > out/log.txt

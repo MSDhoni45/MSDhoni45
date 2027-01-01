@@ -78,6 +78,14 @@ export class Contacts {
     this.#save();
   }
 
+  isSurely(person, name) {
+    // Called just like that, or spelt another usual way: Pooja and Puja. "Maya" isn't surely Myra.
+    const had = words(person.name);
+    const wanted = meantBy(name);
+    return wanted.length > 0 && wanted.every(word => had.some(other => other === word || (word.length > 3 && other.startsWith(word)) || sounds(other) === sounds(word)
+      || (bones(word).length > 1 && bones(word) === bones(other) && alike(word, other) === 1)));
+  }
+
   isCalled(person, name) {
     return likeness(words(name), words(person.name)) > 0;
   }

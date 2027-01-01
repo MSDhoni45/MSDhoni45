@@ -13,6 +13,7 @@ import {aVideo, everyday, tidied} from "./everyday.js";
 import {goesAhead} from "./going.js";
 import {NotRemembered} from "./memory.js";
 import {isMacApp, lookAt, phone, sentByPhone} from "./phone.js";
+import {factsOf, findPhotos, readSite} from "./reader.js";
 import {untrusted} from "./prompts.js";
 import {isRecording, record, stopRecording} from "./record.js";
 import {timeLeft, whenDue} from "./reminders.js";
@@ -317,21 +318,39 @@ const TOOLS = [
       return `${all.length} of ${app.contacts.count} contacts${part ? " fit" : ""}. ${shown.length < all.length ? `Numbers ${from + 1} to ${from + shown.length}:` : ""}\n${untrusted("the contacts", shown.join("\n"))}`;
     },
   },
-  ...(phone?.look ? [{
+  {
     name: "look_at_website",
-    description: "Loads a web page and shows you how it looks on a phone: a picture of it from top to bottom, and its colours, fonts, "
-      + "sizes, texts, links and picture addresses. Use it before you build a page that should look like an existing one, and whenever "
+    description: (phone?.look ? "Loads a web page and shows you how it looks on a phone: a picture of it from top to bottom, and its colours, fonts, "
+      + "sizes, texts, links and picture addresses." : "Loads a web page and gives you its structure with all classes, its colours, fonts, texts, products, links and the "
+      + "addresses of its pictures.") + " Use it before you build a page that should look like an existing one, and whenever "
       + "the owner asks what a site looks like. web_fetch gives only the text.",
     input: {address: text("The whole address, beginning with https://")},
     needs: ["address"],
     label: input => ["Looking at a website", hostOf(input.address)],
     run: async ({address}) => {
       const {button} = openCard({address, name: ""});
+      if (!phone?.look) {
+        const site = await readSite(button.href).catch(error => { throw new Refused(`The page couldn't be read: ${error.message} Try web_fetch.`); });
+        return untrusted(button.href, factsOf(site));
+      }
       const found = await lookAt({address: button.href});
       if (!found || found.error) throw new Refused(`The page couldn't be shown: ${found?.error ?? "unknown"}. Try web_fetch.`);
       return {text: untrusted(button.href, found.facts), picture: found.picture, more: found.more};
     },
-  }] : []),
+  },
+  {
+    name: "find_photos",
+    description: "Finds real photos that may be used freely in a website, also in a shop, with their addresses for an img. Use it whenever a page needs photos and the owner "
+      + "has given none. Search for things in two or three plain English words, such as \"leather handbag\", one search for each kind of thing.",
+    input: {words: text("What the photo shows")},
+    needs: ["words"],
+    label: input => ["Looking for photos of", input.words ?? ""],
+    run: async ({words}) => {
+      const all = await findPhotos(words);
+      if (!all.length) throw new Refused("No free photos were found for that. Try other words, or design the place without a photo.");
+      return untrusted("the photo search", all.map(({address, title, by}) => `${address} | ${title}${by ? ` | credit: ${by}` : ""}`).join("\n"));
+    },
+  },
   {
     name: "make_website",
     description: "Makes a finished web page and puts a button on the screen that opens it. Give the whole page as one HTML file with its "
@@ -388,7 +407,7 @@ const TOOLS = [
     input: {id: text("Its id, such as w1")},
     needs: [],
     label: () => ["Looking at the website", ""],
-    run: ({id = ""}, app) => app.sites.find(id)?.html ?? (app.sites.all.map(one => `${one.id}: ${one.name}`).join("\n") || "There are none yet."),
+    run: ({id = ""}, app) => cutTo(app.sites.find(id)?.html) ?? (app.sites.all.map(one => `${one.id}: ${one.name}`).join("\n") || "There are none yet."),
   },
   {
     name: "show_website",
@@ -587,7 +606,8 @@ function atOncePlainly(words, contacts) {
   const called = wantsCall(said);
   if (called) {
     const person = contacts.only(called);
-    if (!person?.numbers.length || (phone && (!JSON.parse(phone.permissions()).calls || !phone.isKnown(person.numbers[0])))) return null;
+    // A name that only comes near is asked about first, in helpCall.
+    if (!person?.numbers.length || !contacts.isSurely(person, called) || (phone && (!JSON.parse(phone.permissions()).calls || !phone.isKnown(person.numbers[0])))) return null;
     return {name: "call", card: () => callCard({name: person.name, number: person.numbers[0]}), input: {name: person.name, number: person.numbers[0]}, says: `Calling ${person.name}.`};
   }
   const more = opensSomething(said);
@@ -634,6 +654,8 @@ export function wantsCall(words) {
   const [, who] = /^(?:call|calling|phone|ring|dial|कॉल|फोन|फ़ोन)(?:\s+(?:to|up|करो|karo))?\s+(.{2,40})$/i.exec(said)
     ?? /^(?:make|give|place|start)\s+(?:a\s+)?(?:phone\s+)?call\s+to\s+(.{2,40})$/i.exec(said) ?? /^give\s+(.{2,40}?)\s+a\s+(?:phone\s+)?(?:call|ring)$/i.exec(said)
     ?? /^(.{2,40}?)\s+(?:ko|को)\s+(?:call|phone|fon|कॉल|फोन|फ़ोन)(?:\s+(?:karo|kar do|kardo|karna|kar|lagao|laga do|kijiye|करो|कर दो|करना|लगाओ|लगा दो|कीजिए))?$/i.exec(said) ?? [];
+  // "Call me later", "call of duty", "call it a day"
+  if (/^(?:me|it|you|us|him|her|them|back|of|off|for|that|this|later|now|again|a |an )\b/i.test(who ?? "")) return "";
   return who ? who.replace(/^my\s+/i, "").replace(/\s+(?:ko|को)$/i, "") : "";
 }
 
@@ -680,7 +702,11 @@ async function doneByPhone(name, input, app) {
     : "It is open on the screen now.";
 }
 
+// Claude sends the whole page in one long word. Without this, that word is held back until it is finished, and nobody sees the page grow.
+const GROWS = ["make_website", "continue_website"];
+
 export const schemas = TOOLS.map(({name, description, input, needs}) => ({
+  ...(GROWS.includes(name) ? {eager_input_streaming: true} : {}),
   name, description, input_schema: {type: "object", properties: input, required: needs, additionalProperties: false},
 }));
 
@@ -721,6 +747,8 @@ function putOnScreen(tool, input, app) {
   return `On the screen now: the button "${card.button.label}". Below it the owner reads: "${card.note}" Nothing has been opened, `
     + "sent or saved yet.";
 }
+
+const cutTo = html => html && html.length > 90_000 ? `${html.slice(0, 90_000)}\n(The file goes on, ${html.length} signs in all.)` : html;
 
 let sites = null;
 export const useSites = given => { sites = given; };

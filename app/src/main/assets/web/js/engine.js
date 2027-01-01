@@ -375,7 +375,9 @@ async function understand(given, isNamed) {
   const paid = payment => ({kind: "said", people: [], choice: [], isNamed, seconds: sound.length / RATE, ...payment, took: Math.round(performance.now() - began)});
   const payment = sound.length < 9 * RATE ? await whomToPay(heard, sound, text, isName) : null;
   if (payment) return paid(payment);
-  const title = sound.length < 9 * RATE && (isName || /^\W*(?:pl|op|o'p)/i.test(text)) ? await byTitle(heard, sound, isName, {text, ids}) : null;
+  // What plainly begins with "call" needs no look through songs and apps, which costs half a second.
+  const isPlainCall = CALLS.test(text) && !choices.length;
+  const title = !isPlainCall && sound.length < 9 * RATE && (isName || /^\W*(?:pl|op|o'p)/i.test(text)) ? await byTitle(heard, sound, isName, {text, ids}) : null;
   // "Play 200 rubies to Deepak" is no song.
   const payment2 = title && PAYS.test(title.free ?? "") ? await whomToPay(heard, sound, title.free, isName) : null;
   if (payment2) return paid(payment2);
@@ -391,20 +393,23 @@ async function understand(given, isNamed) {
   if (title && !choices.length && !await isCall()) return {...said, ...title, took: Math.round(performance.now() - began)};
   if (names.length && sound.length < 7 * RATE) {
     let before = null;
-    if (isNamed) {
+    const found = CALLS.exec(text);
+    if (found) {
+      // The verb was written, so only the name is still open: "Hey Jarvis, please call Rahul Verma"
+      before = numbered(` ${found[0].trim().replace(/^\W+/, "")}`);
+      said.isCallWritten = true;
+    } else if (isNamed) {
       // "Hey Jarvis, call Myra" in one breath
       const name = numbered(" Hey Jarvis,");
       const small = numbers.get("\u2581call");
       said.near = (await weigh(heard, [[...name, small, END]]))(0, name.length)(small);
       if (said.near > CALL_IS_NEAR) before = [...name, small];
-    } else if (sound.length < 2.6 * RATE) {
+    } else if (isAttended && sound.length < 2.6 * RATE) {
       // "Oh my" and "Go righty" are often "Call Myra" and "Call Vivek".
       said.near = (await weigh(heard, [[call, END]]))(0, 0)(call);
       if (said.near > CALL_IS_NEAR) before = [call];
     }
-    const found = CALLS.exec(text);
-    if (!before && found) before = numbered(` ${found[0].trim().replace(/^\W+/, "")}`);
-    else if (!before && ASKS_TO_CALL.test(text)) {
+    if (!before && ASKS_TO_CALL.test(text)) {
       // The words in front are usual ones, so the likeliest of those is taken, however they were written.
       const rows = CARRIERS.map(words => numbered(` ${words}`));
       const chances = await weigh(heard, rows.map(row => [...row, END]));
@@ -445,6 +450,8 @@ let quiet = 0;
 let loudFor = 0;
 let isDeaf = false;
 let isBegun = false;
+// Whether the owner has just been speaking to Jarvis. Only then may words that merely sound like "call" be a call.
+let isAttended = false;
 let queue = Promise.resolve();
 let waiting = 0;
 let heardNameAt = -Infinity;
@@ -514,6 +521,7 @@ async function look(piece) {
 self.onmessage = ({data}) => {
   if (data.kind === "begin") begin(data.folder).catch(error => self.postMessage({kind: "failed", why: String(error?.message ?? error)}));
   else if (data.kind === "names") queue = queue.then(() => { names = learn(data.names); });
+  else if (data.kind === "attended") isAttended = data.is;
   else if (data.kind === "choices") queue = queue.then(() => { choices = learn(data.names); });
   else if (data.kind === "deaf") {
     isDeaf = data.is;

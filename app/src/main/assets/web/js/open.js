@@ -30,6 +30,7 @@ export class OpenEar {
   #engine = null;
   #isReady = false;
   #isDeaf = false;
+  #isAttended = false;
   // Made in the very moment of a touch: later, behind the question about the microphone, an iPhone no longer counts the touch.
   #touchedContext = null;
   #heardAt = 0;
@@ -64,6 +65,12 @@ export class OpenEar {
 
   choose(names) {
     this.#engine?.postMessage({kind: "choices", names});
+  }
+
+  attend(is) {
+    if (this.#isAttended === is) return;
+    this.#isAttended = is;
+    this.#engine?.postMessage({kind: "attended", is});
   }
 
   beDeaf(is) {
