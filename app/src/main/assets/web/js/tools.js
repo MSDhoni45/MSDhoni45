@@ -562,7 +562,7 @@ const POLITE = /^(?:(?:please|kindly|can you|could you|will you|would you|just|n
 
 const CARDS = {message: messageCard, open_chat: chatCard, search_in: searchCard, open_address: openCard, email: input => emailCard(input)};
 
-const whatsAppCallCard = ({name, number}) => ({...chatCard({name, number}), title: `WhatsApp call to ${name || number}`, note: "Opens the chat. Touch the phone sign at the top there.",
+const whatsAppCallCard = ({name, number}) => ({...chatCard({name, number}), title: `WhatsApp call to ${name || number}`, facts: [["Then", "Touch the phone sign at the top of the chat."]], note: "Opens the chat. Touch the phone sign at the top there.",
   button: {...chatCard({name, number}).button, label: `Open ${name || "the chat"} in WhatsApp`}});
 
 export function atOnce(said, contacts) {

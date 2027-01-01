@@ -35,7 +35,7 @@ import {allTalks, dropTalk, forgetEverything, keepTalk, read, write} from "./sto
 import {Sites} from "./sites.js";
 import {atOnce, contactWords, run, useSites, wantsCall} from "./tools.js";
 import {untrusted} from "./prompts.js";
-import {Updates} from "./updates.js";
+import {Updates, versionOf} from "./updates.js";
 import {Screen} from "./view.js";
 import {Voice} from "./voice.js";
 import {canWake, PhoneWakeEar, WakeEar} from "./wake.js";
@@ -679,6 +679,10 @@ let choosableUntil = 0;
 const FITS = -6.4;
 const AHEAD = 2.5;
 
+// In trials with five voices "over WhatsApp" came out at 5 or better, and a plain call at -19 or worse.
+const BY_WHATSAPP = -5;
+const isNamedOr = (words, wasNamed) => wasNamed || /\bjarvis\b/i.test(words);
+
 const attend = () => { attentiveUntil = Date.now() + ATTENTIVE_FOR; };
 
 // Orders such as "Call Mum" are heeded for as long as that. Anything else, such as a question, may just as well be talk in the room,
@@ -788,7 +792,7 @@ function hailed() {
   showHint("Yes? I'm listening.");
 }
 
-function hearSaid({text, people, choice, writesTo = [], pays = null, isNamed: wasNamed = false, isGreeting = false, isCallWritten = false}) {
+function hearSaid({text, people, choice, writesTo = [], pays = null, isNamed: wasNamed = false, isGreeting = false, isCallWritten = false, byWhatsApp = -Infinity}) {
   if (isGreeting) {
     if (!wasNamed && Date.now() >= attentiveUntil) return;
     choose([]);
@@ -799,6 +803,19 @@ function hearSaid({text, people, choice, writesTo = [], pays = null, isNamed: wa
   if (Date.now() - hushedAt < 15_000 && onlyCalls(words)) return hailed();
   // "Call Myra over WhatsApp" is no phone call. The name is the one that fits the sound, if there is one.
   const over = overWhatsApp(words);
+  if (people.length && byWhatsApp > BY_WHATSAPP && (isNamedOr(words, wasNamed) || Date.now() < attentiveUntil)) {
+    // The sound says that "over WhatsApp" came behind the name, whatever was written down. So it never becomes a phone call.
+    const owners = people[0].owners.map(name => contacts.named(name)).filter(one => one?.numbers[0]?.startsWith("+"));
+    // Myra or Maya? Whoever was called or written to last.
+    const near = people.filter(({sum}) => people[0].sum - sum < AHEAD).flatMap(one => one.owners).map(name => contacts.named(name)).filter(one => one?.numbers[0]?.startsWith("+"));
+    const person = contacts.lately(near) ?? owners.find(({name}) => name === people[0].label) ?? owners[0];
+    if (person) {
+      attend();
+      closeGoing();
+      choose([]);
+      return ask(`WhatsApp call ${person.name}`, {spoken: true, heardAs: "English"});
+    }
+  }
   if (over && (wasNamed || Date.now() < attentiveUntil)) {
     const person = contacts.only(over.who) ?? contacts.named(people[0]?.sum > FITS ? people[0].owners[0] : "");
     attend();
@@ -1131,6 +1148,8 @@ function welcome() {
 
 function start() {
   drawCore();
+  // So that a picture of the screen tells which version it shows
+  versionOf().then(number => { if (number) get("welcome").append(make("p", "small", `Version ${number.split("-")[0]}`)); });
   looks.start();
   welcome();
   for (const example of EXAMPLES) {
