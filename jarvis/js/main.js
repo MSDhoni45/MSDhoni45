@@ -24,7 +24,7 @@ import {canStayOpen, OpenEar} from "./open.js";
 import {goToClaude, isForClaude} from "./builder.js";
 import {Brief} from "./brief.js";
 import {changed, NEXT_LOOK, writeSite} from "./local.js";
-import {asFile, coloursOf, findVideo, readSite} from "./reader.js";
+import {asFile, coloursOf, findPhotos, findVideo, readSite} from "./reader.js";
 import {wishIn} from "./wish.js";
 import {Studio} from "./studio.js";
 import {useStudio} from "./sites.js";
@@ -219,6 +219,22 @@ function endOfBuilding(isWhole) {
   else if (wish && !studio.site && !brain.isStopped) setTimeout(() => buildHere(wish, "Claude didn't answer, so I built it myself."), 0);
 }
 
+async function withStandIns(plan) {
+  // Real photos for products that have none yet, until the owner adds their own. Only one whose title names the thing is taken.
+  if (!["shop", "food"].includes(plan.kind)) return {plan, count: 0};
+  let count = 0;
+  const items = await Promise.all(plan.items.map(async (item, n) => {
+    if (item.photo || item.isLooked || n > 7) return item;
+    const named = item.name.toLowerCase().split(/\W+/).filter(word => word.length > 2);
+    const all = await findPhotos(item.name).catch(() => []);
+    // The last word says what it is: a leather handbag is a handbag.
+    const found = all.find(({title}) => named.length && named.every(word => title.toLowerCase().includes(word))) ?? all.find(({title}) => named.length && title.toLowerCase().includes(named.at(-1)));
+    if (found) count++;
+    return {...item, isLooked: true, ...(found ? {photo: found.address, credit: found.by} : {})};
+  }));
+  return {plan: {...plan, items}, count};
+}
+
 async function buildHere(wish, says = "") {
   let {colour} = wish;
   if (wish.isLike && wish.address && !colour) {
@@ -229,9 +245,13 @@ async function buildHere(wish, says = "") {
     const found = doc && coloursOf(doc);
     if (found) colour = [found.theme, ...found.all].find(isStrong) ?? "";
   }
-  const {plan, photos} = withPhotos({...wish, colour});
+  if (!studio.isOpen) studio.begin();
+  studio.step("Looking for photos of", wish.items.map(({name}) => name).slice(0, 3).join(", "));
+  const pictured = await withStandIns({...wish, colour});
+  if (!studio.isOpen) return;
+  const {plan, photos} = withPhotos(pictured.plan);
   const site = await studio.play(plan.name || "Your website", writeSite(plan), {photos, brief: plan}, 5);
-  if (site) tellOwner(says || `Here is ${plan.name || "your website"}. ${plan.items.length ? "Say what to change, or ask for another look." : `Say "add", a product and its price, or ask for another look.`}`);
+  if (site) tellOwner(says || `Here is ${plan.name || "your website"}. ${pictured.count ? "The photos are stand-ins: add your own with the camera button." : plan.items.length ? "Say what to change, or ask for another look." : `Say "add", a product and its price, or ask for another look.`}`);
 }
 
 const isStrong = hex => { const all = [1, 3, 5].map(at => parseInt(hex?.slice(at, at + 2), 16)); return Math.max(...all) - Math.min(...all) > 60; };
@@ -258,9 +278,13 @@ function otherLook(site) {
   ask("Show me this website in a clearly different design: other colours, letters and arrangement, with the same texts, products and pictures.");
 }
 
-function changeHere(site, {brief: plan, says}) {
-  studio.show(sites.rewrite(Object.assign(site, {brief: plan, name: plan.name || site.name}), writeSite(plan)));
+async function changeHere(site, {brief: plan, says}) {
+  const show = now => studio.show(sites.rewrite(Object.assign(site, {brief: now, name: now.name || site.name}), writeSite(now)));
+  show(plan);
   tellOwner(says);
+  const {plan: pictured, count} = await withStandIns(plan);
+  // Only if nothing else was changed in the meantime
+  if (count && site.brief === plan && studio.site === site) show(pictured);
 }
 
 async function doAtOnce({name, input, says, card, tell}, text) {
@@ -408,6 +432,19 @@ async function ask(text, {photos = [], spoken = false, heardAs = "", extra = "",
   const isAboutThis = (studio.site || lately) && !NEW_ONE.test(text) && /\b(?:same|this|it|its|these|also|and change|rates?|prices?)\b/i.test(text);
   if (wish && !isAboutThis) return startSite(wish, spoken);
   if (lately && (wish || !atOnce(text, contacts))) studio.show(lately);
+  if (studio.site?.brief && !extra && photos.length && !settings.claudeKey) {
+    // The owner's own photos take the place of the stand-ins: the one that is named, or else one after the other.
+    const site = studio.site;
+    const addresses = sites.addPhotos(site, photos.map(({data}) => `data:image/jpeg;base64,${data}`));
+    const items = site.brief.items.map(item => ({...item}));
+    const named = items.find(({name}) => name.toLowerCase().split(/\W+/).some(word => word.length > 3 && text.toLowerCase().includes(word)));
+    const open = named ? [named] : items.filter(({photo}) => !photo?.startsWith("https://photo.invalid/"));
+    addresses.forEach((photo, n) => {
+      if (open[n]) Object.assign(open[n], {photo, credit: "", isLooked: true});
+      else items.push({name: `Product ${items.length + 1}`, price: "", photo, isLooked: true});
+    });
+    return changeHere(site, {brief: {...site.brief, items}, says: "Your photos are in."});
+  }
   if (studio.site?.brief && !extra && !photos.length && !brain.isBusy) {
     const change = changed(studio.site.brief, text);
     if (change) return changeHere(studio.site, change);

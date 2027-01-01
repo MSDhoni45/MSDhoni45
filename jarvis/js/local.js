@@ -116,7 +116,7 @@ ${items.length ? `  <section class="items" id="items">
     ${isNumber ? `<a class="button" href="https://wa.me/${number}">WhatsApp +${number}</a>` : mail ? `<a class="button" href="mailto:${safe(mail)}">${safe(mail)}</a>` : `<p>${safe(contact)}</p>`}
   </section>
 </main>
-<footer>${safe(title)}</footer>
+<footer>${safe(title)}${items.some(({credit}) => credit) ? `<br><small>Photos: ${[...new Set(items.map(({credit}) => credit).filter(Boolean))].map(safe).join("; ")}</small>` : ""}</footer>
 </body>
 </html>`;
 }

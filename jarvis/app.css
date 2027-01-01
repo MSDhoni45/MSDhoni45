@@ -500,7 +500,7 @@ ol.plain { list-style: decimal; }
 @supports not (height: 1dvh) { :root { --seen: 100vh; } }
 
 /* The website that is being built */
-#studio { grid-row: 1 / span 2; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); border: 1px solid var(--edge); background: var(--bg); overflow: hidden; }
+#studio { grid-row: 1 / span 2; min-height: 0; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); border: 1px solid var(--edge); background: var(--bg); overflow: hidden; }
 #studio > header { display: flex; flex-wrap: wrap; gap: .35rem; padding: .5rem .6rem; border-bottom: 1px solid var(--rule); }
 #studio > header > div { flex: 1 1 100%; min-width: 0; }
 #studio > header b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
