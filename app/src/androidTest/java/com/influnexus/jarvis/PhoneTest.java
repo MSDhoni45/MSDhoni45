@@ -77,7 +77,10 @@ public class PhoneTest {
     private String read(String command) throws Exception {
         try (java.io.InputStream in = new android.os.ParcelFileDescriptor.AutoCloseInputStream(
                 androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getUiAutomation().executeShellCommand(command))) {
-            return new String(in.readAllBytes(), "UTF-8");
+            java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
+            byte[] part = new byte[8192];
+            for (int got; (got = in.read(part)) >= 0; ) all.write(part, 0, got);
+            return all.toString("UTF-8");
         }
     }
 

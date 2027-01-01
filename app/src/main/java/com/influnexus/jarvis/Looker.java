@@ -51,6 +51,39 @@ final class Looker {
         return ("https".equals(uri.getScheme()) || "http".equals(uri.getScheme())) && host.contains(".") && !host.matches("[\\d.:\\[\\]]+|.*\\.local|.*\\.internal");
     }
 
+    /** The source of a public page. It sends no cookies, and every address on the way is looked at again. */
+    static String source(String address, String until) throws java.io.IOException {
+        java.net.URL url = new java.net.URL(address);
+        for (int n = 0; n < 6; n++) {
+            if (!isPublic(Uri.parse(url.toString())) || !"https".equals(url.getProtocol())) return "";
+            java.net.HttpURLConnection line = (java.net.HttpURLConnection) url.openConnection();
+            line.setInstanceFollowRedirects(false);
+            line.setConnectTimeout(8000);
+            line.setReadTimeout(8000);
+            line.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36");
+            line.setRequestProperty("Accept", "text/html");
+            line.setRequestProperty("Accept-Language", "en-IN,en;q=0.9");
+            try {
+                int code = line.getResponseCode();
+                String to = line.getHeaderField("Location");
+                if (code >= 300 && code < 400 && to != null) { url = new java.net.URL(url, to); continue; }
+                if (code != 200) return "";
+                StringBuilder text = new StringBuilder();
+                try (java.io.Reader in = new java.io.InputStreamReader(line.getInputStream(), StandardCharsets.UTF_8)) {
+                    char[] part = new char[16384];
+                    for (int got; text.length() < 3_000_000 && (got = in.read(part)) >= 0; ) {
+                        int from = Math.max(0, text.length() - until.length());
+                        text.append(part, 0, got);
+                        int at = until.isEmpty() ? -1 : text.indexOf(until, from);
+                        if (at >= 0 && text.length() > at + until.length() + 40) return text.substring(at, at + until.length() + 40);
+                    }
+                }
+                return text.toString();
+            } finally { line.disconnect(); }
+        }
+        return "";
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     private static WebView empty(Activity app) {
         WebView page = new WebView(app);

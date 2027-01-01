@@ -504,6 +504,14 @@ public class MainActivity extends Activity {
             try { JSONArray list = new JSONArray(given); for (int n = 0; n < list.length(); n++) all.add(list.getString(n)); } catch (JSONException ignored) { }
             hints = all;
         }
+        @JavascriptInterface public void source(String id, String address, String until) {
+            new Thread(() -> {
+                String text = "";
+                try { text = Looker.source(address, until); } catch (Exception error) { android.util.Log.w("Jarvis", "source", error); }
+                try { tell("source", new JSONObject().put("id", id).put("text", text).toString()); } catch (JSONException ignored) { }
+            }).start();
+        }
+
         @JavascriptInterface public void look(String id, String address, String html, String script) {
             MAIN.post(() -> new Looker(MainActivity.this, room, address, html, script, found -> {
                 try { tell("look", found.put("id", id).toString()); } catch (JSONException ignored) { }
