@@ -90,3 +90,12 @@ export function withoutClaude(text, phone) {
 const LIKE_ITS_NAME = /^\W*(?:hey|hi|hello|hallo|okay|ok)\W+(?:jarvis|jarvi|jarves|jervis|javis|java|javas|jarvie|james|jams|jamis|travis|darvis|tarvis|charvis|chavis|jobs|jaws|jars|job is|jar vis|service)\b/i;
 
 export const asItsName = words => words.replace(LIKE_ITS_NAME, "Hey Jarvis");
+
+// English words that a recogniser wrote in Hindi letters. Only if the whole sentence is made of them, and the owner speaks English.
+const IN_LATIN = {"व्हाट": "what", "वॉट": "what", "यस": "yes", "नो": "no", "ओके": "okay", "स्टॉप": "stop", "ओपन": "open", "प्ले": "play", "कॉल": "call", "यूट्यूब": "YouTube", "व्हाट्सएप": "WhatsApp", "व्हाट्सऐप": "WhatsApp", "वॉट्सऐप": "WhatsApp", "इंस्टाग्राम": "Instagram", "जीमेल": "Gmail", "हेलो": "hello", "हैलो": "hello", "हाय": "hi", "हे": "hey", "जार्विस": "Jarvis", "प्लीज": "please", "लिसन": "listen", "सॉरी": "sorry", "थैंक": "thank", "यू": "you", "सेंड": "send", "इट": "it", "द": "the", "माय": "my"};
+
+export function inEnglish(text) {
+  const parts = text.split(/([\s।,.?!]+)/);
+  const words = parts.filter((_, n) => n % 2 === 0).filter(Boolean);
+  return words.length && words.every(word => word in IN_LATIN) ? parts.map(part => IN_LATIN[part] ?? part.replaceAll("।", ".")).join("") : text;
+}

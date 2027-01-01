@@ -576,6 +576,25 @@ public class MainActivity extends Activity {
             return here(() -> start(new Intent(Intent.ACTION_CALL, Uri.parse("tel:" + number))));
         }
 
+        /** WhatsApp keeps a row of its own for everybody it can call, and opening that row begins the call. */
+        @JavascriptInterface public boolean callOnWhatsApp(String number, boolean isVideo) {
+            if (!has(Manifest.permission.CALL_PHONE) || !knows(number)) return false;
+            String digits = number.replaceAll("\\D", "");
+            if (digits.length() < 8) return false;
+            String end = digits.substring(Math.max(0, digits.length() - 10));
+            for (String app : new String[] {"com.whatsapp", "com.whatsapp.w4b"}) {
+                String kind = "vnd.android.cursor.item/vnd." + app + (isVideo ? ".video.call" : ".voip.call");
+                try (android.database.Cursor row = getContentResolver().query(ContactsContract.Data.CONTENT_URI,
+                        new String[] {ContactsContract.Data._ID}, ContactsContract.Data.MIMETYPE + " = ? AND " + ContactsContract.Data.DATA1 + " LIKE ?",
+                        new String[] {kind, "%" + end + "@%"}, null)) {
+                    if (row == null || !row.moveToFirst()) continue;
+                    Uri which = ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, row.getLong(0));
+                    if (here(() -> start(new Intent(Intent.ACTION_VIEW).setDataAndType(which, kind).setPackage(app)))) return true;
+                } catch (RuntimeException ignored) { }
+            }
+            return false;
+        }
+
         @JavascriptInterface public boolean sendSms(String number, String text) { return false; }
 
         @JavascriptInterface public String notifications() { return ""; }
@@ -609,7 +628,7 @@ public class MainActivity extends Activity {
 
         /** For the owner to pass on when something doesn't work. Nothing private is in it. */
         @JavascriptInterface public String report() {
-            return "Jarvis 2.1, " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + "\nAllowed: " + permissions()
+            return "Jarvis 2.8, " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + "\nAllowed: " + permissions()
                 + "\nContacts: " + people().size() + "\nListening: " + (WakeService.running != null) + (WakeService.paused ? " (paused)" : "") + ", loudness " + Math.round(WakeService.lastLoud)
                 + ", last score " + WakeService.lastScore + ", of Jarvis alone " + WakeService.lastAlone + ", heard its name " + WakeService.timesCalled + " times" + (WakeService.trouble.isEmpty() ? "" : ", trouble: " + WakeService.trouble)
                 + "\nSpeech recognition: " + SpeechRecognizer.isRecognitionAvailable(MainActivity.this) + ", last error " + lastEarError + "\nVoice: " + canSpeak;

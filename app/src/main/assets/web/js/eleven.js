@@ -86,11 +86,11 @@ export async function* speech(key, voice, text, before, signal) {
   }
 }
 
-export async function hear(key, pcm, signal) {
+export async function hear(key, pcm, signal, language = "hi") {
   // What was said in a whole recording
   const form = new FormData();
-  const fields = {model_id: LISTENING_MODEL, file_format: "pcm_s16le_16", tag_audio_events: "false", language_code: "hi",
-    secondary_language_codes: "en"};
+  const fields = {model_id: LISTENING_MODEL, file_format: "pcm_s16le_16", tag_audio_events: "false", language_code: language === "en" ? "en" : "hi",
+    secondary_language_codes: language === "en" ? "hi" : "en"};
   for (const [name, value] of Object.entries(fields)) form.append(name, value);
   form.append("file", new Blob([pcm], {type: "application/octet-stream"}), "speech.pcm");
   const response = await ask("hear", "/v1/speech-to-text", key, {method: "POST", body: form}, signal);
@@ -124,12 +124,12 @@ export function readyToken(key) {
   return promise;
 }
 
-export async function openLive(key) {
+export async function openLive(key, language = "hi") {
   // The connection that turns speech into words while it is being spoken
   const given = await readyToken(key);
   token = null;
   const wanted = new URLSearchParams({
-    model_id: LIVE_MODEL, audio_format: "pcm_16000", language_code: "hi", secondary_languages: "en", multilang_mode: "true",
+    model_id: LIVE_MODEL, audio_format: "pcm_16000", language_code: language === "en" ? "en" : "hi", secondary_languages: language === "en" ? "hi" : "en", multilang_mode: "true",
     commit_strategy: "turn_prediction", end_of_turn_threshold: "0.7", token: given,
   });
   return new WebSocket(`${ELEVEN_LIVE}/v1/speech-to-text/realtime?${wanted}`);

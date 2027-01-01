@@ -27,7 +27,7 @@ const STRONGER = "claude-opus-5-6";
 // For websites: nearly as good, and the owner waits much less for it.
 const BUILDER = "claude-sonnet-5-6";
 // Goes up whenever the instructions or tools change, so that conversations from before get the new ones.
-const RULES = 24;
+const RULES = 25;
 const PLANNING = /\b(?:business|company|startup|marketing|launch|content)\s+(?:plan|strategy|idea|ideas|model)\b|\bhow (?:to|do i|can i|could i) (?:build|start|make|create)\b.*\b(?:company|startup|business|app|platform|product|like)\b/i;
 export const BUILDING = /\b(?:web\s?-?site|web\s?-?page|landing\s?-?page|home\s?-?page|portfolio page)\b|वेबसाइट|वेब साइट/i;
 const TITLE_LENGTH = 80;

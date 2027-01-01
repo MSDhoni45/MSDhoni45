@@ -242,6 +242,10 @@ public class PhoneTest {
         page("window.song='';import(location.origin+'/web/js/reader.js').then(async r=>{const a=Date.now();window.song=(await r.findVideo('khamoshiyan arijit singh')||'none')+' '+(Date.now()-a)+' ms'});0");
         String song = until("window.song", "ms", 15);
         android.util.Log.i("JarvisTest", "song " + song);
+        // No WhatsApp here, so the call can only be refused, and that without harm
+        String over = page("String(JarvisPhone.callOnWhatsApp('+919811111111',false))+' '+document.querySelector('#state').textContent");
+        android.util.Log.i("JarvisTest", "over WhatsApp " + over);
+        assertTrue(over, over.contains("false"));
         // "Hey Jarvis" in the middle of the work: it listens, and the work goes on
         say("make a website for my cafe called Chai Point selling masala chai 40");
         until(shown, "Which look", 10);

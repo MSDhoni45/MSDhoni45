@@ -1,9 +1,10 @@
 // "Jarvis" and "Hey Jarvis": listens for the name while the app is open. Everything happens on this device: the sound goes through three
 // small models of openWakeWord (CC BY-NC-SA 4.0, for private use only) and is thrown away. Nothing is sent or kept.
 
+import {Louder} from "./aside.js";
 import {canRecord} from "./device.js";
 import {onPhone, phone} from "./phone.js";
-import {Resampler, useSound} from "./sound.js";
+import {loudness, Resampler, useSound} from "./sound.js";
 import {loadSpotter, NameSpotter, SURE, SURE_SHORT} from "./spotter.js";
 import {scriptAddress} from "./updates.js";
 
@@ -64,6 +65,10 @@ export class WakeEar {
   #lock = null;
   #heardAt = 0;
 
+  // Whether Jarvis is speaking. Then a voice that is clearly louder counts like its name.
+  isSpeaking = false;
+  #louder = new Louder();
+
   constructor({onName, onChange}) {
     this.#onName = onName;
     this.#onChange = onChange;
@@ -103,6 +108,12 @@ export class WakeEar {
       let behind = 0;
       microphone.port.onmessage = ({data}) => {
         const samples = resampler.push(data);
+        if (!this.isSpeaking) this.#louder.forget();
+        else if (!isOld() && this.#louder.hears(loudness(samples), performance.now())) {
+          this.#louder.forget();
+          this.#onName("loud");
+          return;
+        }
         // A slow phone leaves something out rather than hear the name late.
         if (isOld() || behind > 12) return;
         behind++;

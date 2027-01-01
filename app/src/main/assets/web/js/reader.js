@@ -204,3 +204,7 @@ export function settle(doc) {
     for (const [name, value] of [["animation", "none"], ["transition", "none"], ["opacity", "1"], ["visibility", "visible"], ["transform", "none"], ["filter", "none"], ["clip-path", "none"]]) one.style.setProperty(name, value, "important");
   }
 }
+
+// "Play me a song" names none, so it gets one that many hear now.
+export const songFor = words => /^(?:me\s+)?(?:(?:a|an|any|some|one|the|good|nice|new|latest|popular|trending|hindi|bollywood|my|favou?rite)\s+)*(?:songs?|music|gaana|gana)(?:\s+(?:please|now|which is trending|from (?:my )?history))*$/i.test(words.trim())
+  ? `latest trending ${/\b(punjabi|english|tamil|telugu|korean)\b/i.exec(words)?.[1] ?? "hindi"} song official video` : words;
