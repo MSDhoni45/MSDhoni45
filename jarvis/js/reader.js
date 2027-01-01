@@ -98,6 +98,9 @@ export function factsOf({doc, address, title}) {
 
 const plain = html => new DOMParser().parseFromString(inert(String(html ?? "")), "text/html").body.textContent.trim().slice(0, 120);
 
+// A page for a shop wants things. People on a photo haven't agreed to sell anything.
+const SHOWS_PEOPLE = /\b(?:people|person|m[ae]n|wom[ae]n|girls?|boys?|child(?:ren)?|portrait|models?|face|actress|actor|group|crowd|danc\w*|flamenco|singer|concert|wedding|bride|festival|runway|lady|ladies|celebrity|personality rights)\b/i;
+
 export async function findPhotos(words) {
   // Photos that anybody may use, also in a shop: [{address, title, by}]. Openverse first, then Wikimedia Commons.
   const ask = async address => {
@@ -107,11 +110,11 @@ export async function findPhotos(words) {
   };
   const base = isTrial ? `${location.origin}/trial/photos/` : "https://";
   const found = await Promise.allSettled([
-    ask(`${base}api.openverse.org/v1/images/?${new URLSearchParams({q: words, license: "cc0,pdm,by", category: "photograph", page_size: 12})}`).then(({results = []}) => results.map(one =>
+    ask(`${base}api.openverse.org/v1/images/?${new URLSearchParams({q: words, license: "cc0,pdm,by", category: "photograph", page_size: 20})}`).then(({results = []}) => results.filter(({title, tags}) => !SHOWS_PEOPLE.test([title, ...(tags ?? []).map(({name}) => name)].join(" "))).map(one =>
       ({address: one.url, title: plain(one.title), by: one.license === "by" ? `${plain(one.creator)}, CC BY ${one.license_version}` : ""}))),
     ask(`${base}commons.wikimedia.org/w/api.php?${new URLSearchParams({action: "query", generator: "search", gsrnamespace: 6, gsrlimit: 12, gsrsearch: `filetype:bitmap ${words}`, prop: "imageinfo", iiprop: "url|extmetadata", iiurlwidth: 1000, format: "json", origin: "*"})}`).then(({query}) =>
-      Object.values(query?.pages ?? {}).map(({title, imageinfo: [one] = []}) => ({address: one?.thumburl, title: plain(title).replace(/^File:|\.\w+$/g, ""), license: plain(one?.extmetadata?.LicenseShortName?.value), artist: plain(one?.extmetadata?.Artist?.value)}))
-        .filter(({license}) => /^(?:cc0|public domain|cc by \d)/i.test(license)).map(({license, artist, ...one}) => ({...one, by: /^cc by/i.test(license) ? `${artist}, ${license}` : ""}))),
+      Object.values(query?.pages ?? {}).map(({title, imageinfo: [one] = []}) => ({address: one?.thumburl, title: plain(title).replace(/^File:|\.\w+$/g, ""), license: plain(one?.extmetadata?.LicenseShortName?.value), artist: plain(one?.extmetadata?.Artist?.value), about: String(one?.extmetadata?.Categories?.value ?? "")}))
+        .filter(({title, about}) => !SHOWS_PEOPLE.test(`${title} ${about}`)).filter(({license}) => /^(?:cc0|public domain|cc by \d)/i.test(license)).map(({license, artist, about, ...one}) => ({...one, by: /^cc by/i.test(license) ? `${artist}, ${license}` : ""}))),
   ]);
   // One from each in turn, and no more than two of the same person, who mostly shows the same thing again and again
   const [some, others] = found.map(({value = []}) => value);

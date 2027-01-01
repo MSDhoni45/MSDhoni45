@@ -205,7 +205,7 @@ export class Studio {
     if (!this.#site) return this.close();
     if (!isWhole) this.#draw(true);
     const page = this.#isTrying ? null : this.#frame.contentDocument?.scrollingElement;
-    if (page && this.#follows) page.scrollTo({top: 0, behavior: "smooth"});
+    if (page && this.#follows) page.scrollTo({top: 0, behavior: page.scrollTop > 3000 ? "instant" : "smooth"});
     this.#status.textContent = /<\/html>\s*$/i.test(this.#site.html) ? "Ready. Say what to change, or touch \"Other look\"." : "Stopped in the middle. Say \"carry on\" or what to change.";
   }
 
