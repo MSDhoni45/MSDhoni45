@@ -3,7 +3,7 @@
 import {phone} from "./phone.js";
 import {isTrial} from "./trial.js";
 
-const LOOK_EVERY = 3600_000;
+const LOOK_EVERY = 300_000;
 
 // Addresses of scripts go through one narrow gate: only files of this app can pass. The page's rules demand it.
 const policy = window.trustedTypes?.createPolicy("jarvis", {

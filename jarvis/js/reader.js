@@ -20,6 +20,8 @@ export async function readSite(address) {
   if (!/<(?:body|div|main|section)\b/i.test(html)) throw new Error("There was no page at that address.");
   const doc = new DOMParser().parseFromString(inert(html), "text/html");
   tidy(doc, address);
+  // Large shops such as Zara turn readers away with an empty page.
+  if (doc.body.textContent.trim().length < 120 && doc.images.length < 2) throw new Error(`${new URL(address).host.replace(/^www\./, "")} doesn't let anybody read it.`);
   return {doc, address, title: doc.title.trim() || new URL(address).host};
 }
 
