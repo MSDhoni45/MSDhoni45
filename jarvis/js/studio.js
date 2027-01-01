@@ -265,7 +265,8 @@ export class Studio {
       this.#listen(inside);
       this.#stream = {html: "", at: 0};
     }
-    const to = isWhole ? html.length : Math.max(this.#stream.at, html.length - HELD_BACK);
+    const isHeld = !isWhole && (this.#site?.photos ?? this.#sites.photosForNext).length > 0;
+    const to = isHeld ? Math.max(this.#stream.at, html.length - HELD_BACK) : html.length;
     if (to > this.#stream.at) inside.write(html.slice(this.#stream.at, to));
     this.#stream = {html, at: to};
     if (isWhole) {

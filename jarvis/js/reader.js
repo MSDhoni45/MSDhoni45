@@ -1,28 +1,54 @@
 // Reads public pages for the owner. A browser may not look into other sites by itself, so the address goes to Jina Reader
 // (r.jina.ai), which gives back the page. Only the address is sent, never anything of the conversation.
 
+import {fetchedByPhone, lookAt, phone} from "./phone.js";
 import {inert} from "./updates.js";
 import {isTrial} from "./trial.js";
 
 const READER = isTrial ? `${location.origin}/trial/reader/` : "https://r.jina.ai/";
 const LONGEST_FACTS = 38_000;
 
-async function read(address, headers, seconds) {
+async function read(address, headers, seconds, tries = 2) {
   const answer = await fetch(READER + address, {headers, signal: AbortSignal.timeout(seconds * 1000), credentials: "omit", referrerPolicy: "no-referrer"});
-  if (!answer.ok) throw new Error(answer.status === 429 ? "The reader is busy. Try again in a minute." : `The page answered ${answer.status}.`);
-  return answer.text();
+  if (answer.ok) return answer.text();
+  // It takes only so many pages a minute.
+  if (tries > 1 && [429, 502, 503].includes(answer.status)) {
+    await new Promise(resolve => { setTimeout(resolve, 3000); });
+    return read(address, headers, seconds, tries - 1);
+  }
+  throw new Error(answer.status === 429 ? "The reader is busy. Try again in a minute." : `The page answered ${answer.status}.`);
 }
 
+// What a page that builds itself by script looks like in the end
+const WHOLE = "document.documentElement.outerHTML";
+
 export async function readSite(address) {
-  // {doc, html, address} with everything in it pointing to its real place, or throws
-  let html = await read(address, {"x-return-format": "html"}, 40);
-  if (/^\s*\{/.test(html)) html = JSON.parse(html).data?.html ?? "";
-  if (!/<(?:body|div|main|section)\b/i.test(html)) throw new Error("There was no page at that address.");
-  const doc = new DOMParser().parseFromString(inert(html), "text/html");
-  tidy(doc, address);
-  // Large shops such as Zara turn readers away with an empty page.
-  if (doc.body.textContent.trim().length < 120 && doc.images.length < 2) throw new Error(`${new URL(address).host.replace(/^www\./, "")} doesn't let anybody read it.`);
-  return {doc, address, title: doc.title.trim() || new URL(address).host};
+  // {doc, html, address} with everything in it pointing to its real place, or throws. In the app the phone opens the page itself, so
+  // that nobody else is needed; on the web, and for what that doesn't get, there is the reader.
+  const ways = [
+    ...(phone?.source ? [() => fetchedByPhone(address)] : []),
+    () => read(address, {"x-return-format": "html"}, 40),
+    ...(phone?.look ? [async () => { const {facts = ""} = await lookAt({address, script: WHOLE}) ?? {}; return facts.slice(Math.max(0, facts.search(/<html/i))); }] : []),
+  ];
+  let trouble = new Error("There was no page at that address.");
+  for (const way of ways) {
+    try {
+      let html = await way();
+      if (/^\s*\{/.test(html)) html = JSON.parse(html).data?.html ?? "";
+      if (!/<(?:body|div|main|section)\b/i.test(html)) continue;
+      const doc = new DOMParser().parseFromString(inert(html), "text/html");
+      tidy(doc, address);
+      // Large shops such as Zara turn readers away with an empty page.
+      if (doc.body.textContent.trim().length < 120 && doc.images.length < 2) {
+        trouble = new Error(`${new URL(address).host.replace(/^www\./, "")} doesn't let anybody read it.`);
+        continue;
+      }
+      return {doc, address, title: doc.title.trim() || new URL(address).host};
+    } catch (error) {
+      trouble = error;
+    }
+  }
+  throw trouble;
 }
 
 const TAKES_SECRETS = 'input[type="password"], input[autocomplete^="cc-"], input[name*="card" i], input[name*="cvv" i], input[name*="otp" i]';
@@ -126,6 +152,8 @@ export async function findPhotos(words) {
 export async function findVideo(words) {
   // The first video YouTube shows for these words, as its address, or "" if that takes too long. The page is large, so reading
   // stops at the first one.
+  const near = /"videoRenderer":\{"videoId":"([\w-]{11})"/.exec(await fetchedByPhone(`https://www.youtube.com/results?search_query=${encodeURIComponent(words)}`, '"videoRenderer":{"videoId":"'));
+  if (near) return `https://www.youtube.com/watch?v=${near[1]}`;
   const stopper = new AbortController();
   const late = setTimeout(() => stopper.abort(), 9000);
   try {

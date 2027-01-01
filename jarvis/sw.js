@@ -4,7 +4,7 @@
 // The version comes from the files: tests/app_files.py writes it here, together with their names. A change to any of them
 // therefore changes this file, which is what a browser looks at to find out that there is something new.
 
-const VERSION = "2.6.1-e179ee4f";
+const VERSION = "2.7.0-8b2038de";
 const FILES = [
   "./",
   "app.css",

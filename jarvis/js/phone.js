@@ -138,10 +138,25 @@ export function lookAt(what) {
     const timer = setTimeout(() => heard({error: "The page took too long."}), LONGEST_LOOK);
     const heard = found => { clearTimeout(timer); looks.delete(id); resolve(found); };
     looks.set(id, heard);
-    phone.look(id, what.address ?? "", what.html ?? "", FACTS);
+    phone.look(id, what.address ?? "", what.html ?? "", what.script ?? FACTS);
   });
 }
 if (phone) onPhone("look", line => { const {id, ...found} = JSON.parse(line); looks.get(id)?.(found); });
+
+export function fetchedByPhone(address, until = "") {
+  // The source of a public page, straight from its own server, as an app may read it and a web page may not. until: with these words
+  // in it, enough has come. "" if that didn't work or this app can't.
+  if (!phone?.source) return Promise.resolve("");
+  return new Promise(resolve => {
+    const id = `g${next++}`;
+    const heard = text => { clearTimeout(timer); sources.delete(id); resolve(text); };
+    const timer = setTimeout(heard, 15_000, "");
+    sources.set(id, heard);
+    phone.source(id, address, until);
+  });
+}
+const sources = new Map();
+if (phone) onPhone("source", line => { const {id, text} = JSON.parse(line); sources.get(id)?.(text); });
 
 export function sentByPhone(number, text) {
   // Opens the chat, where the phone presses send. "sent", "open" if the owner has to press it, or "" if nothing happened
