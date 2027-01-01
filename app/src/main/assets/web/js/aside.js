@@ -62,10 +62,10 @@ export class Louder {
     this.#own = this.#own.filter(({at}) => now - at < 4000);
     const isKnown = this.#own.length && now - this.#own[0].at > 1000;
     const most = Math.max(-60, ...this.#own.map(one => one.loud));
-    if (isKnown && loud > Math.max(most + 9, -38)) {
+    if (isKnown && loud > Math.max(most + 5, -38)) {
       this.#loud ||= now;
       this.#last = now;
-      if (now - this.#loud > 320) return true;
+      if (now - this.#loud > 240) return true;
       return false;
     }
     if (this.#loud && now - this.#last < 160) return false;

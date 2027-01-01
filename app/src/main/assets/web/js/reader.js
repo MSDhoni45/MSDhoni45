@@ -55,6 +55,18 @@ const TAKES_SECRETS = 'input[type="password"], input[autocomplete^="cc-"], input
 
 function tidy(doc, address) {
   // Without scripts, and whole: what a script would have faded in is there at once.
+  // A film from YouTube runs in a frame of its own. Its picture stands there instead, and leads to it.
+  doc.querySelectorAll("iframe").forEach(frame => {
+    const [, id] = /(?:youtube(?:-nocookie)?\.com\/embed\/|youtu\.be\/)([\w-]{11})/.exec(frame.getAttribute("src") ?? frame.getAttribute("data-src") ?? "") ?? [];
+    if (!id) return;
+    const link = doc.createElement("a");
+    const picture = doc.createElement("img");
+    link.href = `https://www.youtube.com/watch?v=${id}`;
+    Object.assign(picture, {src: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, alt: frame.title || "Play the video"});
+    picture.setAttribute("style", "width:100%;height:100%;object-fit:cover");
+    link.append(picture);
+    frame.replaceWith(link);
+  });
   doc.querySelectorAll('script, noscript, template, base, iframe, object, embed, meta[http-equiv], link[rel~="preload"], link[rel~="modulepreload"], link[rel~="prefetch"], link[rel~="manifest"], link[as="script"]').forEach(one => one.remove());
   // The curtain over a page that is still loading, as far as it shows in its own style. settle() finds the others.
   doc.querySelectorAll('[style*="fixed"]').forEach(one => {
@@ -82,6 +94,25 @@ function tidy(doc, address) {
     if (one.tagName === "VIDEO") for (const name of ["muted", "loop", "autoplay", "playsinline"]) one.setAttribute(name, "");
     if (one.tagName === "STYLE") one.textContent = inStyle(one.textContent);
   }
+}
+
+const MOST_PAGES = 8;
+
+// An address without what comes behind the page itself
+export const bare = address => address.split(/[?#]/)[0].replace(/\/$/, "");
+
+export function linksOf({doc, address}) {
+  // The other pages of the same site that this one leads to
+  const {host} = new URL(address);
+  const all = [...doc.querySelectorAll("a[href]")].map(link => link.getAttribute("href")).filter(to => {
+    try {
+      const {protocol, host: there, pathname} = new URL(to);
+      return protocol === "https:" && there.replace(/^www\./, "") === host.replace(/^www\./, "") && !/\.(?!html?$)\w{2,5}$/i.test(pathname) && !/\b(?:log-?in|sign-?in|sign-?up|cart|checkout|account|admin)\b/i.test(pathname);
+    } catch {
+      return false;
+    }
+  });
+  return [...new Set(all.map(bare))].filter(to => to !== bare(address)).slice(0, MOST_PAGES);
 }
 
 export function asFile({doc, address}) {

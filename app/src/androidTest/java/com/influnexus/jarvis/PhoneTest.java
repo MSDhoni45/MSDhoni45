@@ -232,8 +232,6 @@ public class PhoneTest {
         String green = page("getComputedStyle(document.querySelector('#studio iframe').contentDocument.querySelector('.button')).backgroundColor");
         android.util.Log.i("JarvisTest", "green " + green);
         say("copy the website influnexus.com");
-        until(shown, "yours", 10);
-        press("mine");
         String copied = until(shown, "That is the copy", 60);
         Thread.sleep(3000);
         shell("screencap -p /sdcard/two.png");

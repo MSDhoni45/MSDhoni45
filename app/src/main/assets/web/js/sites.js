@@ -44,6 +44,12 @@ export class Sites {
     return photos.map((_, n) => `https://photo.invalid/${from + n + 1}.jpg`);
   }
 
+  addPages(site, pages) {
+    // pages: [{address, title, html}] of a copied site. The first one is the page itself, without its html.
+    site.pages = pages;
+    this.#save();
+  }
+
   rewrite(site, html) {
     site.html = whole(html);
     site.at = Date.now();
@@ -65,7 +71,7 @@ export class Sites {
   #save() {
     // Copies of whole sites are large, so only the newest few of those stay.
     let left = 60_000_000;
-    this.#sites = this.#sites.filter((site, n) => (left -= site.html.length + (site.photos ?? []).join("").length) > 0 || n === 0);
+    this.#sites = this.#sites.filter((site, n) => (left -= site.html.length + (site.photos ?? []).join("").length + (site.pages ?? []).reduce((sum, {html}) => sum + html.length, 0)) > 0 || n === 0);
     this.#keep({sites: this.#sites});
   }
 }
@@ -79,8 +85,18 @@ export const filled = (html, photos = []) => photos.length ? html.replace(PHOTO,
 
 export const see = site => lookAt({html: filled(site.html, site.photos)});
 
-export function siteFile({name, html, photos}) {
-  html = filled(html, photos);
+export function complete({html, photos, pages}) {
+  // The whole site in one file. A few lines in it change to another of its pages when a link is touched.
+  const home = filled(html, photos);
+  if (!pages?.length) return home;
+  const all = Object.fromEntries(pages.map(page => [page.address, page.html || home]));
+  const code = `<script type="application/json" id="all-pages">${JSON.stringify(all).replaceAll("<", "\\u003c")}</${"script"}><script>(function(){var box=document.getElementById("all-pages"),all=JSON.parse(box.textContent),more=box.outerHTML+document.currentScript.outerHTML;document.addEventListener("click",function(event){var link=event.target.closest&&event.target.closest("a[href]");if(!link)return;var to=link.getAttribute("href"),page=all[to.split(/[?#]/)[0].replace(/\\/$/,"")];if(!page)return;event.preventDefault();document.open();document.write(page.replace(/<\\/body>(?![\\s\\S]*<\\/body>)/i,function(end){return more+end}));document.close();scrollTo(0,0)})})()</${"script"}>`;
+  return /<\/body>/i.test(home) ? home.replace(/<\/body>(?![\s\S]*<\/body>)/i, end => code + end) : home + code;
+}
+
+export function siteFile(site) {
+  const {name} = site;
+  const html = complete(site);
   const safe = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "website";
   return new File([html], `${safe}.html`, {type: "text/html"});
 }
@@ -89,7 +105,7 @@ let openLive = null;
 export const useStudio = open => { openLive = open; };
 
 export function siteCard(site) {
-  const save = {label: "Share or save the file", act: () => phone?.shareFile ? phone.shareFile(siteFile(site).name, filled(site.html, site.photos)) : giveFile(siteFile(site), site.name)};
+  const save = {label: "Share or save the file", act: () => phone?.shareFile ? phone.shareFile(siteFile(site).name, complete(site)) : giveFile(siteFile(site), site.name)};
   const open = {label: "Open the website", act: () => { openLive(site); return true; }};
   return {
     icon: "globe", title: site.name, facts: [], note: "Shows the page. It is on this device only until you put it online.",

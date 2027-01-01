@@ -5,8 +5,8 @@ import {Bar} from "./bar.js";
 import {Brain, BUILDING, TOO_LONG_AGO} from "./brain.js";
 import {Contacts} from "./contacts.js";
 import {drawCore, showLevel, showState} from "./core.js";
-import {asItsName, bestOf, FIRST_WORDS, putRight, readWords, withoutClaude, inEnglish} from "./hearing.js";
-import {canPickContacts, isAndroid, isComputer, isFragile, isInstalled, isIPhoneApp, thisDevice} from "./device.js";
+import {asItsName, bestOf, FIRST_WORDS, putRight, readWords, withoutClaude, inEnglish, repaired} from "./hearing.js";
+import {canPickContacts, isAndroid, isComputer, isFragile, isIOS, isInstalled, isIPhoneApp, thisDevice} from "./device.js";
 import {get, make, makeButton} from "./dom.js";
 import {hasDevanagari, languageOf} from "./language.js";
 import {Listener} from "./listener.js";
@@ -18,13 +18,13 @@ import {watchPresses} from "./press.js";
 import {MODELS, STANDARD_MODEL} from "./prices.js";
 import {Reminders, whenDue} from "./reminders.js";
 import {isRecording} from "./record.js";
-import {askForContacts, goTo, offer, whomToCall} from "./going.js";
+import {askForContacts, goTo, offer, placeOf, whomToCall} from "./going.js";
 import {askToPay, fromCode, wantsPay} from "./pay.js";
 import {canStayOpen, OpenEar} from "./open.js";
 import {goToClaude, isForClaude} from "./builder.js";
 import {Brief} from "./brief.js";
 import {changed, NEXT_LOOK, writeSite} from "./local.js";
-import {asFile, coloursOf, findVideo, readSite, songFor} from "./reader.js";
+import {asFile, bare, coloursOf, findVideo, linksOf, readSite, songFor} from "./reader.js";
 import {clear, onlyCalls, onlyNoise, overWhatsApp, speaksUp} from "./aside.js";
 import {wishIn} from "./wish.js";
 import {Studio} from "./studio.js";
@@ -101,7 +101,7 @@ let leaving = null;
 
 function opensItself(card, made) {
   // An address could carry something private to a stranger's site, so a long one is shown before.
-  if (phone || !isAndroid || !OPENS.has(made.name) || leaving || (made.name === "open_address" && !/^(?:https:\/\/[^/?#]+(?:\/[^?#]{0,60})?|whatsapp:\/\/send)$/.test(card.button.href))) return false;
+  if (phone || !(isAndroid || isIOS) || !OPENS.has(made.name) || leaving || (made.name === "open_address" && !/^(?:https:\/\/[^/?#]+(?:\/[^?#]{0,60})?|whatsapp:\/\/send)$/.test(card.button.href))) return false;
   leaving = {card, made};
   return true;
 }
@@ -303,7 +303,31 @@ async function copySite({address}) {
   }
   if (!studio.isOpen) return;
   const made = await studio.play(site.title.slice(0, 60), asFile(site), {doing: `Copying ${host}`, isCopy: true}, 6);
-  if (made) tellOwner(`That is the copy of ${host.replace(/^www\./, "")}. ${settings.claudeKey ? "Say what to change." : "Touch Share to keep the file."}`);
+  if (!made) return;
+  const count = await copyOtherPages(made, site);
+  tellOwner(`That is the copy of ${host.replace(/^www\./, "")}${count ? `, with ${count} more page${count > 1 ? "s" : ""}. The links work` : ""}. ${settings.claudeKey ? "Say what to change." : "Touch Share to keep the file."}`);
+}
+
+async function copyOtherPages(made, home) {
+  // The other pages of the same site, so that its links lead somewhere. They open in the preview and are in the shared file.
+  const all = linksOf(home);
+  const pages = [];
+  for (let from = 0; from < all.length; from += 2) {
+    if (studio.site !== made) break;
+    studio.note(`Copying the other pages, ${from + 1} of ${all.length}`);
+    await Promise.all(all.slice(from, from + 2).map(async address => {
+      try {
+        const page = await readSite(address);
+        pages.push({address: bare(address), title: page.title, html: await studio.settledApart(asFile(page))});
+      } catch {
+        // A page that can't be read keeps its link to the real one.
+      }
+    }));
+  }
+  if (!pages.length || !sites.find(made.id)) return 0;
+  sites.addPages(made, [{address: bare(home.address), title: home.title, html: ""}, ...pages]);
+  studio.note("");
+  return pages.length;
 }
 
 function otherLook(site) {
@@ -473,6 +497,11 @@ function helpWhatsAppCall(over) {
     return true;
   }
   if (!phone && canPickContacts) return needsContact(over.who, act);
+  if (!phone) {
+    tellOwner(`I don't have ${over.who} in my contacts. Add them here once, then say it again.`);
+    panel.open("contacts");
+    return true;
+  }
   return false;
 }
 
@@ -489,6 +518,7 @@ async function ask(text, {photos = [], spoken = false, heardAs = "", extra = "",
   held = [];
   leaving = null;
   voice.words = "";
+  hintUntil = 0;
   // A new colour with every order, unless the owner keeps one.
   if (!settings.lookStays) looks.next();
   if (brief.isOpen && !extra && !photos.length) {
@@ -658,10 +688,20 @@ const MOST_WITHOUT_NAME = 3;
 let withoutName = 0;
 let talkingUntil = 0;
 let wasSpeaking = false;
+let hasBeenOn = false;
 const talk = () => { talkingUntil = Date.now() + TALKING_FOR; attend(); };
 
 const ears = new OpenEar({
-  onChange: () => refresh(),
+  onChange: () => {
+    // Whoever has just opened Jarvis speaks to it, and not to somebody else.
+    if (ears.state === "on" && !hasBeenOn) {
+      hasBeenOn = true;
+      if (settings.claudeKey) talkingUntil = Date.now() + 15_000;
+      withoutName = MOST_WITHOUT_NAME - 1;
+      attend();
+    }
+    refresh();
+  },
   onLevel: value => { if (!voice.isSpeaking) showLevel(value); },
   onName(isShort) {
     if (voice.isSpeaking) {
@@ -676,12 +716,18 @@ const ears = new OpenEar({
     refresh();
   },
   onLouder() {
+    // Somebody is talking over Jarvis. No sound now: their words are being written down already.
     if (panel.isOpen || !voice.isSpeaking) return;
+    hushedAt = Date.now();
     hush();
-    hailed();
+    talk();
+    showHint("I'm listening.");
   },
   onSaid: heard => { hearSaid(heard); refresh(); },
 });
+
+// Until when words belong to somebody who has just talked over Jarvis
+let hushedAt = 0;
 
 function usesOpenEar() {
   return canStayOpen && settings.wakeWord && !settings.elevenKey && settings.language !== "hi" && ears.state !== "failed";
@@ -689,7 +735,7 @@ function usesOpenEar() {
 
 function heedAlways() {
   ears.want(usesOpenEar() && !document.hidden && !listener.isOn && !isRecording() && !get("alarm").open);
-  ears.beDeaf(voice.isSpeaking || panel.isOpen);
+  ears.beDeaf(voice.isSpeaking || panel.isOpen, Date.now() - hushedAt < 400);
   ears.attend(Date.now() < attentiveUntil);
 }
 
@@ -748,7 +794,16 @@ function hearSaid({text, people, choice, writesTo = [], pays = null, isNamed: wa
     closeGoing();
     return hailed();
   }
-  let words = asItsName(putRight(text, readWords(settings.ownWords)).trim());
+  let words = repaired(asItsName(putRight(text, readWords(settings.ownWords)).trim()));
+  if (Date.now() - hushedAt < 15_000 && onlyCalls(words)) return hailed();
+  // "Call Myra over WhatsApp" is no phone call. The name is the one that fits the sound, if there is one.
+  const over = overWhatsApp(words);
+  if (over && (wasNamed || Date.now() < attentiveUntil)) {
+    const person = contacts.only(over.who) ?? contacts.named(people[0]?.sum > FITS ? people[0].owners[0] : "");
+    attend();
+    showHint(words);
+    return ask(person ? `WhatsApp ${over.isVideo ? "video " : ""}call ${person.name}` : words, {spoken: true, heardAs: "English"});
+  }
   // "Hey char this play Believer" was "Hey Jarvis, play Believer".
   const isHailed = /^\W*(?:hey|hi|h\W{0,2}r)\b.{0,16}?\b(?:play|open|ask|search|navigate)\s/i.test(words);
   const isNamed = wasNamed || isHailed || /\bjarvis\b/i.test(words);
@@ -797,6 +852,7 @@ function hearSaid({text, people, choice, writesTo = [], pays = null, isNamed: wa
   }
   if (!isTalking && !isOrder) return showHint(`I heard "${words.slice(0, 60)}". To ask me, say "Hey Jarvis" first.`);
   withoutName = isNamed ? 0 : withoutName + 1;
+  if (withoutName >= MOST_WITHOUT_NAME) talkingUntil = 0;
   attend();
   // The name is often written wrongly, as "Hey Tarvis". Where the sound said it was the name, it goes.
   const plain = isHailed ? words : words.replace(wasNamed ? /^\W*(?:h\w*\W+)?[jtgdc]\w+\b[\s,.!?]*/i : /^\W*(?:(?:hey|hi|ok|okay|hello)\W+)?jarvis\b[\s,.!?]*/i, "");
@@ -826,7 +882,7 @@ function callOneOf(people, isPlain = true) {
 
 function leaveFor(card) {
   goTo(card);
-  if (/^https?:/.test(card.button.href) && !/^https:\/\/wa\.me/.test(card.button.href)) return;
+  if (/^https?:/.test(placeOf(card.button.href))) return;
   watchLeaving(() => offer(card));
 }
 
@@ -848,6 +904,9 @@ function dial(person) {
   if (!settings.lookStays) looks.next();
   contacts.use(person.name);
   showHint(`Calling ${person.name}`);
+  // The iPhone shows only the number, so the name is said, and stays there as long as it asks.
+  hintUntil = Date.now() + 20_000;
+  if (isIOS) voice.say(`Calling ${person.name}.`);
   goTo({button: {href: `tel:${person.numbers[0]}`}});
   // The iPhone asks "Call ...?" itself. No number is shown beside it.
   watchLeaving(() => offer({title: `Call ${person.name}`, facts: [], button: {label: `Call ${person.name}`, href: `tel:${person.numbers[0]}`}}));
