@@ -639,6 +639,7 @@ const listener = new Listener(settings, {
   // An app's name can still grow, as from "open Google" to "open Google Maps", so only orders with a person or a camera are sure.
   isOrder: words => { const act = atOnce(putRight(words, readWords(settings.ownWords)), contacts); return Boolean(act) && act.name !== "open_app"; },
   onSaid(text, heardAs) {
+    hasListened = true;
     const words = readWords(settings.ownWords);
     const all = [text, ...listener.usesPhone ? otherHearings : []].map(one => putRight(one, words));
     const heard = bestOf(all[0], all.slice(1), contacts);
