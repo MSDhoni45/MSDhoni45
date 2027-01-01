@@ -5,8 +5,8 @@
 
 import {get, make, makeButton} from "./dom.js";
 import {phone} from "./phone.js";
-import {settle} from "./reader.js";
-import {filled, siteFile} from "./sites.js";
+import {bare, settle} from "./reader.js";
+import {complete, filled, siteFile} from "./sites.js";
 import {giveFile} from "./actions.js";
 
 const DRAW_EVERY = 90;
@@ -246,8 +246,52 @@ export class Studio {
       event.preventDefault();
       const to = link.getAttribute("href");
       if (to.length > 1 && to.startsWith("#")) inside.getElementById(to.slice(1))?.scrollIntoView({behavior: "smooth"});
+      else this.#turnTo(to);
     });
     for (const kind of ["touchstart", "wheel"]) inside.addEventListener(kind, () => { this.#follows = false; }, {passive: true});
+  }
+
+  #turnTo(address) {
+    // Another page of a site that was copied with all of them
+    const page = this.#site?.pages?.find(one => one.address === bare(address));
+    const inside = this.#frame.contentDocument;
+    if (!page || this.#writing || !inside) return;
+    this.#stream = null;
+    this.#pour(page.html || this.#full(this.#site.html), true);
+    if (inside.scrollingElement) inside.scrollingElement.scrollTop = 0;
+    this.#title.textContent = page.title || this.#site.name;
+  }
+
+  note(text) {
+    if (!this.#began && this.#site) this.#status.textContent = text || "Ready. Touch the links to see the other pages.";
+  }
+
+  async settledApart(html) {
+    // The same as for the page on the screen, in a frame that nobody sees
+    const frame = make("iframe");
+    frame.setAttribute("sandbox", "allow-same-origin");
+    frame.setAttribute("style", "position:fixed;left:-9999px;top:0;width:390px;height:800px;visibility:hidden");
+    frame.setAttribute("aria-hidden", "true");
+    frame.tabIndex = -1;
+    const isThere = new Promise(resolve => { frame.onload = resolve; });
+    frame.src = "stage.html";
+    document.body.append(frame);
+    try {
+      await isThere;
+      const inside = frame.contentDocument;
+      inside.open();
+      inside.write(html);
+      inside.close();
+      const sheets = [...inside.querySelectorAll('link[rel~="stylesheet"]')].filter(link => !link.sheet);
+      await Promise.race([new Promise(resolve => { setTimeout(resolve, 5000); }),
+        Promise.all(sheets.map(link => new Promise(resolve => { link.onload = link.onerror = resolve; })))]);
+      settle(inside);
+      return `<!DOCTYPE html>\n${inside.documentElement.outerHTML}`;
+    } catch {
+      return html;
+    } finally {
+      frame.remove();
+    }
   }
 
   #full(html) {
@@ -310,14 +354,14 @@ export class Studio {
   #try() {
     const site = this.#site;
     if (!site) return;
-    if (phone?.showPage) return phone.showPage(site.name, filled(site.html, site.photos));
+    if (phone?.showPage) return phone.showPage(site.name, complete(site));
     if (this.#isTrying) return this.#stopTrying();
     this.#isTrying = true;
     this.tryButton.textContent = "Back";
     const ready = event => {
       if (event.source !== this.#frame.contentWindow || event.data !== "stage is ready") return;
       window.removeEventListener("message", ready);
-      this.#frame.contentWindow.postMessage(filled(site.html, site.photos), "*");
+      this.#frame.contentWindow.postMessage(complete(site), "*");
     };
     window.addEventListener("message", ready);
     this.#frame.setAttribute("sandbox", "allow-scripts");
@@ -337,7 +381,7 @@ export class Studio {
   #share() {
     if (!this.#site) return;
     const file = siteFile(this.#site);
-    if (phone?.shareFile) phone.shareFile(file.name, filled(this.#site.html, this.#site.photos));
+    if (phone?.shareFile) phone.shareFile(file.name, complete(this.#site));
     else giveFile(file, this.#site.name).catch(() => {});
   }
 }

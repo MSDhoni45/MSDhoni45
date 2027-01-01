@@ -1,15 +1,23 @@
 // What the Android app does by itself for others to see, a message or a call, is shown for a few seconds before. Whoever sees
 // or hears that it is wrong can stop it.
 
+import {isIOS} from "./device.js";
 import {make, makeButton} from "./dom.js";
 import {phone} from "./phone.js";
 
 const SECONDS = 4;
 
+export function placeOf(href) {
+  // The app instead of the web page. On an iPhone a page that opens another one is gone itself, and an app leaves Jarvis as it is.
+  const place = href.replace(/^https:\/\/wa\.me\/(\d*)\??/, (_, number) => `whatsapp://send?${number ? `phone=${number}&` : ""}`);
+  if (!isIOS) return place;
+  return place.replace(/^https:\/\/(?:www\.|m\.)?youtube\.com\//, "youtube://www.youtube.com/").replace(/^https:\/\/www\.instagram\.com\/$/, "instagram://app")
+    .replace(/^https:\/\/mail\.google\.com\/$/, "googlegmail://").replace(/^https:\/\/open\.spotify\.com\/search\//, "spotify:search:");
+}
+
 export function goTo({button: {href}}) {
   // Opens the phone app or WhatsApp at once. An iPhone asks "Call ...?" itself, and no page can take that away.
-  const place = href.replace(/^https:\/\/wa\.me\/(\d*)\??/, (_, number) => `whatsapp://send?${number ? `phone=${number}&` : ""}`);
-  location.href = place;
+  location.href = placeOf(href);
 }
 
 export function offer(card) {

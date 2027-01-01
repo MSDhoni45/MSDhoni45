@@ -99,3 +99,18 @@ export function inEnglish(text) {
   const words = parts.filter((_, n) => n % 2 === 0).filter(Boolean);
   return words.length && words.every(word => word in IN_LATIN) ? parts.map(part => IN_LATIN[part] ?? part.replaceAll("।", ".")).join("") : text;
 }
+
+const BEFORE_WHATSAPP = "(\\b(?:open|over|on|in|through|via|my|start|hoping)\\s+(?:my\\s+|the\\s+)?)";
+const MISHEARD = [
+  // What the small recogniser makes of orders, above all of those with an Indian accent
+  [new RegExp(`${BEFORE_WHATSAPP}(?:(?:what|wat|wot|watt|wad|vat|hot)['’]?s?[\\s-]*(?:up|app|ab|apps|at)|wat+[ae]r?(?:\\s+up)?|wh?atsap+|whatsup)\\b`, "gi"), "$1WhatsApp"],
+  [/^(?:such|sarch|church|surge|searched|sourch|sage)\s+(?=(?:on\s+|in\s+)?(?:google|youtube|amazon|flipkart)\b|for\b)/i, "Search "],
+  [/^(?:goal|gold|gall|col|cole|coal|cold|caul|kol|call to|all|car|core|called|go)\s+(?=.{2,40}\s(?:over|on|through|via)\s+WhatsApp\b)/i, "Call "],
+  [/^\W*(?:scarp\w{0,2}|scop\w{0,2}|cop(?:p|i|ie|ee|ey|ed|py)?|coppy|kop\w{0,2}|gopi|carp[ey]|cappy)\s+(?=.*(?:\bweb ?-?sites?\b|\bsite\b|\bpages?\b|\.com\b|\bdot com\b))/i, "Copy "],
+  [/^(?:goal|call|col|cole|coal|gall)\s+(.{2,25}?)\s+(?:over|on)\s+(?:the\s+|a\s+)?(?:tab|top|app|what|what'?s|web)\W*$/i, "Call $1 over WhatsApp."],
+  [/^(?:hoping|opened|opening|upon|often|oh pen)\s+(?=(?:my\s+)?(?:WhatsApp|Google|YouTube|Gmail|Instagram|Facebook)\b)/i, "Open "],
+  [/\b(gold|silver|petrol|diesel|share|stock)\s+prize\b/i, "$1 price"],
+  [/\b(?:night|knight|nikey|naiki|nikee)(?=\s+dot\s+com|\.com)/i, "nike"],
+];
+
+export const repaired = text => MISHEARD.reduce((words, [wrong, right]) => words.replace(wrong, right), text);

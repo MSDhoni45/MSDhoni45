@@ -449,6 +449,9 @@ let isSpeaking = false;
 let quiet = 0;
 let loudFor = 0;
 let isDeaf = false;
+// The last second or so of what was heard while Jarvis was speaking: whoever talks over it began to speak then.
+let justNow = [];
+const JUST_NOW = .8 * RATE;
 let isBegun = false;
 // Whether the owner has just been speaking to Jarvis. Only then may words that merely sound like "call" be a call.
 let isAttended = false;
@@ -481,8 +484,11 @@ async function take(samples) {
       self.postMessage({kind: "name", isShort: sure < SURE});
     }
   }
-  // While Jarvis speaks, only its name counts, or it would answer itself.
-  if (isDeaf) return;
+  if (isDeaf) {
+    justNow.push(samples);
+    while (lengthOf(justNow) > JUST_NOW) justNow.shift();
+    return;
+  }
   rest = join([rest, samples]);
   let at = 0;
   for (; rest.length - at >= STEP; at += STEP) await look(rest.slice(at, at + STEP));
@@ -524,8 +530,14 @@ self.onmessage = ({data}) => {
   else if (data.kind === "attended") isAttended = data.is;
   else if (data.kind === "choices") queue = queue.then(() => { choices = learn(data.names); });
   else if (data.kind === "deaf") {
-    isDeaf = data.is;
-    queue = queue.then(forget);
+    queue = queue.then(() => {
+      const begun = justNow;
+      isDeaf = data.is;
+      forget();
+      justNow = [];
+      // The owner has talked over Jarvis and made it silent. Their first words aren't lost, and its own stay out.
+      if (!isDeaf && data.isInterrupted) [isSpeaking, spoken] = [true, begun];
+    });
   } else if (data.kind === "sound") {
     // A slow phone leaves something out rather than fall behind for good.
     if (!isBegun || waiting > 60) return;

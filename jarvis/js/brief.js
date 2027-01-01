@@ -30,6 +30,8 @@ export class Brief {
   start(wish) {
     this.close();
     this.#wish = {contact: "", about: "", ...wish};
+    // The owner's own site
+    if (wish.isCopy && /^https:\/\/(?:www\.)?influnexus\.com/.test(wish.address)) this.#wish.isExact = true;
     this.#asked.clear();
     this.#box = make("dialog", "going brief");
     this.#box.addEventListener("cancel", event => { event.preventDefault(); this.close(); });

@@ -75,11 +75,11 @@ export class OpenEar {
     this.#engine?.postMessage({kind: "attended", is});
   }
 
-  beDeaf(is) {
+  beDeaf(is, isInterrupted = false) {
     // While Jarvis speaks. It still listens for its name then, so that it can be interrupted, but for nothing else.
     if (this.#isDeaf === is) return;
     this.#isDeaf = is;
-    this.#engine?.postMessage({kind: "deaf", is});
+    this.#engine?.postMessage({kind: "deaf", is, isInterrupted});
   }
 
   #think() {
