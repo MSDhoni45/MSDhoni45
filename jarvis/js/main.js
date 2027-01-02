@@ -21,12 +21,12 @@ import {isRecording} from "./record.js";
 import {askForContacts, goTo, offer, placeOf, whomToCall} from "./going.js";
 import {askToPay, fromCode, wantsPay} from "./pay.js";
 import {canStayOpen, OpenEar} from "./open.js";
-import {goToClaude, isForClaude} from "./builder.js";
+import {goToBuilder, goToClaude, isForClaude} from "./builder.js";
 import {Brief} from "./brief.js";
 import {changed, NEXT_LOOK, writeSite} from "./local.js";
 import {asFile, bare, coloursOf, findVideo, linksOf, readSite, songFor} from "./reader.js";
 import {clear, onlyCalls, onlyNoise, overWhatsApp, speaksUp} from "./aside.js";
-import {wishIn} from "./wish.js";
+import {isWellKnown, wishIn} from "./wish.js";
 import {Studio} from "./studio.js";
 import {useStudio} from "./sites.js";
 import {chime, unlock} from "./sound.js";
@@ -235,6 +235,14 @@ function startSite(wish, spoken) {
   wasBriefSpoken = spoken;
   // Whoever has written down everything isn't asked again.
   if (wish.isDetailed && settings.claudeKey && !wish.isCopy) return buildSite({...wish, kind: wish.kind || "service", look: wish.look || "clean"});
+  // The website of a company everybody knows is followed in its structure and its feel, under the owner's name. That needs no questions.
+  if ((wish.isCopy || wish.isLike) && isWellKnown(wish.address)) {
+    const host = new URL(wish.address).host.replace(/^www\./, "");
+    if (settings.claudeKey) return buildSite({...wish, isCopy: false, isLike: true, kind: wish.kind || "shop", look: wish.look || "clean", lookSaid: `as close to ${host} as possible, section by section`});
+    brief.close();
+    tellOwner(`Building it in the style of ${host.split(".")[0]}, sir. You can watch it grow.`);
+    return setTimeout(() => goToBuilder(`Make an exact copy of ${host} website ${wish.items.length || wish.name ? wish.text.slice(0, 180) : ""}`), 300);
+  }
   brief.start(wish);
 }
 
@@ -667,7 +675,7 @@ function nothingCame(isQuiet = false) {
 // The ear that needs no touch. For a while after the page was opened, or after the last words, everything that is said is for
 // Jarvis. Later only plain orders are, such as "Call Vivek", and whatever follows its name.
 
-const ATTENTIVE_FOR = 120_000;
+const ATTENTIVE_FOR = 600_000;
 // By how much the best name has to be better than the next one to be called without asking
 const SURELY = .7;
 const BARELY = 1.6;
@@ -687,7 +695,7 @@ const attend = () => { attentiveUntil = Date.now() + ATTENTIVE_FOR; };
 
 // Orders such as "Call Mum" are heeded for as long as that. Anything else, such as a question, may just as well be talk in the room,
 // so it counts only right after "Hey Jarvis" or right after Jarvis has spoken. It never opens another app or costs money otherwise.
-const TALKING_FOR = 12_000;
+const TALKING_FOR = 30_000;
 // So many answers may follow each other without the name, or Jarvis would end up in conversation with the room.
 const MOST_WITHOUT_NAME = 3;
 let withoutName = 0;
@@ -827,6 +835,8 @@ function hearSaid({text, people, choice, writesTo = [], pays = null, isNamed: wa
   const isNamed = wasNamed || isHailed || /\bjarvis\b/i.test(words);
   const isAttentive = isNamed || Date.now() < attentiveUntil;
   const isTalking = isNamed || Date.now() < talkingUntil;
+  // An open question doesn't swallow an order: "Hey Jarvis, call Myra" is no answer to "Which website shall I copy?"
+  if (brief.isOpen && ((people.length && (isNamed || isCallWritten) && people[0].sum > FITS) || (isNamed && (atOnce(words, contacts) || wantsCall(words))))) brief.close();
   if (brief.isOpen && isAttentive) {
     if (NOISE.test(words) && !/^\W*(?:no|yes|yeah)\b/i.test(words)) return;
     attend();

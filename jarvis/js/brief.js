@@ -3,7 +3,7 @@
 
 import {make, makeButton} from "./dom.js";
 import {pagePhoto} from "./photo.js";
-import {addressIn, colourIn, itemsIn, KINDS, kindIn, lookIn, LOOKS} from "./wish.js";
+import {addressIn, brandIn, colourIn, itemsIn, KINDS, kindIn, lookIn, LOOKS} from "./wish.js";
 
 const GO = /\b(?:just (?:build|make|do|start)|build it|make it now|start (?:building|now)|go ahead|that'?s (?:all|it)|surprise me|you (?:decide|choose)|shuru karo|bana do)\b/i;
 const SKIP = /^\W*(?:skip|no|none|nothing|nahi|next|leave it|not now|later|don'?t know)\b[\s\w]{0,14}\W*$/i;
@@ -57,7 +57,8 @@ export class Brief {
     const plain = said.replace(/[.!?]+$/, "");
     if (SKIP.test(said) && this.#step !== "right") return this.#next();
     if (this.#step === "address") {
-      wish.address = addressIn(said);
+      const brand = brandIn(`copy of ${plain.replace(/^(?:it'?s|copy|the|of)\s+/i, "")}`);
+      wish.address = addressIn(said) || (brand ? `https://www.${brand}.com` : "");
       if (!wish.address) return this.#calls.say("I need the whole address, such as example dot com. What is it?");
     } else if (this.#step === "right") {
       if (/\b(?:mine|my|own|yes|haan|allowed|exact|first)\b/i.test(said)) wish.isExact = true;

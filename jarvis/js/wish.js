@@ -24,6 +24,26 @@ const COPIES = /\b(?:copy|clone|replicate|same (?:as|to same)|exact(?:ly)? like|
 const ENDS = "com|in|org|net|io|ai|co|app|dev|uk|ae|edu|gov|shop|store|studio|me|xyz|online|site";
 const ADDRESS = new RegExp(`(?:https?:\\/\\/)?((?:[a-z0-9-]+(?:\\.| dot ))+(?:${ENDS}))\\b((?:\\/[^\\s"'<>]*)?)`, "i");
 
+// Brands as a small recogniser writes them: "exact copy of Jara" was Zara.
+const HEARD_AS = {jara: "zara", jaara: "zara", zaara: "zara", zahra: "zara", zarah: "zara", sara: "zara", sarah: "zara", saara: "zara", java: "zara", xara: "zara", sir: "zara", nikey: "nike", naiki: "nike", "h and m": "hm", "h&m": "hm", "louis button": "louisvuitton", "louis vuitton": "louisvuitton", "air bnb": "airbnb", "air b and b": "airbnb", mintra: "myntra", "flip cart": "flipkart"};
+const KNOWN = /^(?:zara|nike|adidas|puma|hm|louisvuitton|airbnb|apple|gucci|chanel|dior|prada|hermes|cartier|rolex|ikea|tesla|stripe|myntra|ajio|flipkart|amazon|nykaa|meesho|netflix|spotify|uniqlo|mango|gymshark|allbirds|sephora|samsung|boat|lenskart|tanishq|zomato|swiggy)$/;
+const NO_BRAND = /^(?:this|that|these|those|the|same|old|new|whole|entire|exact|an?|their|his|her|its|it|my|our|your|mine|ours|me|us|another|other|good|nice|modern|simple|landing|home|web|first|second|last|any|some|one|shop|store|company|business|portfolio|and|him|them|paste|link|text|message|invoice|key|keys|file|photo|document|aadhaar|passport|bill|letter|number|address|contract|report)\b/i;
+const QUESTION = /^\W*(?:who|what|when|where|why|how|which|is|does|did)\b/i;
+
+export function brandIn(words) {
+  // The company whose website is to be followed, in one word, or "": "exact copy of Zara", "clone Airbnb", "Zara jaisi website", "a shop like Nike"
+  if (QUESTION.test(words)) return "";
+  const [, name] = /(?:^|\b(?:jarvis|make|build|create)\W+|^\W+)([\w&' -]{2,30}?)\s+(?:(?:ki|ka|ke)\s+(?:\w+\s+)?copy|(?:jaisa|jaisi|jaise)\s+(?:.*\b)?(?:web ?site|site|page|store|shop|dukan))\b/i.exec(words)
+    ?? /\b(?:copy|clone|replica|duplicate|recreation|version)\s+(?:of|like|from)\s+(?:the\s+)?(?:(?:web ?site|site|page|store)\s+(?:of|from)\s+)?([\w&' -]{2,40})/i.exec(words)
+    ?? /\b(?:recreate|copy|clone|replicate)\s+(?:the\s+)?([\w&' -]{2,40})/i.exec(words)
+    ?? /\b(?:web ?site|web ?page|page|site|store|shop)\s+(?:exactly\s+|just\s+|same\s+)*(?:like|as)\s+(?:the\s+)?([\w&' -]{2,40})/i.exec(words) ?? [];
+  const brand = name?.replace(/\b(?:web ?site|web ?page|site|page|store|shop|app|home ?page|landing|for|with|and(?! [mb]\b)|but|using|in|on|to|please|now|right|exactly|also|dot)\b.*$/i, "").replace(/'s\b/i, "").trim().toLowerCase() ?? "";
+  if (!brand || NO_BRAND.test(brand) || brand.split(/\s+/).length > 3) return "";
+  return (HEARD_AS[brand] ?? brand).replace(/[^a-z0-9]/g, "");
+}
+// A well-known company's site is never the owner's own, so nobody has to be asked.
+export const isWellKnown = address => KNOWN.test(/^https:\/\/(?:www\.)?([a-z0-9-]+)\./.exec(address)?.[1] ?? "");
+
 export function addressIn(words) {
   // The owner's own one, however it was heard: "Inflanexus", "Influenex", "influ nexus"
   if (/\binfl\w{0,4}[\s-]?n[ei]x\w*/i.test(words)) return "https://www.influnexus.com";
@@ -32,6 +52,8 @@ export function addressIn(words) {
     // "Copy the Zara website", "copy the website of Zara"
     const [, one, other] = /\b(?:copy|clone|replicate|like|same as)\s+(?:the\s+)?(?:(?:web ?site|site|page)\s+(?:of|from)\s+([a-z0-9]{3,20})\b|([a-z0-9]{3,20})(?:['’]s)?\s+(?:web ?site|site|page)\b)/i.exec(words) ?? [];
     const brand = (one ?? other ?? "").toLowerCase();
+    const meant = brandIn(words);
+    if (meant) return `https://www.${meant}.com`;
     return brand && !/^(?:this|that|the|same|old|new|whole|entire|exact|their|his|her|its|another|other|good|nice|modern|simple|landing|home|web|first|any|some|shop|store|company|business|portfolio)$/.test(brand) ? `https://www.${brand}.com` : "";
   }
   return host ? `https://${host.toLowerCase().replace(/ dot /g, ".")}${path.replace(/[.,!?]+$/, "")}` : "";
@@ -58,7 +80,10 @@ export function wishIn(text) {
   // What is known already from the first sentence, or null if no website is wanted
   const words = text.replace(/^\W*(?:(?:hey|hi|hello|ok|okay)\W+)?jarvis\b\W*/i, "").trim();
   const address = addressIn(words);
-  const isCopy = COPIES.test(words) && (Boolean(address) || new RegExp(`\\b${PLACE}\\b`, "i").test(words));
+  // "Exact copy of Zara" says it all. "Make a copy of something" alone doesn't, unless everybody knows that company.
+  const brand = brandIn(words);
+  const isPlace = new RegExp(`\\b${PLACE}\\b`, "i").test(words);
+  const isCopy = (COPIES.test(words) || /\b(?:recreate|replica|jais[aie])\b/i.test(words) && Boolean(brand)) && (isPlace || Boolean(address) && (!brand || isWellKnown(address) || /\b(?:exact|clone|recreate|replicate|replica)\b/i.test(words)));
   if (ASKS.test(words) || !(isCopy || MAKES.test(words) || WANTS.test(words) || WISHES.test(words))) return null;
   const [, called] = /\b(?:called|named|name is|naam)\s+["“]?(.{2,40}?)["”]?(?=[.,!?]|\s+(?:with|and|that|which|in|selling|for|where)\b|$)/i.exec(words) ?? [];
   const [, sold] = /\b(?:selling|that sells?|with (?:these |the |my )?products?|products? (?:are|is)|i sell|we sell)\s*[:,]?\s*(.{3,600})$/is.exec(words) ?? [];
