@@ -1,0 +1,34 @@
+01-02 06:26:37.534  6222  6222 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 06:26:37.556  6222  6222 I AndroidRuntime: Using default boot image
+01-02 06:26:37.556  6222  6222 I AndroidRuntime: Leaving lock profiling enabled
+01-02 06:26:37.735  6222  6222 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 06:26:37.752  6222  6222 D AndroidRuntime: Shutting down VM
+01-02 06:26:38.632  6252  6252 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 06:26:38.635  6252  6252 I AndroidRuntime: Using default boot image
+01-02 06:26:38.635  6252  6252 I AndroidRuntime: Leaving lock profiling enabled
+01-02 06:26:38.737  6252  6252 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 06:26:38.747  6252  6252 D AndroidRuntime: Shutting down VM
+01-02 06:26:39.615  6269  6269 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 06:26:39.618  6269  6269 I AndroidRuntime: Using default boot image
+01-02 06:26:39.618  6269  6269 I AndroidRuntime: Leaving lock profiling enabled
+01-02 06:26:39.694  6269  6269 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 06:26:39.709  6269  6269 D AndroidRuntime: Shutting down VM
+01-02 06:26:40.597  6285  6285 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 06:26:40.600  6285  6285 I AndroidRuntime: Using default boot image
+01-02 06:26:40.600  6285  6285 I AndroidRuntime: Leaving lock profiling enabled
+01-02 06:26:40.682  6285  6285 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+01-02 06:26:41.013  6299  6317 I TestRunner: run started: 3 tests
+01-02 06:26:41.014  6299  6317 I TestRunner: started: theNewThingsWork(com.influnexus.jarvis.PhoneTest)
+01-02 06:26:41.224   497   534 I ActivityManager: Start proc 6354:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {com.influnexus.jarvis/org.chromium.content.app.SandboxedProcessService0:0}
+01-02 06:26:41.276  6299  6358 E chromium: [ERROR:simple_version_upgrade.cc(152)] Failed to write a new fake index.
+01-02 06:26:41.284  6299  6352 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/com.influnexus.jarvis/cache/WebView/Default/HTTP Cache/Code Cache/js: No such file or directory (2)
+01-02 06:26:41.284  6299  6352 E chromium: [ERROR:simple_index_file.cc(614)] Could not reconstruct index from disk
+01-02 06:26:41.286  6354  6354 I cr_WebViewApkApp: Launched version=109.0.5414.123 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+01-02 06:26:41.358   497   534 I ActivityManager: Start proc 6399:com.google.android.webview:webview_apk/u0a123 for service {com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService}
+01-02 06:26:41.984  6399  6477 W cr_AWNetworkFetcherTask: 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.apk-stable-541412337:48)
+01-02 06:26:42.123  6399  6477 W cr_AWNetworkFetcherTask: 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.apk-stable-541412337:48)
+01-02 06:26:42.124  6399  6476 W cr_AWNetworkFetcherTask: 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.apk-stable-541412337:48)
+01-02 06:26:42.201  6399  6477 W cr_AWNetworkFetcherTask: 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.apk-stable-541412337:48)
+01-02 06:26:44.420  6538  6538 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 06:26:44.638  6557  6557 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 06:26:44.773  6576  6576 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
