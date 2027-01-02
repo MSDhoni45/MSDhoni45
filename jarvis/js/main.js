@@ -241,7 +241,7 @@ function startSite(wish, spoken) {
     if (settings.claudeKey) return buildSite({...wish, isCopy: false, isLike: true, kind: wish.kind || "shop", look: wish.look || "clean", lookSaid: `as close to ${host} as possible, section by section`});
     brief.close();
     tellOwner(`Building it in the style of ${host.split(".")[0]}, sir. You can watch it grow.`);
-    return setTimeout(() => goToBuilder(`Make an exact copy of ${host} website ${wish.items.length || wish.name ? wish.text.slice(0, 180) : ""}`), 300);
+    return setTimeout(() => goToBuilder(`Make an exact copy of ${host.split(".")[0]} website ${wish.items.length || wish.name ? wish.text.slice(0, 180) : ""}`), 300);
   }
   brief.start(wish);
 }

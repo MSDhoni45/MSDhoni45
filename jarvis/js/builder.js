@@ -10,7 +10,7 @@ const ASKS = /^\W*(?:who|what|when|where|why|how|which|is|are|does|do|did|can|co
 const BUILDER = "https://claude.ai/artifact/HyePXTkgG4UAJ62Uqfp9dm";
 
 export function goToBuilder(words) {
-  const sent = words.normalize("NFKD").replace(/['\u2019\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9.]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 280);
+  const sent = words.normalize("NFKD").replace(/['\u2019\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 280);
   const address = `${BUILDER}#do-${sent}`;
   if (!phone?.open(address)) location.href = address;
 }
