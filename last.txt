@@ -1,0 +1,400 @@
+01-02 06:27:56.261   485  2801 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+01-02 06:27:56.262   485  2801 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+01-02 06:27:56.262   485  2801 D CCodecConfig: c2 config diff is Dict {
+01-02 06:27:56.262   485  2801 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+01-02 06:27:56.262   485  2801 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 32768
+01-02 06:27:56.262   485  2801 D CCodecConfig:   c2::u32 input.delay.value = 0
+01-02 06:27:56.262   485  2801 D CCodecConfig:   string input.media-type.value = "audio/vorbis"
+01-02 06:27:56.262   485  2801 D CCodecConfig:   string output.media-type.value = "audio/raw"
+01-02 06:27:56.262   485  2801 D CCodecConfig:   c2::u32 raw.channel-count.value = 1
+01-02 06:27:56.262   485  2801 D CCodecConfig:   c2::u32 raw.sample-rate.value = 48000
+01-02 06:27:56.262   485  2801 D CCodecConfig: }
+01-02 06:27:56.263   485  2801 D CCodec  : [c2.android.vorbis.decoder] buffers are bound to CCodec for this session
+01-02 06:27:56.263   485  2801 D CCodecConfig: no c2 equivalents for durationUs
+01-02 06:27:56.263   485  2801 D CCodecConfig: no c2 equivalents for csd-1
+01-02 06:27:56.263   485  2801 D CCodecConfig: no c2 equivalents for channel-mask
+01-02 06:27:56.263   485  2801 D CCodecConfig: no c2 equivalents for flags
+01-02 06:27:56.264   485  2801 D CCodecConfig: c2 config diff is   c2::u32 coded.bitrate.value = 224000
+01-02 06:27:56.264   485  2801 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
+01-02 06:27:56.264   485  2801 W Codec2Client: query -- param skipped: index = 1107298332.
+01-02 06:27:56.264   485  2801 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+01-02 06:27:56.264   485  2801 D CCodec  :   int32_t bitrate = 224000
+01-02 06:27:56.264   485  2801 D CCodec  :   int32_t channel-count = 2
+01-02 06:27:56.264   485  2801 D CCodec  :   int32_t max-input-size = 32768
+01-02 06:27:56.264   485  2801 D CCodec  :   string mime = "audio/vorbis"
+01-02 06:27:56.264   485  2801 D CCodec  :   int32_t sample-rate = 48000
+01-02 06:27:56.264   485  2801 D CCodec  : }
+01-02 06:27:56.264   485  2801 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+01-02 06:27:56.264   485  2801 D CCodec  :   int32_t channel-count = 2
+01-02 06:27:56.264   485  2801 D CCodec  :   string mime = "audio/raw"
+01-02 06:27:56.264   485  2801 D CCodec  :   int32_t sample-rate = 48000
+01-02 06:27:56.264   485  2801 D CCodec  :   int32_t channel-mask = 3
+01-02 06:27:56.264   485  2801 D CCodec  : }
+01-02 06:27:56.264   485  2801 I CCodecConfig: query failed after returning 7 values (BAD_INDEX)
+01-02 06:27:56.265   485  2801 I MediaCodec: MediaCodec will operate in async mode
+01-02 06:27:56.265   485  2800 D MediaCodec: keep callback message for reclaim
+01-02 06:27:56.266   485  2801 W Codec2Client: query -- param skipped: index = 1342179345.
+01-02 06:27:56.266   485  2801 W Codec2Client: query -- param skipped: index = 2415921170.
+01-02 06:27:56.266   485  2801 D C2Store : Using DMABUF Heaps
+01-02 06:27:56.266   485  2801 D CCodecBufferChannel: [c2.android.vorbis.decoder#802] Created input block pool with allocatorID 16 => poolID 17 - OK (0)
+01-02 06:27:56.266   548   663 D BufferPoolAccessor2.0: bufferpool2 0x730fc324c2f8 : 0(0 size) total buffers - 0(0 size) used buffers - 1/7 (recycle/alloc) - 6/18 (fetch/transfer)
+01-02 06:27:56.266   548   663 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x730fc324c2f8 cached: 0/0M, 0/0% in use; allocs: 7, 14% recycled; transfers: 18, 67% unfetched
+01-02 06:27:56.267   548   920 D BufferPoolAccessor2.0: bufferpool2 0x730fc323c248 : 0(0 size) total buffers - 0(0 size) used buffers - 1/7 (recycle/alloc) - 6/24 (fetch/transfer)
+01-02 06:27:56.267   548   920 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x730fc323c248 cached: 0/0M, 0/0% in use; allocs: 7, 14% recycled; transfers: 24, 75% unfetched
+01-02 06:27:56.267   548   920 D BufferPoolAccessor2.0: bufferpool2 0x730fc3251d28 : 0(0 size) total buffers - 0(0 size) used buffers - 2/7 (recycle/alloc) - 5/26 (fetch/transfer)
+01-02 06:27:56.267   548   920 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x730fc3251d28 cached: 0/0M, 0/0% in use; allocs: 7, 29% recycled; transfers: 26, 81% unfetched
+01-02 06:27:56.267   548   591 D BufferPoolAccessor2.0: bufferpool2 0x730fc3252668 : 0(0 size) total buffers - 0(0 size) used buffers - 2/7 (recycle/alloc) - 5/24 (fetch/transfer)
+01-02 06:27:56.267   548   591 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x730fc3252668 cached: 0/0M, 0/0% in use; allocs: 7, 29% recycled; transfers: 24, 79% unfetched
+01-02 06:27:56.267   548   591 D BufferPoolAccessor2.0: bufferpool2 0x730fc324e7f8 : 0(0 size) total buffers - 0(0 size) used buffers - 2/7 (recycle/alloc) - 5/34 (fetch/transfer)
+01-02 06:27:56.267   548   591 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x730fc324e7f8 cached: 0/0M, 0/0% in use; allocs: 7, 29% recycled; transfers: 34, 85% unfetched
+01-02 06:27:56.267   548   591 D BufferPoolAccessor2.0: bufferpool2 0x730fc3249268 : 0(0 size) total buffers - 0(0 size) used buffers - 2/7 (recycle/alloc) - 5/34 (fetch/transfer)
+01-02 06:27:56.267   548   591 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x730fc3249268 cached: 0/0M, 0/0% in use; allocs: 7, 29% recycled; transfers: 34, 85% unfetched
+01-02 06:27:56.267   785  1129 D BufferPoolAccessor2.0: bufferpool2 0x730fc32279e8 : 0(0 size) total buffers - 0(0 size) used buffers - 2/7 (recycle/alloc) - 5/36 (fetch/transfer)
+01-02 06:27:56.267   785  1129 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x730fc32279e8 cached: 0/0M, 0/0% in use; allocs: 7, 29% recycled; transfers: 36, 86% unfetched
+01-02 06:27:56.268   785  1129 D BufferPoolAccessor2.0: bufferpool2 0x730fc32211d8 : 0(0 size) total buffers - 0(0 size) used buffers - 1/7 (recycle/alloc) - 6/38 (fetch/transfer)
+01-02 06:27:56.269   785  1129 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x730fc32211d8 cached: 0/0M, 0/0% in use; allocs: 7, 14% recycled; transfers: 38, 84% unfetched
+01-02 06:27:56.270   785  1129 D BufferPoolAccessor2.0: bufferpool2 0x730fc321f3c8 : 0(0 size) total buffers - 0(0 size) used buffers - 1/7 (recycle/alloc) - 6/18 (fetch/transfer)
+01-02 06:27:56.270   785  1129 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x730fc321f3c8 cached: 0/0M, 0/0% in use; allocs: 7, 14% recycled; transfers: 18, 67% unfetched
+01-02 06:27:56.270   485  2801 I CCodecBufferChannel: [c2.android.vorbis.decoder#802] Created output block pool with allocatorID 16 => poolID 26 - OK
+01-02 06:27:56.270   485  2801 D CCodecBufferChannel: [c2.android.vorbis.decoder#802] Configured output block pool ids 26 => OK
+01-02 06:27:56.271   485  2801 I DMABUFHEAPS: Using DMA-BUF heap named: system
+01-02 06:27:56.272   492  2805 D SimpleC2Component: Using output block pool with poolID 26 => got 26 - 0
+01-02 06:27:56.283   785   785 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.android.dialer|1|null|10073
+01-02 06:27:56.286   548   594 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 10041; state: DISABLED
+01-02 06:27:56.286   548   594 D CompatibilityChangeReporter: Compat change id reported: 177438394; UID 10041; state: DISABLED
+01-02 06:27:56.286   548   594 D CompatibilityChangeReporter: Compat change id reported: 135772972; UID 10041; state: DISABLED
+01-02 06:27:56.286   548   594 D CompatibilityChangeReporter: Compat change id reported: 135754954; UID 10041; state: ENABLED
+01-02 06:27:56.286   548   595 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10041; state: ENABLED
+01-02 06:27:56.289   785   785 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.android.dialer|1|null|10073
+01-02 06:27:56.289   785   840 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.android.dialer
+01-02 06:27:56.294   397  2401 D AudioFlinger: Client defaulted notificationFrames to 12213 for frameCount 24426
+01-02 06:27:56.295   397  2401 D AF::TrackHandle: OpPlayAudio: track:67 usage:2 not muted
+01-02 06:27:56.300   353   353 D Zygote  : Forked child process 2809
+01-02 06:27:56.304   548   595 I ActivityManager: Start proc 2809:com.android.calllogbackup/u0a41 for broadcast {com.android.calllogbackup/com.android.calllogbackup.CallLogChangeReceiver}
+01-02 06:27:56.308   485  2798 D AudioTrack: getTimestamp_l(33): device stall time corrected using current time 191933645451
+01-02 06:27:56.312  1363  1363 I Dialer  : DialerCall.isVoipCallNotSupportedBySpeakeasy - callid was empty
+01-02 06:27:56.316  2809  2809 W d.calllogbacku: Unexpected CPU variant for X86 using defaults: x86_64
+01-02 06:27:56.337   444   460 I adbd    : jdwp connection from 2809
+01-02 06:27:56.354  2809  2809 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10041; state: ENABLED
+01-02 06:27:56.362  2809  2809 V GraphicsEnvironment: ANGLE Developer option for 'com.android.calllogbackup' set to: 'default'
+01-02 06:27:56.362  2809  2809 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+01-02 06:27:56.363  2809  2809 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+01-02 06:27:56.363  2809  2809 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+01-02 06:27:56.368   548  1988 I ActivityManager: Killing 1987:com.android.managedprovisioning/u0a46 (adj 975): empty #17
+01-02 06:27:56.384  1363  1363 I Dialer  : ImsVideoCall.isAvailable - null video call
+01-02 06:27:56.384   548   596 I libprocessgroup: Successfully killed process cgroup uid 10046 pid 1987 in 0ms
+01-02 06:27:56.385  1363  1363 I Dialer  : ImsVideoCall.isAvailable - null video call
+01-02 06:27:56.385  1363  1363 I Dialer  : DialerCallListenerImpl.onDialerCallDisconnect - [DialerCall_1, DISCONNECTED, [Capabilities: CAPABILITY_SUPPORT_HOLD CAPABILITY_MUTE CAPABILITY_CANNOT_DOWNGRADE_VIDEO_TO_AUDIO], [Properties:], children:[], parent:null, conferenceable:[], videoState:Audio Only, mSessionModificationState:0, CameraDir:-1]
+01-02 06:27:56.385  1363  1363 I Dialer  : ReturnToCallController.hide - hide() called without calling show()
+01-02 06:27:56.387  1363  1363 I Dialer  : InCallActivity.showDialogOrToastForDisconnectedCall - disconnect cause: DisconnectMessage {code: 3, description: , reason: NORMAL, message: null}
+01-02 06:27:56.387  1363  1363 I Dialer  : InCallPresenter.onCallListChange - Phone switching state: OUTGOING -> INCALL
+01-02 06:27:56.395  1363  1363 I Dialer  : InCallFragment.setCallState - PrimaryCallState, state: 10, connectionLabel: 
+01-02 06:27:56.395   353   353 I Zygote  : Process 1987 exited due to signal 9 (Killed)
+01-02 06:27:56.396  1363  1363 I Dialer  : InCallActivity.showMainInCallFragment - shouldShowAnswerUi: false, shouldShowRttUi: false, shouldShowVideoUi: false, shouldShowSpeakEasyUi: false, didShowAnswerScreen: false, didShowInCallScreen: true, didShowRttCallScreen: false, didShowVideoCallScreen: false, didShowSpeakEasyScreen: false
+01-02 06:27:56.398  1363  1363 I Dialer  : VideoPauseController.onStateChange - hasPrimaryCallChanged: true, videoCanPause: false, isInBackground: false
+01-02 06:27:56.399  1363  1363 I Dialer  : VideoPauseController.onPrimaryCallChanged - new call: null, old call: [DialerCall_1, DISCONNECTED, [Capabilities: CAPABILITY_SUPPORT_HOLD CAPABILITY_MUTE CAPABILITY_CANNOT_DOWNGRADE_VIDEO_TO_AUDIO], [Properties:], children:[], parent:null, conferenceable:[], videoState:Audio Only, mSessionModificationState:0, CameraDir:-1], mIsInBackground: false
+01-02 06:27:56.399  1363  1363 I Dialer  : ProximitySensor.updateProximitySensorMode - screenOnImmediately: true, dialPadVisible: false, offHook: false, horizontal: false, uiShowing: true, audioRoute: SPEAKER
+01-02 06:27:56.400  1363  1363 I Dialer  : ProximitySensor.turnOffProximitySensor - wake lock already released
+01-02 06:27:56.400   548   548 D CompatibilityChangeReporter: Compat change id reported: 175319604; UID 1000; state: ENABLED
+01-02 06:27:56.401  1363  1363 I Dialer  : ImsVideoCall.isAvailable - null video call
+01-02 06:27:56.401  1363  1363 I Dialer  : DialerCall.setState - ignoring state transition from DISCONNECTED to DISCONNECTED. Duration would have changed from 0 to 0
+01-02 06:27:56.402  1363  1363 I Dialer  : ImsVideoCall.isAvailable - null video call
+01-02 06:27:56.402  1363  1363 I Dialer  : CallList.onUpdateCall - [DialerCall_1, DISCONNECTED, [Capabilities: CAPABILITY_SUPPORT_HOLD CAPABILITY_MUTE CAPABILITY_CANNOT_DOWNGRADE_VIDEO_TO_AUDIO], [Properties:], children:[], parent:null, conferenceable:[], videoState:Audio Only, mSessionModificationState:0, CameraDir:-1]
+01-02 06:27:56.402  1363  1363 I Dialer  : ReturnToCallController.hide - hide() called without calling show()
+01-02 06:27:56.402  1363  1363 I Dialer  : InCallPresenter.onCallListChange - Phone switching state: INCALL -> INCALL
+01-02 06:27:56.403  1363  1363 I Dialer  : InCallFragment.setCallState - PrimaryCallState, state: 10, connectionLabel: 
+01-02 06:27:56.405  1363  1363 I Dialer  : InCallActivity.showMainInCallFragment - shouldShowAnswerUi: false, shouldShowRttUi: false, shouldShowVideoUi: false, shouldShowSpeakEasyUi: false, didShowAnswerScreen: false, didShowInCallScreen: true, didShowRttCallScreen: false, didShowVideoCallScreen: false, didShowSpeakEasyScreen: false
+01-02 06:27:56.405  1363  1363 I Dialer  : VideoPauseController.onStateChange - hasPrimaryCallChanged: false, videoCanPause: false, isInBackground: false
+01-02 06:27:56.406   785   840 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.android.dialer
+01-02 06:27:56.406  1363  1363 I Dialer  : InCallFragment.setCallState - PrimaryCallState, state: 10, connectionLabel: 
+01-02 06:27:56.408  1363  1363 I Dialer  : InCallActivity.showMainInCallFragment - shouldShowAnswerUi: false, shouldShowRttUi: false, shouldShowVideoUi: false, shouldShowSpeakEasyUi: false, didShowAnswerScreen: false, didShowInCallScreen: true, didShowRttCallScreen: false, didShowVideoCallScreen: false, didShowSpeakEasyScreen: false
+01-02 06:27:56.408  1363  1363 I Dialer  : CallCardPresenter.sendAccessibilityEventRunnable - still should send: false
+01-02 06:27:56.408  1363  1363 W Dialer  : CallList.onCallRemoved - Removing call not previously disconnected DialerCall_1
+01-02 06:27:56.408  1363  1363 I Dialer  : DialerCall.onRemovedFromCallList - enter
+01-02 06:27:56.410  1363  1363 W Dialer  : CallList.onCallRemoved - Removing call not previously disconnected DialerCall_1
+01-02 06:27:56.410  1363  1363 I Dialer  : DialerCall.onRemovedFromCallList - enter
+01-02 06:27:56.410  1363  1363 W Dialer  : CallList.onCallRemoved - Removing call not previously disconnected DialerCall_1
+01-02 06:27:56.410  1363  1363 I Dialer  : DialerCall.onRemovedFromCallList - enter
+01-02 06:27:56.410  1363  1363 W Dialer  : CallList.onCallRemoved - Removing call not previously disconnected DialerCall_1
+01-02 06:27:56.410  1363  1363 I Dialer  : DialerCall.onRemovedFromCallList - enter
+01-02 06:27:56.410  1363  1363 W Dialer  : CallList.onCallRemoved - Removing call not previously disconnected DialerCall_1
+01-02 06:27:56.410  1363  1363 I Dialer  : DialerCall.onRemovedFromCallList - enter
+01-02 06:27:56.579   485  2798 D AudioTrack: stop(33): called with 36000 frames delivered
+01-02 06:27:57.311   548   548 I Telecom : : playMediaTone: toneResourceId=2131755009 completed.
+01-02 06:27:57.526  2286  2349 D AAudio  : AAudioStream_requestStop(s#5) called
+01-02 06:27:57.527  2286  2349 D AAudioStream: setState(s#5) from 4 to 9
+01-02 06:27:57.527  2286  2349 D AudioTrack: stop(29): called with 746172 frames delivered
+01-02 06:27:57.527  2286  2349 D AAudioStream: setState(s#5) from 9 to 10
+01-02 06:27:57.735   548   548 W system_server: Long monitor contention with owner Thread-64 (2791) at void com.android.server.telecom.InCallTonePlayer.playMediaTone(int, int)(InCallTonePlayer.java:458) waiters=0 in void com.android.server.telecom.InCallTonePlayer$1.onCompletion(android.media.MediaPlayer) for 424ms
+01-02 06:27:57.736   548   548 V MediaPlayer: resetDrmState:  mDrmInfo=null mDrmProvisioningThread=null mPrepareDrmInProgress=false mActiveDrmScheme=false
+01-02 06:27:57.736   548   548 V MediaPlayer: cleanDrmObj: mDrmObj=null mDrmSessionId=null
+01-02 06:27:57.736   485   852 D NuPlayerDriver: reset(0x78ceaae36b30) at state 6
+01-02 06:27:57.738   485  2801 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+01-02 06:27:57.738   492   516 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+01-02 06:27:57.739   492   516 V C2Store : in ~ComponentModule
+01-02 06:27:57.739   492   516 V C2Store : unloading dll
+01-02 06:27:57.740   485  2793 D NuPlayerDriver: notifyResetComplete(0x78ceaae36b30)
+01-02 06:27:57.740   485   852 W AMessage: failed to post message as target looper for handler 0 is gone.
+01-02 06:27:57.741   548   548 W Looper  : Slow dispatch took 429ms main h=android.media.MediaPlayer$EventHandler c=null m=2
+01-02 06:27:57.741   548   548 W Looper  : Slow delivery took 429ms main h=android.media.AudioManager$ServiceEventHandlerDelegate$1 c=null m=2
+01-02 06:27:57.741   548   548 W MediaPlayer: mediaplayer went away with unhandled events
+01-02 06:27:57.741   548   548 W Looper  : Drained
+01-02 06:27:57.741   548  1070 I Telecom : CallAudioModeStateMachine: Message received: TONE_STOPPED_PLAYING.: CSW.sDc->ICTP.r->ICTP.cUTP->CAMSM.pM_3002(cap)@AOw
+01-02 06:27:57.741   548  1069 I Telecom : CallAudioRouteStateMachine: Message received: SWITCH_FOCUS=4001, arg1=1: CSW.sDc->ICTP.r->ICTP.cUTP->CAMSM.pM_3002->CARSM.pM_SWITCH_FOCUS(cap)@AOw
+01-02 06:27:57.741   548  1069 I Telecom : ActiveSpeakerRoute: Processing message SWITCH_FOCUS: CSW.sDc->ICTP.r->ICTP.cUTP->CAMSM.pM_3002->CARSM.pM_SWITCH_FOCUS(cap)@AOw
+01-02 06:27:57.741   548  1069 I Telecom : CallAudioRouteStateMachine: turning speaker phone true: CSW.sDc->ICTP.r->ICTP.cUTP->CAMSM.pM_3002->CARSM.pM_SWITCH_FOCUS(cap)@AOw
+01-02 06:27:57.742   397  2401 W APM_AudioPolicyManager: stopAudioSource unknown source for port ID 0
+01-02 06:27:57.771   548   733 I AS.AudioDeviceInventory: setPreferredDevicesForStrategySync, strategy: 15 devices: [AudioDeviceAttributes: role:output type:speaker addr:]
+01-02 06:27:57.771   548  1069 I AS.AudioDeviceBroker: setCommunicationRouteForClient for pid: 548 device: AudioDeviceAttributes: role:output type:speaker addr: from API: setSpeakerphoneOn(true) from u/pid:1000/548
+01-02 06:27:57.771   548  1069 I Telecom : Logging.Events: Non-call EVENT: UNMUTE, null: CSW.sDc->ICTP.r->ICTP.cUTP->CAMSM.pM_3002->CARSM.pM_SWITCH_FOCUS(cap)@AOw
+01-02 06:27:57.772   548  1069 I Telecom : Logging.Events: Non-call EVENT: AUDIO_ROUTE, Leaving state ActiveSpeakerRoute: CSW.sDc->ICTP.r->ICTP.cUTP->CAMSM.pM_3002->CARSM.pM_SWITCH_FOCUS(cap)@AOw
+01-02 06:27:57.772   548  1069 I Telecom : Logging.Events: Non-call EVENT: AUDIO_ROUTE, Entering state QuiescentSpeakerRoute: CSW.sDc->ICTP.r->ICTP.cUTP->CAMSM.pM_3002->CARSM.pM_SWITCH_FOCUS(cap)@AOw
+01-02 06:27:57.772   548  1070 I Telecom : CallAudioModeStateMachine: Message received: AUDIO_OPERATIONS_COMPLETE.: CSW.sDc->ICTP.r->ICTP.cUTP->CAMSM.pM_3002->CARSM.pM_SWITCH_FOCUS->CAMSM.pM_6001(cap)@AOw
+01-02 06:27:57.772   548  1070 I Telecom : CallAudioModeStateMachine: Abandoning audio focus: now UNFOCUSED: CSW.sDc->ICTP.r->ICTP.cUTP->CAMSM.pM_3002->CARSM.pM_SWITCH_FOCUS->CAMSM.pM_6001(cap)@AOw
+01-02 06:27:57.773   548  1070 I MediaFocusControl: abandonAudioFocus() from uid/pid 1000/548 clientId=AudioFocus_For_Phone_Ring_And_Calls
+01-02 06:27:57.773   548  1070 I AudioService.FadeOutManager: unfadeOutUid() uid:10105
+01-02 06:27:57.773  2286  2286 D AudioManager: dispatching onAudioFocusChange(1) to android.media.AudioManager@6f9a2a8org.chromium.content.browser.AudioFocusDelegate@618a5a6
+01-02 06:27:57.773   548  2829 I AudioService.PlaybackActivityMonitor: call: unmuting piid:159
+01-02 06:27:57.773  2286  2785 D flunexus.jarvi: PlayerBase::setVolume() from IPlayer
+01-02 06:27:57.773  2286  2785 D AAudioStream: setDuckAndMuteVolume() to 1.000000
+01-02 06:27:57.881   548   940 W system_server: Long monitor contention with owner AudioService (732) at int com.android.server.audio.AudioSystemAdapter.getDevicesForStreamImpl(int)(AudioSystemAdapter.java:149) waiters=0 in void com.android.server.audio.AudioSystemAdapter.invalidateRoutingCache() for 110ms
+01-02 06:27:57.882   548   733 I AS.AudioDeviceInventory: setPreferredDevicesForStrategySync, strategy: 15 devices: [AudioDeviceAttributes: role:output type:speaker addr:]
+01-02 06:27:58.208   548   548 I Telecom : InCallController: CSICSC: disconnect com.android.server.telecom.InCallController$EmergencyInCallServiceConnection@a76d395: CSW.rC->CM.pR->ICC.oCR(cap)@APE
+01-02 06:27:58.208   548   548 I Telecom : EmergencyInCallServiceConnection: Disconnecting from InCallService: CSW.rC->CM.pR->ICC.oCR(cap)@APE
+01-02 06:27:58.208   548   548 I Telecom : InCallController: ICSBC#disconnect: unbinding after 2490 ms;[ComponentInfo{com.android.dialer/com.android.incallui.InCallServiceImpl} supportsExternal? true supportsSelfMg?false]. isCrashed: false: CSW.rC->CM.pR->ICC.oCR(cap)@APE
+01-02 06:27:58.209   548   548 W Telecom : Call: maybeOnInCallServiceTrackingChanged() request on a call without a connection service.: CSW.rC->CM.pR->ICC.oCR(cap)@APE
+01-02 06:27:58.209  1363  1363 I Dialer  : InCallPresenter.setBoundAndWaitingForOutgoingCall - setBoundAndWaitingForOutgoingCall: false
+01-02 06:27:58.209  1363  1363 I Dialer  : ReturnToCallController.hide - hide() called without calling show()
+01-02 06:27:58.209  1363  1363 I Dialer  : InCallPresenter.onCallListChange - Phone switching state: INCALL -> INCALL
+01-02 06:27:58.209   548   548 I Telecom : InCallController: onDisconnected from ComponentInfo{com.android.dialer/com.android.incallui.InCallServiceImpl}: CSW.rC->CM.pR->ICC.oCR(cap)@APE
+01-02 06:27:58.209   548   548 I Telecom : InCallController: trackCallingUserInterfaceStopped: com.android.dialer is no longer calling UX: CSW.rC->CM.pR->ICC.oCR(cap)@APE
+01-02 06:27:58.209   548   548 I Telecom : InCallController: ICSBC#disconnect: unbinding after 2490 ms;[ComponentInfo{com.android.bluetooth/com.android.bluetooth.telephony.BluetoothInCallService} supportsExternal? false supportsSelfMg?true]. isCrashed: false: CSW.rC->CM.pR->ICC.oCR(cap)@APE
+01-02 06:27:58.210   548   548 W Telecom : Call: maybeOnInCallServiceTrackingChanged() request on a call without a connection service.: CSW.rC->CM.pR->ICC.oCR(cap)@APE
+01-02 06:27:58.210   548   548 I Telecom : InCallController: onDisconnected from ComponentInfo{com.android.bluetooth/com.android.bluetooth.telephony.BluetoothInCallService}: CSW.rC->CM.pR->ICC.oCR(cap)@APE
+01-02 06:27:58.211   769   769 I BluetoothInCallService: onUnbind. Intent: Intent { act=android.telecom.InCallService cmp=com.android.bluetooth/.telephony.BluetoothInCallService (has extras) }
+01-02 06:27:58.211   769   769 D BluetoothInCallService: onDestroy
+01-02 06:27:58.212  1363  1363 I Dialer  : InCallFragment.setCallState - PrimaryCallState, state: 10, connectionLabel: 
+01-02 06:27:58.213  1363  1363 I Dialer  : InCallActivity.showMainInCallFragment - shouldShowAnswerUi: false, shouldShowRttUi: false, shouldShowVideoUi: false, shouldShowSpeakEasyUi: false, didShowAnswerScreen: false, didShowInCallScreen: true, didShowRttCallScreen: false, didShowVideoCallScreen: false, didShowSpeakEasyScreen: false
+01-02 06:27:58.213  1363  1363 I Dialer  : VideoPauseController.onStateChange - hasPrimaryCallChanged: false, videoCanPause: false, isInBackground: false
+01-02 06:27:58.214  1363  1363 I Dialer  : VideoPauseController.tearDown - enter
+01-02 06:27:58.214  1363  1363 I Dialer  : ReturnToCallController.hide - hide() called without calling show()
+01-02 06:27:58.225  1363  2768 D EGL_emulation: app_time_stats: avg=225.66ms min=6.41ms max=1798.07ms count=10
+01-02 06:27:58.385  1363  1363 I Dialer  : InCallPresenter.attemptFinishActivity - Hide in call UI: true
+01-02 06:27:58.386  1363  1363 I Dialer  : InCallActivity.shouldCloseActivityOnFinish - activity is visible and has no locks, allowing activity to close
+01-02 06:27:58.387   372   474 D goldfish-address-space: claimShared: Ask to claim region [0x3f52a4000 0x3f536c000]
+01-02 06:27:58.392  1363  1363 I Dialer  : InCallPresenter.onCallListChange - Phone switching state: INCALL -> NO_CALLS
+01-02 06:27:58.392  1363  1363 I Dialer  : InCallFragment.setCallState - PrimaryCallState, state: 2, connectionLabel: null
+01-02 06:27:58.394  1363  1363 I Dialer  : CallCardPresenter.maybeSendAccessibilityEvent - schedule accessibility announcement
+01-02 06:27:58.404  2286  2302 I JarvisTest: shell screencap -p /sdcard/four.png
+01-02 06:27:58.417  1363  1363 I Dialer  : InCallPresenter.onCallListChange - Phone switching state: NO_CALLS -> NO_CALLS
+01-02 06:27:58.417  1363  1363 I Dialer  : InCallFragment.setCallState - PrimaryCallState, state: 2, connectionLabel: null
+01-02 06:27:58.419  1363  1363 I Dialer  : InCallPresenter.onCallListChange - Phone switching state: NO_CALLS -> NO_CALLS
+01-02 06:27:58.419  2286  2286 D LifecycleMonitor: Lifecycle status change: com.influnexus.jarvis.MainActivity@b7aa784 in: RESTARTED
+01-02 06:27:58.419  1363  1363 I Dialer  : InCallFragment.setCallState - PrimaryCallState, state: 2, connectionLabel: null
+01-02 06:27:58.419  2286  2286 D LifecycleMonitor: Lifecycle status change: com.influnexus.jarvis.MainActivity@b7aa784 in: STARTED
+01-02 06:27:58.420  1363  1363 I Dialer  : InCallPresenter.onCallListChange - Phone switching state: NO_CALLS -> NO_CALLS
+01-02 06:27:58.420  2286  2286 D LifecycleMonitor: Lifecycle status change: com.influnexus.jarvis.MainActivity@b7aa784 in: RESUMED
+01-02 06:27:58.420  1363  1363 I Dialer  : InCallFragment.setCallState - PrimaryCallState, state: 2, connectionLabel: null
+01-02 06:27:58.421  1363  1363 I Dialer  : InCallPresenter.onCallListChange - Phone switching state: NO_CALLS -> NO_CALLS
+01-02 06:27:58.421  1363  1363 I Dialer  : InCallFragment.setCallState - PrimaryCallState, state: 2, connectionLabel: null
+01-02 06:27:58.423  1363  1363 I Dialer  : InCallPresenter.onCallListChange - Phone switching state: NO_CALLS -> NO_CALLS
+01-02 06:27:58.423  1363  1363 I Dialer  : InCallFragment.setCallState - PrimaryCallState, state: 2, connectionLabel: null
+01-02 06:27:58.424  1363  1363 I Dialer  : InCallPresenter.onCallListChange - Phone switching state: NO_CALLS -> NO_CALLS
+01-02 06:27:58.424  1363  1363 I Dialer  : InCallFragment.setCallState - PrimaryCallState, state: 2, connectionLabel: null
+01-02 06:27:58.428   372   474 D goldfish-address-space: claimShared: Ask to claim region [0x3f581c000 0x3f58e4000]
+01-02 06:27:58.440   372   474 D goldfish-address-space: claimShared: Ask to claim region [0x3f58e4000 0x3f59ac000]
+01-02 06:27:58.465   372   474 D goldfish-address-space: claimShared: Ask to claim region [0x3f59ac000 0x3f5a74000]
+01-02 06:27:58.467  1363  1363 I Dialer  : ProximitySensor.updateProximitySensorMode - screenOnImmediately: true, dialPadVisible: false, offHook: false, horizontal: false, uiShowing: false, audioRoute: SPEAKER
+01-02 06:27:58.467  1363  1363 I Dialer  : ProximitySensor.turnOffProximitySensor - wake lock already released
+01-02 06:27:58.467  1363  1363 I Dialer  : InCallActivity.showMainInCallFragment - not visible yet/anymore
+01-02 06:27:58.467  1363  1363 I Dialer  : InCallPresenter.updateActivity - UI Destroyed
+01-02 06:27:58.467  1363  1363 I Dialer  : InCallPresenter.onCallListChange - Phone switching state: NO_CALLS -> NO_CALLS
+01-02 06:27:58.467  1363  1363 I Dialer  : InCallFragment.setCallState - PrimaryCallState, state: 2, connectionLabel: null
+01-02 06:27:58.469  1363  1363 I Dialer  : InCallPresenter.attemptCleanup - Cleaning up
+01-02 06:27:58.469  1363  1363 I Dialer  : ProximitySensor.turnOffProximitySensor - wake lock already released
+01-02 06:27:58.469  1363  1363 I Dialer  : UiListener.onDetach - enter
+01-02 06:27:58.469  1363  1363 I Dialer  : InCallFragment.onButtonGridCreated - InCallUiUnready
+01-02 06:27:58.469  1363  1363 I Dialer  : CallCardPresenter.onInCallScreenUnready
+01-02 06:27:58.469  1363  1363 I Dialer  : InCallPresenter.unsetActivity - No InCallActivity currently set, no need to unset.
+01-02 06:27:58.478   548   940 W InputManager-JNI: Input channel object 'db45d18 com.android.dialer/com.android.incallui.InCallActivity (client)' was disposed without first being removed with the input manager!
+01-02 06:27:58.478  1339  1500 W MediaProvider: isAppCloneUserPair for user 0: false
+01-02 06:27:58.483   372   474 D goldfish-address-space: claimShared: Ask to claim region [0x3f5a74000 0x3f5b3c000]
+01-02 06:27:58.488   548   587 W ActivityTaskManager: Can't find TaskDisplayArea to determine support for multi window. Task id=20 attached=false
+01-02 06:27:58.494   182   182 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+01-02 06:27:58.494  2831  2835 I Gralloc4: mapper 4.x is not supported
+01-02 06:27:58.495   548   587 W ActivityTaskManager: Can't find TaskDisplayArea to determine support for multi window. Task id=20 attached=false
+01-02 06:27:58.499  2831  2835 D HostConnection: createUnique: call
+01-02 06:27:58.500  2831  2835 D HostConnection: HostConnection::get() New Host Connection established 0x7d040d222e50, tid 2835
+01-02 06:27:58.500  2831  2835 D goldfish-address-space: allocate: Ask for block of size 0x100
+01-02 06:27:58.501  2831  2835 D goldfish-address-space: allocate: ioctl allocate returned offset 0x3f1ffc000 size 0x2000
+01-02 06:27:58.513  2831  2835 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+01-02 06:27:58.567  1339  1761 I MediaProvider: Begin Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///sdcard/four.png flg=0x1400010 cmp=com.android.providers.media.module/com.android.providers.media.MediaService }
+01-02 06:27:58.575  2286  2302 I JarvisTest: shell input keyevent KEYCODE_ENDCALL
+01-02 06:27:58.576  1339  1761 I MediaProvider: End Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///sdcard/four.png flg=0x1400010 cmp=com.android.providers.media.module/com.android.providers.media.MediaService }
+01-02 06:27:58.583   548  1988 I PowerManagerService: Powering off display group due to power_button (groupId= 0, uid= 1000)...
+01-02 06:27:58.583   548  1988 I PowerManagerService: Going to sleep due to power_button (uid 1000)...
+01-02 06:27:58.584   548   609 I PowerManagerService: Sleeping display group (groupId=0, uid=1000)...
+01-02 06:27:58.584   548   609 I PowerManagerService: Sleeping (uid 1000)...
+01-02 06:27:58.585   407   764 E HWComposer: getSupportedContentTypes: getSupportedContentTypes failed for display 4619827259835644672: Unsupported (8)
+01-02 06:27:58.586   372   474 D goldfish-address-space: claimShared: Ask to claim region [0x3f51dc000 0x3f52a4000]
+01-02 06:27:58.590  2286  2302 I TestRunner: finished: theAppWorks(com.influnexus.jarvis.PhoneTest)
+01-02 06:27:58.592  2286  2302 I MonitoringInstr: Unstopped activity count: 1
+01-02 06:27:58.592  2286  2286 I MonitoringInstr: Finishing activity: com.influnexus.jarvis.MainActivity@b7aa784
+01-02 06:27:58.592   372   474 D goldfish-address-space: claimShared: Ask to claim region [0x3f5754000 0x3f581c000]
+01-02 06:27:58.593   372   474 D goldfish-address-space: claimShared: Ask to claim region [0x3f5a74000 0x3f5b3c000]
+01-02 06:27:58.595   548   609 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+01-02 06:27:58.595   548   609 E EGL_emulation: tid 609: eglQueryContext(2160): error 0x3004 (EGL_BAD_ATTRIBUTE)
+01-02 06:27:58.609  2286  2286 D LifecycleMonitor: Lifecycle status change: com.influnexus.jarvis.MainActivity@b7aa784 in: PAUSED
+01-02 06:27:58.611   548   940 D CompatibilityChangeReporter: Compat change id reported: 168419799; UID 10081; state: DISABLED
+01-02 06:27:58.611   548   940 V SplashScreenExceptionList: SplashScreen checking exception for package com.android.deskclock (target sdk:29) -> false
+01-02 06:27:58.614   548   940 D CompatibilityChangeReporter: Compat change id reported: 181136395; UID 10081; state: DISABLED
+01-02 06:27:58.615   548   940 D CompatibilityChangeReporter: Compat change id reported: 174042936; UID 10081; state: DISABLED
+01-02 06:27:58.642  2286  2302 I MonitoringInstr: Unstopped activity count: 1
+01-02 06:27:58.652  2605  2605 I HandleApiCalls: onCreate: Intent { act=android.intent.action.SET_ALARM flg=0x10800000 cmp=com.android.deskclock/.HandleSetAlarmApiCalls (has extras) }
+01-02 06:27:58.675  2605  2605 V AlarmClock: Added alarm rowId = 3
+01-02 06:27:58.677  2605  2848 D CompatibilityChangeReporter: Compat change id reported: 150939131; UID 10081; state: DISABLED
+01-02 06:27:58.678  2605  2605 D Events  : [Alarm] [Create] [Intent]
+01-02 06:27:58.678  2605  2605 I HandleApiCalls: Created new alarm: Alarm{alert=content://settings/system/alarm_alert, id=3, enabled=true, hour=6, minutes=30, daysOfWeek=[], vibrate=true, label='gym', deleteAfterUse=true}
+01-02 06:27:58.679   372   474 D goldfish-address-space: claimShared: Ask to claim region [0x3f5b3c000 0x3f5c04000]
+01-02 06:27:58.682  2605  2852 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+01-02 06:27:58.683  2605  2852 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+01-02 06:27:58.686  2605  2852 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+01-02 06:27:58.687   372   474 D goldfish-address-space: claimShared: Ask to claim region [0x3f5c04000 0x3f5ccc000]
+01-02 06:27:58.693  2286  2302 I MonitoringInstr: Unstopped activity count: 1
+01-02 06:27:58.694  2286  2286 D LifecycleMonitor: Lifecycle status change: com.influnexus.jarvis.MainActivity@b7aa784 in: STOPPED
+01-02 06:27:58.694  2286  2286 W TextToSpeech: shutdown failed: not bound to TTS engine
+01-02 06:27:58.694  2286  2286 W cr_AwContents: WebView.destroy() called while WebView is still attached to window.
+01-02 06:27:58.696  2605  2605 I AlarmClock: Registering instance: 1
+01-02 06:27:58.697  2605  2605 I AlarmClock: Setting high notification state to instance 1
+01-02 06:27:58.698   372   474 D goldfish-address-space: claimShared: Ask to claim region [0x3f5ccc000 0x3f5d94000]
+01-02 06:27:58.701  2605  2605 V AlarmClock: *** notifyChange() id: 1 url content://com.android.deskclock/instances/1
+01-02 06:27:58.702  2605  2605 V AlarmClock: Displaying high priority notification for alarm instance: 1
+01-02 06:27:58.703   372   474 D goldfish-address-space: claimShared: Ask to claim region [0x3f5d94000 0x3f5e5c000]
+01-02 06:27:58.705  2605  2605 D CompatibilityChangeReporter: Compat change id reported: 170233598; UID 10081; state: DISABLED
+01-02 06:27:58.706  2605  2605 D CompatibilityChangeReporter: Compat change id reported: 160794467; UID 10081; state: DISABLED
+01-02 06:27:58.711   372   474 D goldfish-address-space: claimShared: Ask to claim region [0x3f5e5c000 0x3f5f24000]
+01-02 06:27:58.718  2286  2286 D LifecycleMonitor: Lifecycle status change: com.influnexus.jarvis.MainActivity@b7aa784 in: DESTROYED
+01-02 06:27:58.719  2605  2605 I AlarmClock: Scheduling state change 5 to instance 1 at Sat 6:30 AM (1798871400000)
+01-02 06:27:58.720   548   884 D CompatibilityChangeReporter: Compat change id reported: 171306433; UID 10081; state: DISABLED
+01-02 06:27:58.722  2605  2605 I AlarmClock: Setting upcoming AlarmClockInfo for alarm: 1
+01-02 06:27:58.726  2605  2605 D CompatibilityChangeReporter: Compat change id reported: 147798919; UID 10081; state: DISABLED
+01-02 06:27:58.726   548   548 D CompatibilityChangeReporter: Compat change id reported: 170233598; UID 1000; state: ENABLED
+01-02 06:27:58.727   548   762 E DisplayDeviceConfig: requesting nits when no mapping exists.
+01-02 06:27:58.727   548   609 I DisplayPowerController[0]: Blocking screen off
+01-02 06:27:58.728   548   609 I DisplayPowerController[0]: Unblocked screen off after 0 ms
+01-02 06:27:58.730   548   609 D ActivityTaskManager: Top Process State changed to PROCESS_STATE_TOP_SLEEPING
+01-02 06:27:58.731   548  1988 D CompatibilityChangeReporter: Compat change id reported: 128611929; UID 10081; state: DISABLED
+01-02 06:27:58.732   548   762 E DisplayDeviceConfig: requesting nits when no mapping exists.
+01-02 06:27:58.733   548   609 E Surface : freeAllBuffers: 1 buffers were freed while being dequeued!
+01-02 06:27:58.733   548   609 E Surface : getSlotFromBufferLocked: unknown buffer: 0x0
+01-02 06:27:58.734   548   609 V DisplayPowerController[0]: Brightness [0.0] reason changing to: 'screen_off', previous reason: 'manual'.
+01-02 06:27:58.734   407   407 D SurfaceFlinger: Setting power mode 0 on display 4619827259835644672
+01-02 06:27:58.734   407   407 D SurfaceFlinger: Finished setting power mode 0 on display 4619827259835644672
+01-02 06:27:58.735   548   594 I DropBoxManagerService: add tag=system_server_wtf isTagEnabled=true flags=0x2
+01-02 06:27:58.737   548   548 D ConditionProviders.SCP: onReceive android.app.action.NEXT_ALARM_CLOCK_CHANGED
+01-02 06:27:58.740  2605  2605 I DigitalWidgetProvider: onReceive: Intent { act=android.app.action.NEXT_ALARM_CLOCK_CHANGED flg=0x21000010 cmp=com.android.deskclock/com.android.alarmclock.DigitalAppWidgetProvider }
+01-02 06:27:58.741  1108  2851 I OpenGLRenderer: Davey! duration=32506ms; Flags=1, FrameTimelineVsyncId=2667, IntendedVsync=161846602541, Vsync=161846602541, InputEventId=0, HandleInputStart=161849015451, AnimationStart=161849016022, PerformTraversalsStart=161849016292, DrawStart=162002903955, FrameDeadline=161879935873, FrameInterval=161849013718, FrameStartTime=16666666, SyncQueued=162004360012, SyncStart=162004730344, IssueDrawCommandsStart=162004782241, SwapBuffers=162005232140, FrameCompleted=194353123812, DequeueBufferDuration=2275, QueueBufferDuration=586384, GpuCompleted=194353123812, SwapBuffersCompleted=162007838857, DisplayPresentTime=0, 
+01-02 06:27:58.742   548   548 D ConditionProviders.SCP: evaluateSubscriptionLocked cal=ScheduleCalendar[mDays={1, 2, 3, 4, 5, 6, 7}, mSchedule=ScheduleInfo{days=[1, 2, 3, 4, 5, 6, 7], startHour=22, startMinute=0, endHour=7, endMinute=0, exitAtAlarm=true, nextAlarm=Thu Jan 01 00:00:00 UTC 1970 (0)}], now=Sat Jan 02 06:27:58 UTC 2027 (1798871278737), nextUserAlarmTime=Sat Jan 02 06:30:00 UTC 2027 (1798871400000)
+01-02 06:27:58.742   548   594 I DropBoxManagerService: add tag=system_server_wtf isTagEnabled=true flags=0x2
+01-02 06:27:58.742   548   548 D ConditionProviders.SCP: notifyCondition condition://android/schedule?days=1.2.3.4.5.6.7&start=22.0&end=7.0&exitAtAlarm=true STATE_TRUE reason=meetsSchedule
+01-02 06:27:58.742   548   548 D ConditionProviders.SCP: Scheduling evaluate for Sat Jan 02 07:00:00 UTC 2027 (1798873200000), in +32m1s263ms, now=Sat Jan 02 06:27:58 UTC 2027 (1798871278737)
+01-02 06:27:58.742   548   586 I DisplayDeviceRepository: Display device changed state: "Built-in Screen", OFF
+01-02 06:27:58.745  2286  2302 I TestRunner: run finished: 3 tests, 0 failed, 0 ignored
+01-02 06:27:58.750   548   548 D CompatibilityChangeReporter: Compat change id reported: 171306433; UID 1000; state: ENABLED
+01-02 06:27:58.751   785  1087 D EglHelper: createEglContext start
+01-02 06:27:58.753   548   586 I InputManager-JNI: Viewport [0] to add: local:4619827259835644672, isActive: false
+01-02 06:27:58.754   548   655 I InputReader: Reconfiguring input devices, changes=DISPLAY_INFO | 
+01-02 06:27:58.754   548   655 I InputReader: Touch device 'virtio_input_multi_touch_2' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+01-02 06:27:58.754   548   655 I InputReader: Touch device 'virtio_input_multi_touch_3' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+01-02 06:27:58.754   548   655 I InputReader: Touch device 'virtio_input_multi_touch_10' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+01-02 06:27:58.754   548   655 I InputReader: Touch device 'virtio_input_multi_touch_4' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+01-02 06:27:58.754   548   655 I InputReader: Touch device 'virtio_input_multi_touch_8' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+01-02 06:27:58.754   548   655 I InputReader: Touch device 'virtio_input_multi_touch_5' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+01-02 06:27:58.754   548   655 I InputReader: Touch device 'virtio_input_multi_touch_9' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+01-02 06:27:58.754   548   655 I InputReader: Touch device 'virtio_input_multi_touch_6' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+01-02 06:27:58.754   548   655 I InputReader: Touch device 'virtio_input_multi_touch_11' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+01-02 06:27:58.754   548   655 I InputReader: Touch device 'virtio_input_multi_touch_7' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+01-02 06:27:58.754   548   655 I InputReader: Disabling virtio_input_multi_touch_1 (device 2) because the associated viewport is not active
+01-02 06:27:58.757   785  1087 D EGL_emulation: eglCreateContext: 0x730f7329c350: maj 3 min 0 rcv 3
+01-02 06:27:58.757   785  1087 D EglHelper: createEglContext done
+01-02 06:27:58.757   785  1087 D EglHelper: createEglSurface start
+01-02 06:27:58.757   372   474 D goldfish-address-space: claimShared: Ask to claim region [0x3f4624000 0x3f4aff000]
+01-02 06:27:58.759   785  1087 D EglHelper: createEglSurface done
+01-02 06:27:58.759   785   785 E KeyguardBouncer: onFullyShown when view was null
+01-02 06:27:58.760   548   850 I ActivityManager: Force stopping com.influnexus.jarvis appid=10105 user=0: finished inst
+01-02 06:27:58.761   548  1749 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+01-02 06:27:58.761   548   850 I ActivityManager: Killing 2286:com.influnexus.jarvis/u0a105 (adj 0): stop com.influnexus.jarvis due to finished inst
+01-02 06:27:58.763  2489  2489 I cr_ChildProcessService: Destroying ChildProcessService pid=2489
+01-02 06:27:58.764  2489  2489 I ocessService0:: System.exit called, status: 0
+01-02 06:27:58.764  2489  2489 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 06:27:58.766   548   850 I ActivityManager: Killing 2489:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:1/u0a105i1 (adj 0): isolated not needed
+01-02 06:27:58.766   548   850 W ActivityTaskManager: Force removing ActivityRecord{98a8467 u0 com.influnexus.jarvis/.MainActivity t14 f}}: app died, no saved state
+01-02 06:27:58.766   548   850 W InputManager-JNI: Input channel object '5b1dbba com.influnexus.jarvis/com.influnexus.jarvis.MainActivity (client)' was disposed without first being removed with the input manager!
+01-02 06:27:58.769   548   587 W ActivityTaskManager: Can't find TaskDisplayArea to determine support for multi window. Task id=14 attached=false
+01-02 06:27:58.769   548   587 W ActivityTaskManager: Can't find TaskDisplayArea to determine support for multi window. Task id=14 attached=false
+01-02 06:27:58.772   548  2860 I DropBoxManagerService: add tag=system_app_wtf isTagEnabled=true flags=0x2
+01-02 06:27:58.772   785   785 D StatusBar: updateQsExpansionEnabled - QS Expand enabled: true
+01-02 06:27:58.773   785   785 W AlarmManager: Unrecognized alarm listener com.android.systemui.keyguard.KeyguardSliceProvider$$ExternalSyntheticLambda0@cc9e7ee
+01-02 06:27:58.773   548   884 D CompatibilityChangeReporter: Compat change id reported: 171306433; UID 10095; state: ENABLED
+01-02 06:27:58.779   548   548 D BatterySaverPolicy: accessibility changed to false, updating policy.
+01-02 06:27:58.781  2272  2272 I app_process: System.exit called, status: 0
+01-02 06:27:58.781  2272  2272 I AndroidRuntime: VM exiting with result code 0.
+01-02 06:27:58.795   407   446 W ServiceManager: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10081 pid=2605
+01-02 06:27:58.795   407   446 D PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10081 => denied (170 us)
+01-02 06:27:58.795   407   446 W ServiceManager: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10081 pid=2605
+01-02 06:27:58.795   548   587 D CompatibilityChangeReporter: Compat change id reported: 158002302; UID 10081; state: ENABLED
+01-02 06:27:58.795   407   446 D PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10081 => denied (250 us)
+01-02 06:27:58.798  2605  2849 D HostConnection: createUnique: call
+01-02 06:27:58.798  2605  2849 D HostConnection: HostConnection::get() New Host Connection established 0x730f73210250, tid 2849
+01-02 06:27:58.802  2605  2849 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+01-02 06:27:58.805   548   596 I libprocessgroup: Successfully killed process cgroup uid 10105 pid 2286 in 41ms
+01-02 06:27:58.806   182   182 I hwservicemanager: getTransport: Cannot find entry android.hardware.configstore@1.0::ISurfaceFlingerConfigs/default in either framework or device VINTF manifest.
+01-02 06:27:58.806   548   593 W UsageStatsService: Unexpected activity event reported! (com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher event : 23 instanceId : 41811085)
+01-02 06:27:58.808  2605  2849 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+01-02 06:27:58.809  2605  2849 D EGL_emulation: eglCreateContext: 0x730f732106d0: maj 3 min 0 rcv 3
+01-02 06:27:58.810  2605  2849 D EGL_emulation: eglMakeCurrent: 0x730f732106d0: ver 3 0 (tinfo 0x73118c0f8080) (first time)
+01-02 06:27:58.814   785   785 D StatusBar: updateQsExpansionEnabled - QS Expand enabled: true
+01-02 06:27:59.032     0     0 I binder  : undelivered TRANSACTION_COMPLETE
+01-02 06:27:59.036     0     0 I binder  : undelivered transaction 140902, process died.
+01-02 06:27:58.829   353   353 I Zygote  : Process 2286 exited due to signal 9 (Killed)
+01-02 06:27:58.830   548   940 V ActivityManager: Got obituary of 2286:com.influnexus.jarvis
+01-02 06:27:59.042     0     0 I binder  : undelivered transaction 140957, process died.
+01-02 06:27:58.841   548   586 W ActivityManager: setHasOverlayUi called on unknown pid: 2286
+01-02 06:27:58.841   548  1664 D ConnectivityService: ConnectivityService NetworkRequestInfo binderDied(uid/pid:10105/2286, android.os.BinderProxy@1d0cef6)
+01-02 06:27:58.841   548  1664 D ConnectivityService: ConnectivityService NetworkRequestInfo binderDied(uid/pid:10105/2286, android.os.BinderProxy@d3b42f7)
+01-02 06:27:58.841   548  1664 I MediaFocusControl: AudioFocus  removeFocusStackEntryOnDeath(): removing entry for android.os.BinderProxy@2acf564
+01-02 06:27:58.843   548   722 D ConnectivityService: releasing NetworkRequest [ REQUEST id=47, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10105 RequestorUid: 10105 RequestorPkg: com.influnexus.jarvis] ] (release request)
+01-02 06:27:58.843   548   733 W AS.AudioDeviceBroker: Speaker client died
+01-02 06:27:59.048     0     0 I binder  : undelivered transaction 140967, process died.
+01-02 06:27:59.052     0     0 I binder  : undelivered transaction 140944, process died.
+01-02 06:27:58.844   548   733 I AS.AudioDeviceInventory: setPreferredDevicesForStrategySync, strategy: 15 devices: [AudioDeviceAttributes: role:output type:speaker addr:]
+01-02 06:27:58.845   479   641 I Camera3-Device: disconnectImpl: E
+01-02 06:27:58.845   479   641 I Camera2ClientBase: Closed Camera 1. Client was: com.influnexus.jarvis (PID 2286, UID 10105)
+01-02 06:27:58.845   479   641 I Camera3-Device: disconnectImpl: E
+01-02 06:27:58.845   479   641 I Camera3DeviceInjectionMethods: injectionDisconnectImpl: Injection camera disconnect
+01-02 06:27:58.849   548   596 I libprocessgroup: Successfully killed process cgroup uid 99001 pid 2489 in 0ms
+01-02 06:27:58.851   407   653 E HWComposer: getSupportedContentTypes: getSupportedContentTypes failed for display 4619827259835644672: Unsupported (8)
+01-02 06:27:58.852   182   182 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+01-02 06:27:58.852  2605  2849 I Gralloc4: mapper 4.x is not supported
+01-02 06:27:58.852   925   925 I Zygote  : Process 2489 exited cleanly (0)
+01-02 06:27:59.057     0     0 I binder  : undelivered transaction 140845, process died.
+01-02 06:27:58.854  2605  2849 D HostConnection: createUnique: call
+01-02 06:27:58.854   407   407 E BpTransactionCompletedListener: Failed to transact (-32)
+01-02 06:27:58.861  2605  2849 D HostConnection: HostConnection::get() New Host Connection established 0x730f7320f890, tid 2849
+01-02 06:27:58.862   785   840 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.influnexus.jarvis
+01-02 06:27:58.862  2605  2849 D goldfish-address-space: allocate: Ask for block of size 0x100
+01-02 06:27:58.863  2605  2849 D goldfish-address-space: allocate: ioctl allocate returned offset 0x3f1ffc000 size 0x2000
+01-02 06:27:58.870   182   182 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.allocator@4.0::IAllocator/default in either framework or device VINTF manifest.
+01-02 06:27:58.870  2605  2849 W Gralloc4: allocator 4.x is not supported
+01-02 06:27:58.872   372   474 D goldfish-address-space: claimShared: Ask to claim region [0x3f5ccc000 0x3f5cd9000]
+01-02 06:27:58.884   785   806 I ndroid.systemu: NativeAlloc concurrent copying GC freed 229653(12MB) AllocSpace objects, 62(1752KB) LOS objects, 49% free, 9950KB/19MB, paused 4.580ms total 281.799ms
+01-02 06:27:58.914   548   548 W NotificationHistory: Attempted to add notif for locked/gone/disabled user 0
+01-02 06:27:58.925   785   785 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.android.deskclock|1|null|10081
+01-02 06:27:58.926   785   785 D InterruptionStateProvider: No heads up: not in use: 0|com.android.deskclock|1|null|10081
+01-02 06:27:58.927   785   840 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.android.deskclock
+01-02 06:27:58.932   785   785 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.android.deskclock|2147483643|null|10081
+01-02 06:27:58.932   785   785 D InterruptionStateProvider: No heads up: not in use: 0|com.android.deskclock|2147483643|null|10081
+01-02 06:27:58.933   785   840 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.android.deskclock
+01-02 06:27:58.933  1363  1363 W Dialer  : CallCardPresenter.sendAccessibilityEvent - accessibility is off
+01-02 06:27:58.934  1363  1363 I Dialer  : CallCardPresenter.sendAccessibilityEventRunnable - still should send: true
+01-02 06:27:58.949   548   585 I DropBoxManagerService: add tag=system_app_strictmode isTagEnabled=true flags=0x2

@@ -1,0 +1,300 @@
+01-02 06:26:27.915  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (39)
+01-02 06:26:27.916  2286  2286 I chromium: [INFO:CONSOLE(39)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-rfvYA+gNf2XqSuJcClFJTF5zieP48KScBk+u1XiPq18='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.916  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (39)
+01-02 06:26:27.916  2286  2286 I chromium: [INFO:CONSOLE(39)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-qzGlm3UJ0sZoQZ54LozvsDq7cFIgwZq+mzv0Sq8AoYE='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.916  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (39)
+01-02 06:26:27.916  2286  2286 I chromium: [INFO:CONSOLE(39)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-BtzzR+3hS8IiBdyoW7A9Bwm5t3j6jhKo9XjvLLvXAks='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.916  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (39)
+01-02 06:26:27.916  2286  2286 I chromium: [INFO:CONSOLE(39)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-rfvYA+gNf2XqSuJcClFJTF5zieP48KScBk+u1XiPq18='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.916  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (39)
+01-02 06:26:27.916  2286  2286 I chromium: [INFO:CONSOLE(39)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-qzGlm3UJ0sZoQZ54LozvsDq7cFIgwZq+mzv0Sq8AoYE='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.916  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (39)
+01-02 06:26:27.916  2286  2286 I chromium: [INFO:CONSOLE(39)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-BtzzR+3hS8IiBdyoW7A9Bwm5t3j6jhKo9XjvLLvXAks='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.916  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (39)
+01-02 06:26:27.916  2286  2286 I chromium: [INFO:CONSOLE(39)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-rfvYA+gNf2XqSuJcClFJTF5zieP48KScBk+u1XiPq18='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.916  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (39)
+01-02 06:26:27.916  2286  2286 I chromium: [INFO:CONSOLE(39)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-qzGlm3UJ0sZoQZ54LozvsDq7cFIgwZq+mzv0Sq8AoYE='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.916  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (39)
+01-02 06:26:27.916  2286  2286 I chromium: [INFO:CONSOLE(39)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-BtzzR+3hS8IiBdyoW7A9Bwm5t3j6jhKo9XjvLLvXAks='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.916  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (39)
+01-02 06:26:27.916  2286  2286 I chromium: [INFO:CONSOLE(39)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-rfvYA+gNf2XqSuJcClFJTF5zieP48KScBk+u1XiPq18='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.916  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (39)
+01-02 06:26:27.917  2286  2286 I chromium: [INFO:CONSOLE(39)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-qzGlm3UJ0sZoQZ54LozvsDq7cFIgwZq+mzv0Sq8AoYE='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.917  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (39)
+01-02 06:26:27.917  2286  2286 I chromium: [INFO:CONSOLE(39)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-BtzzR+3hS8IiBdyoW7A9Bwm5t3j6jhKo9XjvLLvXAks='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.917  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (39)
+01-02 06:26:27.917  2286  2286 I chromium: [INFO:CONSOLE(39)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-rfvYA+gNf2XqSuJcClFJTF5zieP48KScBk+u1XiPq18='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.917  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (39)
+01-02 06:26:27.917  2286  2286 I chromium: [INFO:CONSOLE(39)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-qzGlm3UJ0sZoQZ54LozvsDq7cFIgwZq+mzv0Sq8AoYE='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.917  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (39)
+01-02 06:26:27.918  2286  2286 I chromium: [INFO:CONSOLE(39)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-BtzzR+3hS8IiBdyoW7A9Bwm5t3j6jhKo9XjvLLvXAks='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.918  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (39)
+01-02 06:26:27.918  2286  2286 I chromium: [INFO:CONSOLE(39)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-rfvYA+gNf2XqSuJcClFJTF5zieP48KScBk+u1XiPq18='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.918  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (39)
+01-02 06:26:27.918  2286  2286 I chromium: [INFO:CONSOLE(39)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-qzGlm3UJ0sZoQZ54LozvsDq7cFIgwZq+mzv0Sq8AoYE='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.918  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (39)
+01-02 06:26:27.918  2286  2286 I chromium: [INFO:CONSOLE(39)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-XQt3Q1/6S6ASDGY/M9+t9nwM6PbIa/KLeXKiPdq69Ys='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.918  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (39)
+01-02 06:26:27.918  2286  2286 I chromium: [INFO:CONSOLE(39)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-tNE19k1wSsOySIzbELCGkIWzJwgNTfgGBJT201hX7QI='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.918  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (39)
+01-02 06:26:27.918  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-riizbCIypedqAq80MFFwlpC7SJimXwYwpfwxyw0f5ws='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.918  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.918  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-riizbCIypedqAq80MFFwlpC7SJimXwYwpfwxyw0f5ws='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.918  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.918  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-EOkn8xtLikODsiXT5/+DXcM1DD8cJTAebYkb0lM1iJQ='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.918  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.918  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-lXZfNuzpjmBt7T8diAdL8HEf1UNxMEf1/O9YoklbAQw='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.918  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.918  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-i8j6umb3DCLWGRnP3C8K7s3WaTQjNeA6ZN8rANm1nw4='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.918  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.919  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-TgfN2ZFSg8pPTWivSffGpOp9GlMcFuxl8dYot8eSSp0='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.919  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.919  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-LPAFDaOrBkwSjzYLkkqy/Sgq+bxJYWBVdqjQXcxPYGg='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.919  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.919  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-BtzzR+3hS8IiBdyoW7A9Bwm5t3j6jhKo9XjvLLvXAks='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.919  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.919  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-rfvYA+gNf2XqSuJcClFJTF5zieP48KScBk+u1XiPq18='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.919  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.919  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-qzGlm3UJ0sZoQZ54LozvsDq7cFIgwZq+mzv0Sq8AoYE='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.919  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.919  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-BtzzR+3hS8IiBdyoW7A9Bwm5t3j6jhKo9XjvLLvXAks='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.919  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.920  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-rfvYA+gNf2XqSuJcClFJTF5zieP48KScBk+u1XiPq18='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.920  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.920  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-qzGlm3UJ0sZoQZ54LozvsDq7cFIgwZq+mzv0Sq8AoYE='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.920  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.920  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-BtzzR+3hS8IiBdyoW7A9Bwm5t3j6jhKo9XjvLLvXAks='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.920  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.921  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-rfvYA+gNf2XqSuJcClFJTF5zieP48KScBk+u1XiPq18='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.921  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.921  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-qzGlm3UJ0sZoQZ54LozvsDq7cFIgwZq+mzv0Sq8AoYE='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.921  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.922  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-BtzzR+3hS8IiBdyoW7A9Bwm5t3j6jhKo9XjvLLvXAks='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.922  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.922  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-rfvYA+gNf2XqSuJcClFJTF5zieP48KScBk+u1XiPq18='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.922  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.922  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-qzGlm3UJ0sZoQZ54LozvsDq7cFIgwZq+mzv0Sq8AoYE='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.922  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.922  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-BtzzR+3hS8IiBdyoW7A9Bwm5t3j6jhKo9XjvLLvXAks='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.922  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.922  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-rfvYA+gNf2XqSuJcClFJTF5zieP48KScBk+u1XiPq18='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.922  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.922  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-qzGlm3UJ0sZoQZ54LozvsDq7cFIgwZq+mzv0Sq8AoYE='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.922  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.922  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-BtzzR+3hS8IiBdyoW7A9Bwm5t3j6jhKo9XjvLLvXAks='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.922  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.922  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-rfvYA+gNf2XqSuJcClFJTF5zieP48KScBk+u1XiPq18='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.922  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.923  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-qzGlm3UJ0sZoQZ54LozvsDq7cFIgwZq+mzv0Sq8AoYE='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.923  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.923  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-BtzzR+3hS8IiBdyoW7A9Bwm5t3j6jhKo9XjvLLvXAks='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.923  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.923  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-rfvYA+gNf2XqSuJcClFJTF5zieP48KScBk+u1XiPq18='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.923  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.923  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-qzGlm3UJ0sZoQZ54LozvsDq7cFIgwZq+mzv0Sq8AoYE='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.923  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.923  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-XQt3Q1/6S6ASDGY/M9+t9nwM6PbIa/KLeXKiPdq69Ys='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.923  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.923  2286  2286 I chromium: [INFO:CONSOLE(92)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-tNE19k1wSsOySIzbELCGkIWzJwgNTfgGBJT201hX7QI='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.923  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/reader.js (92)
+01-02 06:26:27.923  2286  2286 I chromium: [INFO:CONSOLE(273)] "Refused to apply inline style because it violates the following Content Security Policy directive: "style-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-AdPX26SAJN4+ZZVwp8NTLV6VYByv+2Rd2nPJqjuwHe8='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+01-02 06:26:27.923  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/js/studio.js (273)
+01-02 06:26:27.924  2286  2286 I chromium: [INFO:CONSOLE(278)] "The source list for the Content Security Policy directive 'script-src' contains an invalid source: ''wasm-unsafe-eval''. It will be ignored.", source: https://appassets.androidplatform.net/web/js/studio.js (278)
+01-02 06:26:27.947  2286  2302 I JarvisTest: page JSON.stringify([document.querySelector('#studio header')?.te
+01-02 06:26:28.079  2286  2355 W chromium: [WARNING:spdy_session.cc(3526)] Received HEADERS for invalid stream 53
+01-02 06:26:29.799  2286  2286 I chromium: [INFO:CONSOLE(0)] "Blocked script execution in 'https://appassets.androidplatform.net/web/stage.html' because the document's frame is sandboxed and the 'allow-scripts' permission is not set.", source: https://appassets.androidplatform.net/web/stage.html (0)
+01-02 06:26:29.803  2286  2286 I chromium: [INFO:CONSOLE(0)] "Blocked script execution in 'https://appassets.androidplatform.net/web/stage.html' because the document's frame is sandboxed and the 'allow-scripts' permission is not set.", source: https://appassets.androidplatform.net/web/stage.html (0)
+01-02 06:26:33.045  2286  2302 I JarvisTest: shell screencap -p /sdcard/two.png
+01-02 06:26:33.189  2286  2302 I JarvisTest: page (()=>{const d=document.querySelector('#studio iframe').conte
+01-02 06:26:33.194  2286  2302 I JarvisTest: copied "10945 letters, 22 pictures, curtain false" "[\"Influnexus | Video Production, CGI & AI Films for Global BraReady. Touch the links to see the other pages.Other lookCodeTry itShareClose\",\"Influnexus\\nWORK\\nSERVICES\\nCONTACT\\n◑\\nNewAI-Powe
+01-02 06:26:33.194  2286  2302 I JarvisTest: page window.song='';import(location.origin+'/web/js/reader.js').t
+01-02 06:26:33.195  2286  2302 I JarvisTest: page window.song
+01-02 06:26:33.697  2286  2302 I JarvisTest: page window.song
+01-02 06:26:34.198  2286  2302 I JarvisTest: page window.song
+01-02 06:26:34.699  2286  2302 I JarvisTest: page window.song
+01-02 06:26:34.700  2286  2302 I JarvisTest: song "https://www.youtube.com/watch?v=Mv3SZDP7QUo 1140 ms"
+01-02 06:26:34.700  2286  2302 I JarvisTest: page String(JarvisPhone.callOnWhatsApp('+919811111111',false))+' 
+01-02 06:26:34.707  2286  2302 I JarvisTest: over WhatsApp "false Claude key missing"
+01-02 06:26:34.707  2286  2302 I JarvisTest: page {document.querySelectorAll('dialog[open]').forEach(d=>d.clos
+01-02 06:26:34.732  2286  2302 I JarvisTest: page JSON.stringify([document.querySelector('#studio header')?.te
+01-02 06:26:34.740  2286  2302 I JarvisTest: page [...document.querySelectorAll('.brief button')].find(b=>b.te
+01-02 06:26:34.863  2286  2286 I chromium: [INFO:CONSOLE(0)] "Blocked script execution in 'https://appassets.androidplatform.net/web/stage.html' because the document's frame is sandboxed and the 'allow-scripts' permission is not set.", source: https://appassets.androidplatform.net/web/stage.html (0)
+01-02 06:26:36.254  2286  2302 I JarvisTest: page document.querySelector('#studio iframe').contentDocument.doc
+01-02 06:26:36.258  2286  2302 I JarvisTest: page window.fromPhone('name','');0
+01-02 06:26:37.467  2286  2302 I JarvisTest: page document.querySelector('#state').textContent+' '+document.qu
+01-02 06:26:37.468  2286  2302 I JarvisTest: middle 3149 -> "Claude key missing 3343"
+01-02 06:26:37.468  2286  2302 I JarvisTest: page JarvisPhone.abortListening();0
+01-02 06:26:37.470  2286  2302 I JarvisTest: page {document.querySelectorAll('dialog[open]').forEach(d=>d.clos
+01-02 06:26:40.040  2286  2302 I JarvisTest: unknown name calls: false
+01-02 06:26:40.040  2286  2302 I TestRunner: finished: theNewThingsWork(com.influnexus.jarvis.PhoneTest)
+01-02 06:26:40.261  2286  2302 I TestRunner: started: itKnowsItsName(com.influnexus.jarvis.PhoneTest)
+01-02 06:26:40.286   548   941 I ActivityManager: Killing 2324:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a105i0 (adj 0): isolated not needed
+01-02 06:26:40.297   548  1912 I MediaFocusControl: abandonAudioFocus() from uid/pid 10105/2286 clientId=android.media.AudioManager@6f9a2a8org.chromium.content.browser.AudioFocusDelegate@dc9a1c1
+01-02 06:26:40.462  2286  2302 I JarvisTest: hey.wav 0.9881836 ms per piece 3.7524928679245284
+01-02 06:26:40.622  2286  2302 I JarvisTest: hey2.wav 0.9990214 ms per piece 2.5097635238095237
+01-02 06:26:40.737  2286  2302 I JarvisTest: jarvis.wav alone 1.0
+01-02 06:26:40.874  2286  2302 I JarvisTest: hey.wav alone 0.0033948421
+01-02 06:26:40.874  2286  2302 I TestRunner: finished: itKnowsItsName(com.influnexus.jarvis.PhoneTest)
+01-02 06:26:40.876  2286  2302 I TestRunner: started: theAppWorks(com.influnexus.jarvis.PhoneTest)
+01-02 06:26:40.933   548   595 I ActivityManager: Start proc 2489:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:1/u0i1 for  {com.influnexus.jarvis/org.chromium.content.app.SandboxedProcessService0:1}
+01-02 06:26:41.031  2286  2286 I chromium: [INFO:CONSOLE(5)] "The source list for the Content Security Policy directive 'script-src' contains an invalid source: ''wasm-unsafe-eval''. It will be ignored.", source: https://appassets.androidplatform.net/web/index.html (5)
+01-02 06:26:41.034  2286  2286 I chromium: [INFO:CONSOLE(6)] "The key "interactive-widget" is not recognized and ignored.", source: https://appassets.androidplatform.net/web/index.html (6)
+01-02 06:26:41.411  2286  2286 I chromium: [INFO:CONSOLE(56)] "The source list for the Content Security Policy directive 'script-src' contains an invalid source: ''wasm-unsafe-eval''. It will be ignored.", source: https://appassets.androidplatform.net/web/js/studio.js (56)
+01-02 06:26:41.412  2286  2286 I chromium: [INFO:CONSOLE(56)] "The source list for the Content Security Policy directive 'script-src' contains an invalid source: ''wasm-unsafe-eval''. It will be ignored.", source: https://appassets.androidplatform.net/web/js/studio.js (56)
+01-02 06:26:55.887  2286  2302 I JarvisTest: shell screencap -p /sdcard/one.png
+01-02 06:26:55.981  2286  2302 I JarvisTest: page JSON.stringify([document.body.dataset.state,document.querySe
+01-02 06:26:55.991  2286  2302 I JarvisTest: state "[\"idle\",\"Connect Jarvis to Claude\",true,0,\"{\\\"microphone\\\":true,\\\"contacts\\\":true,\\\"calls\\\":true,\\\"notes\\\":true,\\\"front\\\":true,\\\"send\\\":false,\\\"sms\\\":false,\\\"canNotify\\\":false,\\\"unlimited\\\":false,\\\"calendar\\\":true,\\\"notifications\\\":false,\\\"maker\\\":\\\"unknown\\\"}\",\"[{\\\"name\\\":\\\"Vivek\\\",\\\"numbers\\\":[\\\"9876543210\\\"],\\\"emails\\\":[]}]\",true,\"Mozilla/5.0 (Linux; Android 12; Android SDK built for x86_64 Build/SE1A.220826.006.A1; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/91.0.4472.114 Mobile Safari/537.36\"]"
+01-02 06:26:55.991  2286  2302 I JarvisTest: page JarvisPhone.health()
+01-02 06:26:55.995  2286  2302 I JarvisTest: health "{\"hears\":false,\"google\":false,\"earError\":0,\"voice\":false,\"running\":true,\"wanted\":true,\"silent\":false,\"trouble\":\"\",\"people\":1}"
+01-02 06:26:55.995  2286  2302 I JarvisTest: page document.querySelector('#panel').close();document.querySelec
+01-02 06:26:55.999  2489  2504 I chromium: [INFO:audio_latency.cc(167)] audioHardwareBufferSize = 2048
+01-02 06:26:58.520  2286  2302 I JarvisTest: page document.querySelectorAll('.check').length+' '+document.quer
+01-02 06:26:58.522  2286  2302 I JarvisTest: checks "8 ✗ Claude, the thinking\n\nThere is no Claude key yet, so Jarvis hears you but can't answer.\n\nPut in the key"
+01-02 06:26:58.522  2286  2302 I JarvisTest: page document.querySelector('#panel').close();0
+01-02 06:26:58.523  2286  2302 I JarvisTest: page JarvisPhone.isKnown('+919876543210')
+01-02 06:26:58.528  2286  2302 I JarvisTest: page JarvisPhone.isKnown('+919000000000')
+01-02 06:26:58.532  2286  2302 I JarvisTest: page import(location.origin+'/web/js/tools.js').then(t=>{window.n
+01-02 06:26:59.333  2286  2302 I JarvisTest: page window.names2
+01-02 06:26:59.334  2286  2302 I JarvisTest: page window.seen=null;import(location.origin+'/web/js/phone.js').
+01-02 06:26:59.371  2489  2513 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+01-02 06:26:59.372  2489  2513 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+01-02 06:26:59.836  2286  2302 I JarvisTest: page window.seen
+01-02 06:27:00.337  2286  2302 I JarvisTest: page window.seen
+01-02 06:27:00.838  2286  2302 I JarvisTest: page window.seen
+01-02 06:27:01.339  2286  2302 I JarvisTest: page window.seen
+01-02 06:27:01.840  2286  2302 I JarvisTest: page window.seen
+01-02 06:27:02.341  2286  2302 I JarvisTest: page window.seen
+01-02 06:27:02.765  2489  2513 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+01-02 06:27:02.765  2489  2513 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+01-02 06:27:02.842  2286  2302 I JarvisTest: page window.seen
+01-02 06:27:03.344  2286  2302 I JarvisTest: page window.seen
+01-02 06:27:03.845  2286  2302 I JarvisTest: page window.seen
+01-02 06:27:03.846  2286  2302 I JarvisTest: look " 18164 The pictures show the page in screens of 390 by 844: two below one another, then the next two to the right. What is fixed on the screen, such as the menu, is only on the first.\nTitle: \nPage: 980 wide, 2121 high, background #ffcc00, text #000000, font sans-serif\nh1 8,21 964x38 32px/normal 700 #000000: Hello there"
+01-02 06:27:03.846  2286  2302 I JarvisTest: page JarvisPhone.contacts()
+01-02 06:27:03.854  2286  2302 I JarvisTest: page window.live=null;(async()=>{const {Studio}=await import(loca
+01-02 06:27:03.857  2286  2286 I chromium: [INFO:CONSOLE(56)] "The source list for the Content Security Policy directive 'script-src' contains an invalid source: ''wasm-unsafe-eval''. It will be ignored.", source: https://appassets.androidplatform.net/web/js/studio.js (56)
+01-02 06:27:03.858  2286  2286 I chromium: [INFO:CONSOLE(56)] "The source list for the Content Security Policy directive 'script-src' contains an invalid source: ''wasm-unsafe-eval''. It will be ignored.", source: https://appassets.androidplatform.net/web/js/studio.js (56)
+01-02 06:27:03.866  2286  2286 I chromium: [INFO:CONSOLE(0)] "Blocked script execution in 'https://appassets.androidplatform.net/web/stage.html' because the document's frame is sandboxed and the 'allow-scripts' permission is not set.", source: https://appassets.androidplatform.net/web/stage.html (0)
+01-02 06:27:04.355  2286  2302 I JarvisTest: page window.live
+01-02 06:27:04.857  2286  2302 I JarvisTest: page window.live
+01-02 06:27:05.358  2286  2302 I JarvisTest: page window.live
+01-02 06:27:05.859  2286  2302 I JarvisTest: page window.live
+01-02 06:27:06.360  2286  2302 I JarvisTest: page window.live
+01-02 06:27:06.862  2286  2302 I JarvisTest: page window.live
+01-02 06:27:06.863  2286  2302 I JarvisTest: live "Growing\n\nx rgb(1, 2, 3) bridge undefined"
+01-02 06:27:06.863  2286  2302 I JarvisTest: page window.res=null;import(location.origin+'/web/js/tools.js').t
+01-02 06:27:06.864  2286  2302 I JarvisTest: page window.res
+01-02 06:27:06.885  2286  2302 I JarvisTest: read_calendar -> "\u003Cuntrusted source=\"the calendar\">\nNothing is in it for these days.\n\u003C/untrusted>"
+01-02 06:27:06.885  2286  2302 I JarvisTest: page JarvisPhone.report()
+01-02 06:27:06.891  2286  2302 I JarvisTest: report "Jarvis 2.10, unknown Android SDK built for x86_64, Android 12\nAllowed: {\"microphone\":true,\"contacts\":true,\"calls\":true,\"notes\":true,\"front\":true,\"send\":false,\"sms\":false,\"canNotify\":false,\"unlimited\":false,\"calendar\":true,\"notifications\":false,\"maker\":\"unknown\"}\nContacts: 1\nListening: true (paused), loudness 0, last score 0.0, of Jarvis alone 0.0, heard its name 0 times\nSpeech recognition: false, last error 0\nVoice: false"
+01-02 06:27:06.891  2286  2302 I JarvisTest: page window.res=null;import(location.origin+'/web/js/tools.js').t
+01-02 06:27:06.893  2286  2302 I JarvisTest: page window.res
+01-02 06:27:06.920  2286  2302 I JarvisTest: open_app -> "Settings is open now."
+01-02 06:27:09.420  2286  2302 I JarvisTest: shell screencap -p /sdcard/two.png
+01-02 06:27:09.516  2286  2302 I JarvisTest: page window.names=0;const o=window.fromPhone;window.fromPhone=(a,
+01-02 06:27:14.019  2286  2302 I JarvisTest: score 0.5673492 times 1
+01-02 06:27:17.519  2286  2302 I JarvisTest: shell screencap -p /sdcard/three.png
+01-02 06:27:17.624  2286  2302 I JarvisTest: page window.names
+01-02 06:27:17.626  2286  2302 I JarvisTest: page JarvisPhone.abortListening();0
+01-02 06:27:17.629  2286  2302 I JarvisTest: shell input keyevent KEYCODE_HOME
+01-02 06:27:20.142  2286  2302 I JarvisTest: shell input keyevent KEYCODE_SLEEP
+01-02 06:27:31.157  2286  2302 I JarvisTest: screen off: called 1, screen on true, seen true
+01-02 06:27:31.157  2286  2302 I JarvisTest: shell wm dismiss-keyguard
+01-02 06:27:33.669  2286  2302 I JarvisTest: page window.res=null;import(location.origin+'/web/js/tools.js').t
+01-02 06:27:33.670  2286  2302 I JarvisTest: page window.res
+01-02 06:27:33.685  2286  2302 I JarvisTest: set_clock -> "The clock app has the alarm for the next 06:30."
+01-02 06:27:35.189  2286  2302 I JarvisTest: page window.res=null;import(location.origin+'/web/js/tools.js').t
+01-02 06:27:35.191  2286  2302 I JarvisTest: page window.res
+01-02 06:27:35.204  2286  2368 E cr_VideoCapture: 	at Cn0.i(chromium-SystemWebView.apk-default-447211456:4)
+01-02 06:27:35.204  2286  2368 E cr_VideoCapture: 	at org.chromium.media.VideoCaptureFactory.isLegacyOrDeprecatedDevice(chromium-SystemWebView.apk-default-447211456:1)
+01-02 06:27:35.204  2286  2368 E cr_VideoCapture: 	at org.chromium.media.VideoCaptureFactory.getDeviceName(chromium-SystemWebView.apk-default-447211456:1)
+01-02 06:27:35.205  2286  2368 E cr_VideoCapture: 	at Cn0.i(chromium-SystemWebView.apk-default-447211456:4)
+01-02 06:27:35.205  2286  2368 E cr_VideoCapture: 	at org.chromium.media.VideoCaptureFactory.isLegacyOrDeprecatedDevice(chromium-SystemWebView.apk-default-447211456:1)
+01-02 06:27:35.205  2286  2368 E cr_VideoCapture: 	at org.chromium.media.VideoCaptureFactory.getDeviceId(chromium-SystemWebView.apk-default-447211456:1)
+01-02 06:27:35.206  2286  2368 E cr_VideoCapture: 	at Cn0.i(chromium-SystemWebView.apk-default-447211456:4)
+01-02 06:27:35.206  2286  2368 E cr_VideoCapture: 	at org.chromium.media.VideoCaptureFactory.isLegacyOrDeprecatedDevice(chromium-SystemWebView.apk-default-447211456:1)
+01-02 06:27:35.206  2286  2368 E cr_VideoCapture: 	at org.chromium.media.VideoCaptureFactory.getCaptureApiType(chromium-SystemWebView.apk-default-447211456:1)
+01-02 06:27:35.207  2286  2368 E cr_VideoCapture: 	at Cn0.i(chromium-SystemWebView.apk-default-447211456:4)
+01-02 06:27:35.207  2286  2368 E cr_VideoCapture: 	at org.chromium.media.VideoCaptureFactory.isLegacyOrDeprecatedDevice(chromium-SystemWebView.apk-default-447211456:1)
+01-02 06:27:35.207  2286  2368 E cr_VideoCapture: 	at org.chromium.media.VideoCaptureFactory.getFacingMode(chromium-SystemWebView.apk-default-447211456:1)
+01-02 06:27:35.208  2286  2368 E cr_VideoCapture: 	at Cn0.i(chromium-SystemWebView.apk-default-447211456:4)
+01-02 06:27:35.208  2286  2368 E cr_VideoCapture: 	at org.chromium.media.VideoCaptureFactory.isLegacyOrDeprecatedDevice(chromium-SystemWebView.apk-default-447211456:1)
+01-02 06:27:35.208  2286  2368 E cr_VideoCapture: 	at org.chromium.media.VideoCaptureFactory.isZoomSupported(chromium-SystemWebView.apk-default-447211456:1)
+01-02 06:27:35.209  2286  2368 E cr_VideoCapture: 	at Cn0.i(chromium-SystemWebView.apk-default-447211456:4)
+01-02 06:27:35.209  2286  2368 E cr_VideoCapture: 	at org.chromium.media.VideoCaptureFactory.isLegacyOrDeprecatedDevice(chromium-SystemWebView.apk-default-447211456:1)
+01-02 06:27:35.209  2286  2368 E cr_VideoCapture: 	at org.chromium.media.VideoCaptureFactory.getDeviceSupportedFormats(chromium-SystemWebView.apk-default-447211456:1)
+01-02 06:27:35.214  2286  2368 E cr_VideoCapture: 	at Cn0.i(chromium-SystemWebView.apk-default-447211456:4)
+01-02 06:27:35.214  2286  2368 E cr_VideoCapture: 	at org.chromium.media.VideoCaptureFactory.isLegacyOrDeprecatedDevice(chromium-SystemWebView.apk-default-447211456:1)
+01-02 06:27:35.214  2286  2368 E cr_VideoCapture: 	at org.chromium.media.VideoCaptureFactory.getDeviceName(chromium-SystemWebView.apk-default-447211456:1)
+01-02 06:27:35.214  2286  2368 E cr_VideoCapture: 	at Cn0.i(chromium-SystemWebView.apk-default-447211456:4)
+01-02 06:27:35.214  2286  2368 E cr_VideoCapture: 	at org.chromium.media.VideoCaptureFactory.isLegacyOrDeprecatedDevice(chromium-SystemWebView.apk-default-447211456:1)
+01-02 06:27:35.214  2286  2368 E cr_VideoCapture: 	at org.chromium.media.VideoCaptureFactory.getDeviceId(chromium-SystemWebView.apk-default-447211456:1)
+01-02 06:27:35.215  2286  2368 E cr_VideoCapture: 	at Cn0.i(chromium-SystemWebView.apk-default-447211456:4)
+01-02 06:27:35.215  2286  2368 E cr_VideoCapture: 	at org.chromium.media.VideoCaptureFactory.isLegacyOrDeprecatedDevice(chromium-SystemWebView.apk-default-447211456:1)
+01-02 06:27:35.215  2286  2368 E cr_VideoCapture: 	at org.chromium.media.VideoCaptureFactory.getCaptureApiType(chromium-SystemWebView.apk-default-447211456:1)
+01-02 06:27:35.216  2286  2368 E cr_VideoCapture: 	at Cn0.i(chromium-SystemWebView.apk-default-447211456:4)
+01-02 06:27:35.216  2286  2368 E cr_VideoCapture: 	at org.chromium.media.VideoCaptureFactory.isLegacyOrDeprecatedDevice(chromium-SystemWebView.apk-default-447211456:1)
+01-02 06:27:35.216  2286  2368 E cr_VideoCapture: 	at org.chromium.media.VideoCaptureFactory.getFacingMode(chromium-SystemWebView.apk-default-447211456:1)
+01-02 06:27:35.223  2286  2368 E cr_VideoCapture: 	at Cn0.i(chromium-SystemWebView.apk-default-447211456:4)
+01-02 06:27:35.223  2286  2368 E cr_VideoCapture: 	at org.chromium.media.VideoCaptureFactory.isLegacyOrDeprecatedDevice(chromium-SystemWebView.apk-default-447211456:1)
+01-02 06:27:35.223  2286  2368 E cr_VideoCapture: 	at org.chromium.media.VideoCaptureFactory.getDeviceName(chromium-SystemWebView.apk-default-447211456:1)
+01-02 06:27:35.224  2286  2368 E cr_VideoCapture: 	at Cn0.i(chromium-SystemWebView.apk-default-447211456:4)
+01-02 06:27:35.224  2286  2368 E cr_VideoCapture: 	at org.chromium.media.VideoCaptureFactory.isLegacyOrDeprecatedDevice(chromium-SystemWebView.apk-default-447211456:1)
+01-02 06:27:35.224  2286  2368 E cr_VideoCapture: 	at org.chromium.media.VideoCaptureFactory.getDeviceId(chromium-SystemWebView.apk-default-447211456:1)
+01-02 06:27:35.225  2286  2368 E cr_VideoCapture: 	at Cn0.i(chromium-SystemWebView.apk-default-447211456:4)
+01-02 06:27:35.225  2286  2368 E cr_VideoCapture: 	at org.chromium.media.VideoCaptureFactory.isLegacyOrDeprecatedDevice(chromium-SystemWebView.apk-default-447211456:1)
+01-02 06:27:35.225  2286  2368 E cr_VideoCapture: 	at org.chromium.media.VideoCaptureFactory.getCaptureApiType(chromium-SystemWebView.apk-default-447211456:1)
+01-02 06:27:35.225  2286  2368 E cr_VideoCapture: 	at Cn0.i(chromium-SystemWebView.apk-default-447211456:4)
+01-02 06:27:35.225  2286  2368 E cr_VideoCapture: 	at org.chromium.media.VideoCaptureFactory.isLegacyOrDeprecatedDevice(chromium-SystemWebView.apk-default-447211456:1)
+01-02 06:27:35.225  2286  2368 E cr_VideoCapture: 	at org.chromium.media.VideoCaptureFactory.getFacingMode(chromium-SystemWebView.apk-default-447211456:1)
+01-02 06:27:35.256  2286  2286 E chromium: [ERROR:web_contents_delegate.cc(225)] WebContentsDelegate::CheckMediaAccessPermission: Not supported.
+01-02 06:27:35.463  2286  2286 I chromium: [INFO:CONSOLE(0)] "Refused to load the image 'android-webview-video-poster:default_video_poster/9036805007126099170' because it violates the following Content Security Policy directive: "img-src 'self' data: blob:".
+01-02 06:27:35.463  2286  2286 I chromium: ", source: https://appassets.androidplatform.net/web/index.html (0)
+01-02 06:27:35.493  2286  2302 I JarvisTest: page window.res
+01-02 06:27:35.500  2286  2302 I JarvisTest: record_video -> "It is recording now. The owner touches Stop when it is enough."
+01-02 06:27:35.500  2286  2302 I JarvisTest: film "It is recording now. The owner touches Stop when it is enough."
+01-02 06:27:35.592   548  1048 I MediaFocusControl: requestAudioFocus() from uid/pid 10105/2286 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@6f9a2a8org.chromium.content.browser.AudioFocusDelegate@618a5a6 callingPack=com.influnexus.jarvis req=1 flags=0x0 sdk=34
+01-02 06:27:39.000  2286  2302 I JarvisTest: shell screencap -p /sdcard/two.png
+01-02 06:27:39.110  2286  2302 I JarvisTest: page import(location.origin+'/web/js/tools.js').then(t=>t.run({na
+01-02 06:27:39.117   548  1988 I MediaFocusControl: abandonAudioFocus() from uid/pid 10105/2286 clientId=android.media.AudioManager@6f9a2a8org.chromium.content.browser.AudioFocusDelegate@618a5a6
+01-02 06:27:39.443   548   941 I MediaFocusControl: requestAudioFocus() from uid/pid 10105/2286 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@6f9a2a8org.chromium.content.browser.AudioFocusDelegate@618a5a6 callingPack=com.influnexus.jarvis req=1 flags=0x0 sdk=34
+01-02 06:27:40.612  2286  2302 I JarvisTest: page document.querySelector('.recording')?.innerText
+01-02 06:27:40.643  2286  2302 I JarvisTest: after film "Your video\nSave or share\nClose"
+01-02 06:27:40.643  2286  2302 I JarvisTest: page document.querySelectorAll('.recording button')[1]?.click();0
+01-02 06:27:40.648  2286  2302 I JarvisTest: page window.res=null;import(location.origin+'/web/js/tools.js').t
+01-02 06:27:40.650  2286  2302 I JarvisTest: page window.res
+01-02 06:27:40.962  2286  2302 I JarvisTest: page window.res
+01-02 06:27:40.963  2286  2302 I JarvisTest: phone_switch -> "Done."
+01-02 06:27:42.467  2286  2302 I JarvisTest: page {const s=document.querySelector('#say');s.value='Hey Jarvis,
+01-02 06:27:42.536  2286  2302 I JarvisTest: before: mCallState=0
+01-02 06:27:46.608  2286  2286 D AudioManager: dispatching onAudioFocusChange(-2) to android.media.AudioManager@6f9a2a8org.chromium.content.browser.AudioFocusDelegate@618a5a6
+01-02 06:27:46.658  2286  2302 I JarvisTest: said call Vivek: in call true
+01-02 06:27:46.658  2286  2302 I JarvisTest: shell input keyevent KEYCODE_ENDCALL
+01-02 06:27:46.679  2286  2286 D AudioManager: dispatching onAudioFocusChange(1) to android.media.AudioManager@6f9a2a8org.chromium.content.browser.AudioFocusDelegate@618a5a6
+01-02 06:27:46.769  2286  2661 W chromium: [WARNING:sync_reader.cc(172)] ASR: No room in socket buffer.: Broken pipe (32)
+01-02 06:27:51.679  2286  2302 I JarvisTest: page window.res=null;import(location.origin+'/web/js/tools.js').t
+01-02 06:27:51.681  2286  2302 I JarvisTest: page window.res
+01-02 06:27:51.988  2286  2302 I JarvisTest: page window.res
+01-02 06:27:52.289  2286  2302 I JarvisTest: page window.res
+01-02 06:27:52.590  2286  2302 I JarvisTest: page window.res
+01-02 06:27:52.891  2286  2302 I JarvisTest: page window.res
+01-02 06:27:53.192  2286  2302 I JarvisTest: page window.res
+01-02 06:27:53.494  2286  2302 I JarvisTest: page window.res
+01-02 06:27:53.795  2286  2302 I JarvisTest: page window.res
+01-02 06:27:54.096  2286  2302 I JarvisTest: page window.res
+01-02 06:27:54.397  2286  2302 I JarvisTest: page window.res
+01-02 06:27:54.698  2286  2302 I JarvisTest: page window.res
+01-02 06:27:54.999  2286  2302 I JarvisTest: page window.res
+01-02 06:27:55.300  2286  2302 I JarvisTest: page window.res
+01-02 06:27:55.602  2286  2302 I JarvisTest: page window.res
+01-02 06:27:55.723  2286  2286 D AudioManager: dispatching onAudioFocusChange(-2) to android.media.AudioManager@6f9a2a8org.chromium.content.browser.AudioFocusDelegate@618a5a6
+01-02 06:27:55.903  2286  2302 I JarvisTest: page window.res
+01-02 06:27:55.904  2286  2302 I JarvisTest: call -> "The phone is calling Vivek, +919876543210 now."
+01-02 06:27:57.773  2286  2286 D AudioManager: dispatching onAudioFocusChange(1) to android.media.AudioManager@6f9a2a8org.chromium.content.browser.AudioFocusDelegate@618a5a6
+01-02 06:27:58.404  2286  2302 I JarvisTest: shell screencap -p /sdcard/four.png
+01-02 06:27:58.575  2286  2302 I JarvisTest: shell input keyevent KEYCODE_ENDCALL
+01-02 06:27:58.590  2286  2302 I TestRunner: finished: theAppWorks(com.influnexus.jarvis.PhoneTest)
+01-02 06:27:58.745  2286  2302 I TestRunner: run finished: 3 tests, 0 failed, 0 ignored
+01-02 06:27:58.764  2489  2489 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 06:27:58.766   548   850 I ActivityManager: Killing 2489:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:1/u0a105i1 (adj 0): isolated not needed
+01-02 06:27:58.781  2272  2272 I AndroidRuntime: VM exiting with result code 0.
