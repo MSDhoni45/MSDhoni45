@@ -1,0 +1,61 @@
++ date
+Sat Jan  2 06:25:23 UTC 2027
++ sed -n 2p
++ free -m
+Mem:           15983        5561        1645          48        9169       10421
++ cut -c1-80
++ pgrep -af qemu-system
+2983 /usr/local/lib/android/sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64-he
++ sleep 45
++ adb logcat -G 8M
++ adb logcat -c
++ A=com.influnexus.jarvis
++ timeout 120 adb install -t -g app/build/outputs/apk/debug/app-debug.apk
++ adb logcat
+Performing Streamed Install
+Success
++ timeout 120 adb install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+Performing Streamed Install
+Success
++ timeout 20 adb shell appops set com.influnexus.jarvis SYSTEM_ALERT_WINDOW allow
++ C='timeout 20 adb shell content insert --uri content://com.android.contacts'
++ timeout 20 adb shell content insert --uri content://com.android.contacts/raw_contacts --bind account_type:n: --bind account_name:n:
++ timeout 20 adb shell content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:1 --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:Vivek
++ timeout 20 adb shell content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:1 --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:9876543210
++ date
+Sat Jan  2 06:26:12 UTC 2027
++ free -m
++ sed -n 2p
+Mem:           15983        5717        1099          48        9559       10265
++ pgrep -af qemu-system
++ cut -c1-80
+2983 /usr/local/lib/android/sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64-he
++ timeout -k 5 480 adb shell am instrument -w -r com.influnexus.jarvis.test/androidx.test.runner.AndroidJUnitRunner
++ date
+Sat Jan  2 06:27:16 UTC 2027
++ free -m
++ sed -n 2p
+Mem:           15983        1220       12063          48        3093       14762
++ pgrep -af qemu-system
++ cut -c1-80
++ for n in one two three four
++ timeout 20 adb pull /sdcard/one.png out/
+adb: error: failed to get feature set: device offline
++ true
++ for n in one two three four
++ timeout 20 adb pull /sdcard/two.png out/
+adb: error: failed to get feature set: device offline
++ true
++ for n in one two three four
++ timeout 20 adb pull /sdcard/three.png out/
+adb: error: failed to get feature set: device offline
++ true
++ for n in one two three four
++ timeout 20 adb pull /sdcard/four.png out/
+adb: error: failed to get feature set: device offline
++ true
++ grep -E 'JarvisTest|Jarvis  *:|chromium|AndroidRuntime|TestRunner|ANR in|FATAL|DEBUG  *:' out/full.txt
++ tail -300
++ tail -400 out/full.txt
++ rm -f out/full.txt
++ true
