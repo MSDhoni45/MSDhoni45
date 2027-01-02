@@ -1,0 +1,400 @@
+01-02 06:28:26.216  2993  2993 I DialerLegacyProximitySensor: com.android.incallui.LegacyProximitySensor.turnOffProximitySensor:277 wake lock already released
+01-02 06:28:26.221  6384  6749 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+01-02 06:28:26.223  6384  6749 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+01-02 06:28:26.225  2993  2993 I DialerPrimesMetrics: com.android.dialer.metrics.primes.PrimesMetrics.recordMemory:109 recording memory for event: IncallActivity.OnStop
+01-02 06:28:26.225  2993  3105 I DialerCallAudioManagerImpl: com.android.dialer.audio.impl.CallAudioManagerImpl.lambda$setCurrentCallAudio$7:249 callAttributes: Optional.empty
+01-02 06:28:26.226  2993  2993 I DialerLegacyInCallActivityPeer: com.android.incallui.LegacyInCallActivityPeer.onDestroy:820 enter
+01-02 06:28:26.229  2993  2993 I DialerCallCardPresenter: com.android.incallui.CallCardPresenter.onInCallScreenUnready:228 onInCallScreenUnready
+01-02 06:28:26.229  2993  2993 I DialerSupportUiListener: com.android.dialer.common.concurrent.SupportUiListener.onDetach:154 onDetach
+01-02 06:28:26.229  2993  2993 I DialerSupportUiListener: com.android.dialer.common.concurrent.SupportUiListener.onDetach:154 onDetach
+01-02 06:28:26.230  2993  2993 I DialerSupportUiListener: com.android.dialer.common.concurrent.SupportUiListener.onDetach:154 onDetach
+01-02 06:28:26.230  2993  2993 I DialerSupportUiListener: com.android.dialer.common.concurrent.SupportUiListener.onDetach:154 onDetach
+01-02 06:28:26.230  2993  2993 I DialerSupportUiListener: com.android.dialer.common.concurrent.SupportUiListener.onDetach:154 onDetach
+01-02 06:28:26.230  6384  6749 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+01-02 06:28:26.230  2993  2993 I DialerSupportUiListener: com.android.dialer.common.concurrent.SupportUiListener.onDetach:154 onDetach
+01-02 06:28:26.230  2993  2993 I DialerSupportUiListener: com.android.dialer.common.concurrent.SupportUiListener.onDetach:154 onDetach
+01-02 06:28:26.230  2993  2993 I DialerInCallFragment: com.android.incallui.incall.impl.InCallFragment.onDetach:514 onDetach
+01-02 06:28:26.230  2993  2993 I DialerLegacyInCallActivityPeer: com.android.incallui.LegacyInCallActivityPeer$AtlasUiStateBroadcastReceiver.unregister:2093 unregister
+01-02 06:28:26.230  2993  2993 I DialerInCallPresenter: com.android.incallui.InCallPresenter.unsetActivity:640 No LegacyInCallActivity currently set, no need to unset.
+01-02 06:28:26.231  2993  2993 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=ne@71f6db6
+01-02 06:28:26.234   535  1661 D CoreBackPreview: Window{eeb5e03 u0 com.google.android.dialer/com.android.incallui.LegacyInCallActivity}: Setting back callback null
+01-02 06:28:26.242   413   413 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
+01-02 06:28:26.245   874   913 W Looper  : Slow dispatch took 106ms wmshell.main h=android.os.Handler c=com.android.wm.shell.transition.Transitions$TransitionPlayerImpl$$ExternalSyntheticLambda1@29f9397 m=0
+01-02 06:28:26.245   874   913 W Looper  : Slow delivery took 110ms wmshell.main h=android.os.Handler c=android.window.TaskOrganizer$1$$ExternalSyntheticLambda3@ab40984 m=0
+01-02 06:28:26.246   535   942 W InputManager-JNI: Input channel object 'eeb5e03 com.google.android.dialer/com.android.incallui.LegacyInCallActivity (client)' was disposed without first being removed with the input manager!
+01-02 06:28:26.254  5482  5502 I MonitoringInstr: Unstopped activity count: 1
+01-02 06:28:26.257  6384  6384 E droid.deskclock: Invalid resource ID 0x00000000.
+01-02 06:28:26.257  2993  2993 I DialerInCallUpdatePropagatorImpl: com.android.dialer.incall.core.dataservice.impl.InCallUpdatePropagatorImpl$1.onSuccess:77 IN_CALL_UPDATE_MONITORING: fire update in the ui thread
+01-02 06:28:26.257  2993  2993 D MainContentCaptureSession: Destroying session (ctx=com.android.incallui.LegacyInCallActivity@ee4337d, id=-1867097806) with 0 event(s) for act:com.google.android.dialer/com.android.incallui.LegacyInCallActivity [state=2 (ACTIVE), disabled=false]
+01-02 06:28:26.257   874   913 W Looper  : Drained
+01-02 06:28:26.257  6384  6384 D CrashMetricServiceImpl: onActivityCreated
+01-02 06:28:26.257  2993  2993 I DialerInCallProductionComponentAuthorityImpl: com.android.dialer.incall.core.dataservice.impl.InCallProductionComponentAuthorityImpl.postNewPrimaryCallGraph:67 IN_CALL_UPDATE_MONITORING: start building new call graph
+01-02 06:28:26.257  2993  2993 I DialerTiktokDataServiceInCallUpdateListener: com.android.dialer.incall.core.dataservice.impl.TiktokDataServiceInCallUpdateListener.onCallGraphUpdated:30 IN_CALL_UPDATE_MONITORING: enter
+01-02 06:28:26.258  2993  2993 I DialerDialerBubbleController: com.android.dialer.incall.bubble.dialerbubble.DialerBubbleController.onCallGraphUpdated:78 IN_CALL_UPDATE_MONITORING: enter
+01-02 06:28:26.258  2993  2993 I DialerStatusBarNotifier: com.android.dialer.incall.statusbarnotification.ui.StatusBarNotifier.onCallGraphUpdated:233 IN_CALL_UPDATE_MONITORING: enter. updateInProgress: false
+01-02 06:28:26.258  2993  2993 I DialerStatusBarNotifier: com.android.dialer.incall.statusbarnotification.ui.StatusBarNotifier.getModel:470 IN_CALL_UPDATE_MONITORING: primaryCallGraph present: false; model already present: false
+01-02 06:28:26.258  2993  3185 I DialerStatusBarNotifier: com.android.dialer.incall.statusbarnotification.ui.StatusBarNotifier.lambda$updateModelAndNotification$1:432 IN_CALL_UPDATE_MONITORING: got model - time to retrieve: 0
+01-02 06:28:26.258  2993  3185 I DialerStatusBarNotifier: com.android.dialer.incall.statusbarnotification.ui.StatusBarNotifier.lambda$updateModelAndNotification$1:442 IN_CALL_UPDATE_MONITORING: model unchanged
+01-02 06:28:26.258  2993  3113 I DialerStatusBarNotifier: com.android.dialer.incall.statusbarnotification.ui.StatusBarNotifier$1.onSuccess:264 IN_CALL_UPDATE_MONITORING: set updateInProgress to false
+01-02 06:28:26.258  2993  2993 I DialerDialerBubbleController: com.android.dialer.incall.bubble.dialerbubble.DialerBubbleController.lambda$onCallGraphUpdated$1:89 IN_CALL_UPDATE_MONITORING: fire update in the ui thread
+01-02 06:28:26.282  6384  6384 I AlarmClock: HandleSetApiCalls: onCreate: Intent { act=android.intent.action.SET_ALARM flg=0x10800000 cmp=com.google.android.deskclock/com.android.deskclock.HandleSetApiCalls (has extras) }
+01-02 06:28:26.288   874   874 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+01-02 06:28:26.289   535   581 I DisplayPowerController2[0]: Blocking screen off
+01-02 06:28:26.289   535   581 I DisplayPowerController2[0]: Unblocked screen off after 1 ms
+01-02 06:28:26.296  6384  6456 I AlarmClock: Alarms table created
+01-02 06:28:26.296  6384  6456 I AlarmClock: Alarm instance table created
+01-02 06:28:26.296  6384  6456 I AlarmClock: Inserted sample alarms
+01-02 06:28:26.304  6384  6456 I AlarmClock: Connected Dock: null
+01-02 06:28:26.305  5482  5502 I MonitoringInstr: Unstopped activity count: 1
+01-02 06:28:26.307  6384  6456 I AlarmClock: Created new alarm instance: AlarmInstance{alarmId=3, id=1, state=HIGH_NOTIFICATION, time=2027-01-02T06:30, wakeup=false, vibrate=true, ringtone=content://settings/system/alarm_alert, labelLength=3, missedReason=NO_REASON}
+01-02 06:28:26.311   535  2954 D CompatibilityChangeReporter: Compat change id reported: 171306433; UID 10152; state: ENABLED
+01-02 06:28:26.311   535  2954 D CompatibilityChangeReporter: Compat change id reported: 218533173; UID 10152; state: ENABLED
+01-02 06:28:26.312  6384  6456 I AlarmClock: Setting upcoming AlarmClockInfo for instance: 1
+01-02 06:28:26.312  6384  6456 D CompatibilityChangeReporter: Compat change id reported: 160794467; UID 10152; state: ENABLED
+01-02 06:28:26.314   535   535 D CompatibilityChangeReporter: Compat change id reported: 170233598; UID 1000; state: ENABLED
+01-02 06:28:26.330   535   535 D ConditionProviders.SCP: onReceive android.app.action.NEXT_ALARM_CLOCK_CHANGED
+01-02 06:28:26.330   535   535 D ConditionProviders.SCP: evaluateSubscriptionLocked cal=ScheduleCalendar[mDays={1, 2, 3, 4, 5, 6, 7}, mSchedule=ScheduleInfo{days=[1, 2, 3, 4, 5, 6, 7], startHour=22, startMinute=0, endHour=7, endMinute=0, exitAtAlarm=true, nextAlarm=Thu Jan 01 00:00:00 UTC 1970 (0)}], now=Sat Jan 02 06:28:26 UTC 2027 (1798871306330), nextUserAlarmTime=Sat Jan 02 06:30:00 UTC 2027 (1798871400000)
+01-02 06:28:26.330   535   535 D ConditionProviders.SCP: notifyCondition condition://android/schedule?days=1.2.3.4.5.6.7&start=22.0&end=7.0&exitAtAlarm=true STATE_TRUE reason=meetsSchedule
+01-02 06:28:26.330   535   535 D ConditionProviders.SCP: Scheduling evaluate for Sat Jan 02 07:00:00 UTC 2027 (1798873200000), in +31m33s670ms, now=Sat Jan 02 06:28:26 UTC 2027 (1798871306330)
+01-02 06:28:26.330   874   874 W AlarmManager: Unrecognized alarm listener com.android.systemui.keyguard.KeyguardSliceProvider$$ExternalSyntheticLambda0@4ba8d55
+01-02 06:28:26.332   535   581 D ActivityTaskManager: Top Process State changed to PROCESS_STATE_TOP_SLEEPING
+01-02 06:28:26.333   535   581 V WindowManager: Queueing transition: TransitionRecord{b15f4b2 id=-1 type=SLEEP flags=0x0}
+01-02 06:28:26.333  6384  6456 D CompatibilityChangeReporter: Compat change id reported: 170233598; UID 10152; state: DISABLED
+01-02 06:28:26.340   535   581 E Surface : freeAllBuffers: 1 buffers were freed while being dequeued!
+01-02 06:28:26.341  1067  1351 D BtGatt.ScanManager: uid 10128 isForeground true scanMode -1
+01-02 06:28:26.341  1067  1351 D BtGatt.ScanManager: uid 10128 isForeground true scanMode -1
+01-02 06:28:26.344  6384  6384 D AlarmClock: Events: [Weekly Statistics] [Volume Button Behavior] [CONTROL_VOLUME]
+01-02 06:28:26.345  6384  6384 D AlarmClock: Events: [Weekly Statistics] [Select Cities] [0]
+01-02 06:28:26.346  6384  6384 D AlarmClock: Events: [Weekly Statistics] [Timer Count] [0]
+01-02 06:28:26.347  6384  6384 D AlarmClock: Events: [Weekly Statistics] [Analog Widget Count] [0]
+01-02 06:28:26.347  6384  6384 D AlarmClock: Events: [Weekly Statistics] [Digital Widget Count] [0]
+01-02 06:28:26.347  6384  6384 D AlarmClock: Events: [Weekly Statistics] [Digital Stacked Widget Count] [0]
+01-02 06:28:26.347  6384  6384 D AlarmClock: Events: [Weekly Statistics] [Digital Cities Widget Count] [0]
+01-02 06:28:26.347  6384  6384 D AlarmClock: Events: [Weekly Statistics] [Stopwatch Widget Count] [0]
+01-02 06:28:26.349  5482  5552 D AAudio  : AAudioStream_requestStop(s#5) called
+01-02 06:28:26.349  5482  5552 D AAudioStream: setState(s#5) from 4 to 9
+01-02 06:28:26.349  5482  5552 D AudioTrack: stop(53): called with 904960 frames delivered
+01-02 06:28:26.349  5482  5552 D AAudioStream: setState(s#5) from 9 to 10
+01-02 06:28:26.357  6384  6456 D AlarmClock: Events: [Alarm] [Create] [Intent]
+01-02 06:28:26.357   535   549 W ShortcutService: reportShortcutUsed: package com.google.android.deskclock doesn't have shortcut Alarm_Create
+01-02 06:28:26.358  5482  5502 I MonitoringInstr: Unstopped activity count: 1
+01-02 06:28:26.360   535   554 V WindowManager: Sent Transition #24 createdAt=01-02 06:28:26.115 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=9 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=com.influnexus.jarvis/.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.influnexus.jarvis/com.influnexus.jarvis.MainActivity} numActivities=0 lastActiveTime=207791 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{f1911c6 Task{f0c6a84 #9 type=standard A=10192:com.influnexus.jarvis}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+01-02 06:28:26.360   535   554 V WindowManager:     startWCT=WindowContainerTransaction { changes = {} hops = [] errorCallbackToken=null taskFragmentOrganizer=null }
+01-02 06:28:26.360   535   554 V WindowManager:     info={id=24 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{f1911c6 Task{f0c6a84 #9 type=standard A=10192:com.influnexus.jarvis}}} m=CLOSE f=NONE p=WCT{RemoteToken{c760ef1 DefaultTaskDisplayArea@11392348}} leash=Surface(name=Task=9)/@0x751e808 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0},{WCT{RemoteToken{c760ef1 DefaultTaskDisplayArea@11392348}} m=TO_BACK f=NONE leash=Surface(name=DefaultTaskDisplayArea)/@0xacd1cb3 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0}]}
+01-02 06:28:26.361  6384  6456 I AlarmClock: HandleSetApiCalls: Created new alarm: Alarm {id=3, enabled=true, hour=6, minute=30, daysOfWeek=[], blackout=NONE, vibrate=true, ringtone=content://settings/system/alarm_alert, labelLength=3, hasWorkflow=false, externalUuid=null, wakeup=false, deleteAfterUse=true, instanceIds=[1]}
+01-02 06:28:26.364   874   913 V WindowManagerShell: onTransitionReady android.os.BinderProxy@4ed46bb: {id=24 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@e2a39f0} m=CLOSE f=NONE p=WCT{android.window.IWindowContainerToken$Stub$Proxy@541fb69} leash=Surface(name=Task=9)/@0x9a6756d sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@3e839ee} m=TO_BACK f=NONE leash=Surface(name=DefaultTaskDisplayArea)/@0x2f565a2 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0}]}
+01-02 06:28:26.364   874   913 V WindowManagerShell: Playing animation for (#24)android.os.BinderProxy@4ed46bb@0
+01-02 06:28:26.364   874   913 V WindowManagerShell:  try handler com.android.wm.shell.transition.DefaultMixedHandler@de4bf9a
+01-02 06:28:26.364   874   913 V WindowManagerShell:  try handler com.android.wm.shell.keyguard.KeyguardTransitionHandler@7e2b0cb
+01-02 06:28:26.364   874   913 V WindowManagerShell:  try handler com.android.wm.shell.activityembedding.ActivityEmbeddingController@56550a8
+01-02 06:28:26.364   874   913 V WindowManagerShell:  try handler com.android.wm.shell.recents.RecentsTransitionHandler@4a6b7c1
+01-02 06:28:26.364   874   913 V ShellRecents: RecentsTransitionHandler.startAnimation: no controller found
+01-02 06:28:26.364   874   913 V WindowManagerShell:  try handler com.android.wm.shell.pip.PipTransition@73f3b66
+01-02 06:28:26.364   874   913 V WindowManagerShell:  try handler com.android.wm.shell.splitscreen.StageCoordinator@e98ea7
+01-02 06:28:26.364   874   913 V WindowManagerShell:  try handler com.android.wm.shell.transition.RemoteTransitionHandler@912cf54
+01-02 06:28:26.364   874   913 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=24 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@e2a39f0} m=CLOSE f=NONE p=WCT{android.window.IWindowContainerToken$Stub$Proxy@541fb69} leash=Surface(name=Task=9)/@0x9a6756d sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@3e839ee} m=TO_BACK f=NONE leash=Surface(name=DefaultTaskDisplayArea)/@0x2f565a2 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0}]}
+01-02 06:28:26.364   874   913 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@b649d61, appThread = android.app.IApplicationThread$Stub$Proxy@bd0c086, debugName = LauncherToDream }}
+01-02 06:28:26.364   874   913 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@2efd47, appThread = android.app.IApplicationThread$Stub$Proxy@117a974, debugName = QuickstepLaunchHome }}
+01-02 06:28:26.364   874   913 V WindowManagerShell:  Delegate animation for #24 to null
+01-02 06:28:26.364   874   913 V WindowManagerShell:  try handler com.android.wm.shell.transition.DefaultTransitionHandler@7260efd
+01-02 06:28:26.364   874   913 V WindowManagerShell: start default transition animation, info = {id=24 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@e2a39f0} m=CLOSE f=NONE p=WCT{android.window.IWindowContainerToken$Stub$Proxy@541fb69} leash=Surface(name=Task=9)/@0x9a6756d sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@3e839ee} m=TO_BACK f=NONE leash=Surface(name=DefaultTaskDisplayArea)/@0x2f565a2 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0}]}
+01-02 06:28:26.365   874   913 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#24)android.os.BinderProxy@4ed46bb@0
+01-02 06:28:26.367  1759  1759 I A       : onApplyWindowInsets: systemWindowInsets=Insets{left=0, top=24, right=0, bottom=0}
+01-02 06:28:26.367  1759  1759 I A       : onApplyWindowInsets: systemWindowInsets=Insets{left=0, top=24, right=0, bottom=0}
+01-02 06:28:26.373  6384  6384 D AlarmClock: Events: [Weekly Statistics] [Bedtime Onboarding Complete] [No]
+01-02 06:28:26.380  1759  2567 E OpenGLRenderer: Unable to match the desired swap behavior.
+01-02 06:28:26.381   535   554 V WindowManager: Sent Transition #25 createdAt=01-02 06:28:26.332 via request=TransitionRequestInfo { type = SLEEP, triggerTask = null, remoteTransition = null, displayChange = null }
+01-02 06:28:26.381   535   554 V WindowManager:     startWCT=null
+01-02 06:28:26.381   535   554 V WindowManager:     info={id=25 t=SLEEP f=0x0 trk=0 r=[] c=[]}
+01-02 06:28:26.384   535   554 V WindowManager: Finish Transition #24: created at 01-02 06:28:26.115 collect-started=0.016ms request-sent=0.043ms started=119.529ms ready=119.512ms sent=244.604ms finished=269.013ms
+01-02 06:28:26.386   874   874 W AlarmManager: Unrecognized alarm listener com.google.android.systemui.smartspace.KeyguardZenAlarmViewController$showNextAlarm$1@c81fc80
+01-02 06:28:26.387  6384  6384 I AlarmClock: Fold: Started watching com.android.deskclock.HandleSetApiCalls for fold changes
+01-02 06:28:26.387   874   913 V WindowManagerShell: Track 0 became idle
+01-02 06:28:26.387   874   913 V WindowManagerShell: All active transition animations finished
+01-02 06:28:26.387   874   913 V WindowManagerShell:  animated by com.android.wm.shell.transition.DefaultTransitionHandler@7260efd
+01-02 06:28:26.387   874   913 V WindowManagerShell: Track 0 became idle
+01-02 06:28:26.387   874   913 V WindowManagerShell: All active transition animations finished
+01-02 06:28:26.387   874   913 V WindowManagerShell: Transition requested: android.os.BinderProxy@d2206fa TransitionRequestInfo { type = SLEEP, triggerTask = null, remoteTransition = null, displayChange = null }
+01-02 06:28:26.388  6384  6384 V AppLifecycleTracker: App transition to background
+01-02 06:28:26.388  6384  6384 I StartupMetricServiceImp: missing firstDraw timestamp
+01-02 06:28:26.390  6384  6384 I ContentCaptureHelper: Setting logging level to DEBUG
+01-02 06:28:26.390  6384  6384 D ContentCaptureManager: setFlushViewTreeAppearingEventDisabled(): setting to false
+01-02 06:28:26.390  6384  6384 D ContentCaptureManager: updateWindowAttributes(): window flags=8454400
+01-02 06:28:26.393  6384  6384 D CompatibilityChangeReporter: Compat change id reported: 237531167; UID 10152; state: DISABLED
+01-02 06:28:26.394  6384  6384 W OpenGLRenderer: Unknown dataspace 0
+01-02 06:28:26.397  2993  2993 W DialerCallCardPresenter: com.android.incallui.CallCardPresenter.sendAccessibilityEvent:847 fragment/view/parent is null
+01-02 06:28:26.398  2993  2993 I DialerCallCardPresenter: com.android.incallui.CallCardPresenter$1.run:139 still should send: true
+01-02 06:28:26.399   535  1787 D CompatibilityChangeReporter: Compat change id reported: 168419799; UID 10152; state: DISABLED
+01-02 06:28:26.399   535  1787 D CompatibilityChangeReporter: Compat change id reported: 273564678; UID 10152; state: DISABLED
+01-02 06:28:26.409  5482  5502 I MonitoringInstr: Unstopped activity count: 1
+01-02 06:28:26.413  6384  6384 D CompatibilityChangeReporter: Compat change id reported: 194532703; UID 10152; state: ENABLED
+01-02 06:28:26.413  6384  6384 D CompatibilityChangeReporter: Compat change id reported: 253665015; UID 10152; state: DISABLED
+01-02 06:28:26.413   535   548 D CompatibilityChangeReporter: Compat change id reported: 253665015; UID 10152; state: DISABLED
+01-02 06:28:26.416   535   548 D CompatibilityChangeReporter: Compat change id reported: 194532703; UID 10152; state: ENABLED
+01-02 06:28:26.420  1135  2344 D OneSearchSuggestProvider: Shut down the binder channel
+01-02 06:28:26.420   535   863 W Transition: Transition already started id=25 state=2
+01-02 06:28:26.421   874   913 W Looper  : Slow dispatch took 34ms wmshell.main h=android.os.Handler c=com.android.wm.shell.transition.Transitions$TransitionPlayerImpl$$ExternalSyntheticLambda1@4f954ab m=0
+01-02 06:28:26.421   874   913 V WindowManagerShell: onTransitionReady android.os.BinderProxy@d2206fa: {id=25 t=SLEEP f=0x0 trk=0 r=[] c=[]}
+01-02 06:28:26.421   874   913 V WindowManagerShell: No transition roots in (#25)android.os.BinderProxy@d2206fa@0 so abort
+01-02 06:28:26.421   874   913 V WindowManagerShell: Transition animation finished (aborted=true), notifying core (#25)android.os.BinderProxy@d2206fa@0
+01-02 06:28:26.422   535   554 V WindowManager: Finish Transition #25: created at 01-02 06:28:26.332 collect-started=27.398ms request-sent=47.022ms started=47.1ms ready=47.098ms sent=47.164ms finished=89.043ms
+01-02 06:28:26.422   874  1441 D KeyguardService: setOccluded(true)
+01-02 06:28:26.422   874  1441 D KeyguardViewMediator: setOccluded(true)
+01-02 06:28:26.422   874   913 V WindowManagerShell: Track 0 became idle
+01-02 06:28:26.422   874   913 V WindowManagerShell: All active transition animations finished
+01-02 06:28:26.422   874   913 W Looper  : Slow delivery took 41ms wmshell.main h=android.os.Handler c=com.android.wm.shell.transition.Transitions$TransitionPlayerImpl$$ExternalSyntheticLambda0@d375708 m=0
+01-02 06:28:26.424  1135  1173 I ImeTracker: com.google.android.apps.nexuslauncher:9421ba00: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+01-02 06:28:26.424  1135  1173 I ImeTracker: com.google.android.apps.nexuslauncher:9421ba00: onFailed at PHASE_CLIENT_VIEW_SERVED
+01-02 06:28:26.427  6384  6384 I ContentCaptureHelper: Setting logging level to DEBUG
+01-02 06:28:26.427  6384  6384 D ContentCaptureManager: setFlushViewTreeAppearingEventDisabled(): setting to false
+01-02 06:28:26.432   535   581 E Surface : getSlotFromBufferLocked: unknown buffer: 0x0
+01-02 06:28:26.438   535   549 D WallpaperManagerService: WPMS.saveSettingsLocked-0
+01-02 06:28:26.438   874   998 V WallpaperService: Setting wallpaper dimming: 0
+01-02 06:28:26.439  6384  6384 D CompatibilityChangeReporter: Compat change id reported: 147798919; UID 10152; state: ENABLED
+01-02 06:28:26.444   535   625 D ActivityManager: freezing 3099 com.google.android.gms.unstable
+01-02 06:28:26.444   535   557 D ColorDisplayService: Setting saturation level: 100
+01-02 06:28:26.447   535   581 I DisplayBrightnessStrategySelector: Changing the DisplayBrightnessStrategy from InvalidBrightnessStrategy toScreenOffBrightnessStrategy for display 0
+01-02 06:28:26.447   535   581 V DisplayPowerController2[0]: Brightness [0.0] reason changing to: 'screen_off', previous reason: 'manual'.
+01-02 06:28:26.458   535   581 I DisplayPowerController2[0]: BrightnessEvent: disp=0, physDisp=local:4619827259835644672, brt=0.0, initBrt=0.39763778, rcmdBrt=NaN, preBrt=NaN, lux=0.0, preLux=0.0, hbmMax=1.0, hbmMode=off, rbcStrength=0, thrmMax=1.0, powerFactor=1.0, wasShortTermModelActive=false, flags=, reason=screen_off, autoBrightness=false, strategy=ScreenOffBrightnessStrategy
+01-02 06:28:26.458   413   413 D SurfaceFlinger: Setting power mode 0 on display 4619827259835644672
+01-02 06:28:26.458   413   413 D SurfaceFlinger: Finished setting power mode 0 on display 4619827259835644672
+01-02 06:28:26.459   535   557 I DisplayDeviceRepository: Display device changed state: "Built-in Screen", OFF
+01-02 06:28:26.459  5482  5502 I MonitoringInstr: Unstopped activity count: 1
+01-02 06:28:26.459   535   557 I InputManager-JNI: Viewport [0] to add: local:4619827259835644672, isActive: false
+01-02 06:28:26.460   535   636 I InputReader: Reconfiguring input devices, changes=DISPLAY_INFO
+01-02 06:28:26.460   535   636 I InputReader: Touch device 'virtio_input_multi_touch_11' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+01-02 06:28:26.460   535   636 I InputReader: Touch device 'virtio_input_multi_touch_10' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+01-02 06:28:26.460   535   636 I InputReader: Touch device 'virtio_input_multi_touch_9' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+01-02 06:28:26.460   535   636 I InputReader: Touch device 'virtio_input_multi_touch_7' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+01-02 06:28:26.460   535   636 I InputReader: Touch device 'virtio_input_multi_touch_6' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+01-02 06:28:26.460   535   636 I InputReader: Touch device 'virtio_input_multi_touch_5' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+01-02 06:28:26.460   535   636 I InputReader: Touch device 'virtio_input_multi_touch_4' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+01-02 06:28:26.460   535   636 I InputReader: Touch device 'virtio_input_multi_touch_3' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+01-02 06:28:26.460   535   636 I InputReader: Disabling virtio_input_multi_touch_1 (device 4) because the associated viewport is not active
+01-02 06:28:26.460   535   636 I InputReader: Device reconfigured: id=4, name='virtio_input_multi_touch_1', size 32768x32768, orientation 0, mode 0, display id 0
+01-02 06:28:26.460   535   636 I InputReader: Touch device 'virtio_input_multi_touch_2' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+01-02 06:28:26.460   535   636 I InputReader: Touch device 'virtio_input_multi_touch_8' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+01-02 06:28:26.464   535   549 V WallpaperManagerService: WPMS.saveSettingsLocked-0 took to complete: 26ms
+01-02 06:28:26.465   535   549 D WallpaperManagerService: WPMS.saveSettingsLocked-0
+01-02 06:28:26.465  1759  2361 W SessionLifecycleManager: Client : AttachedClient[7737962684163114, ClientConfig[mFlags=[10c8100008082] mSuggestFlags=[111] mClientId=ACETONE_NOW mSessionType=search publicSearchServiceCallerUid=-1]] has no associated SessionController
+01-02 06:28:26.468   535   549 V WallpaperManagerService: WPMS.saveSettingsLocked-0 took to complete: 4ms
+01-02 06:28:26.482   535   863 W SurfaceControl: Invalid layer stack -1
+01-02 06:28:26.482   535   863 I DisplayDevice: [0] Layerstack set to -1 for local:4619827259835644672
+01-02 06:28:26.483   874   874 D CentralSurfaces: updateQsExpansionEnabled - QS Expand enabled: true
+01-02 06:28:26.483   535   581 I PowerGroup: Sleeping power group (groupId=0, uid=1000, reason=timeout)...
+01-02 06:28:26.483   535   581 I PowerManagerService: Sleeping (uid 1000)...
+01-02 06:28:26.484   535   549 I ContentCaptureManagerService: Data share request accepted by Content Capture service
+01-02 06:28:26.488   535   557 I DisplayDeviceRepository: Display device changed state: "Built-in Screen", OFF
+01-02 06:28:26.490  1067  1351 D BtGatt.ScanManager: handleScreenOff()
+01-02 06:28:26.490   535   557 D DisplayManagerService: Ignore redundant display event 0/2 to 10157/1802
+01-02 06:28:26.495   874   913 W Looper  : Drained
+01-02 06:28:26.497   535   557 D ColorDisplayService: GlobalSaturationTintController Animation cancelled: false to matrix: 
+01-02 06:28:26.497   535   557 D ColorDisplayService:        1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 min matrix coefficients: 
+01-02 06:28:26.497   535   557 D ColorDisplayService:        1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 max matrix coefficients: 
+01-02 06:28:26.497   535   557 D ColorDisplayService:        1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000
+01-02 06:28:26.498   874  1441 D KeyguardService: setOccluded(false)
+01-02 06:28:26.498   874  1441 D KeyguardViewMediator: setOccluded(false)
+01-02 06:28:26.504   535  1787 I ActivityTaskManager: Activity reported stop, but no longer stopping: ActivityRecord{f44fbb8 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7} PAUSING
+01-02 06:28:26.509  5482  5502 I MonitoringInstr: Unstopped activity count: 1
+01-02 06:28:26.509  5065  5065 I NearbyDirect: FastPairDisplayObserver: STATE_ON -> STATE_OFF [CONTEXT service_id=49 ]
+01-02 06:28:26.511  1635  2744 I AiAiEcho: EchoDataShareHandler starts to process file, locusId=clock_update
+01-02 06:28:26.512  6384  6384 D AlarmClock: Events: [Weekly Statistics] [Alarm Count] [3]
+01-02 06:28:26.516  1635  1914 I AiAiEcho: Predicting[0]: 
+01-02 06:28:26.516  1635  1914 I AiAiEcho: EchoTargets: 
+01-02 06:28:26.516  1635  1914 I AiAiEcho: Filtered by AiAi flag check: 
+01-02 06:28:26.516  1635  1914 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+01-02 06:28:26.517  1635  1914 I AiAiEcho: Predicting[0]: 
+01-02 06:28:26.517  1635  1914 I AiAiEcho: EchoTargets: 
+01-02 06:28:26.517  1635  1914 I AiAiEcho: Filtered by AiAi flag check: 
+01-02 06:28:26.517  1635  1914 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+01-02 06:28:26.517   874   951 D StylusManager: Stylus InputDevice changed: 4 virtio_input_multi_touch_1
+01-02 06:28:26.517  1635  1914 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+01-02 06:28:26.521  6384  6384 D MainContentCaptureSession: handleScheduleFlush(act:com.google.android.deskclock/com.android.deskclock.HandleSetApiCalls [state=1 (WAITING_FOR_SERVER), disabled=false], reason=FORCE_FLUSH): not a timeout reason because mDirectServiceInterface is not ready yet
+01-02 06:28:26.521   410   509 D audioserver: FGS Logger Transaction failed
+01-02 06:28:26.521   410   509 D audioserver: -129
+01-02 06:28:26.524   535  2976 D CoreBackPreview: Window{6e0f44f u0 com.google.android.deskclock/com.android.deskclock.HandleSetApiCalls}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@2484504, mPriority=-1, mIsAnimationCallback=false}
+01-02 06:28:26.526   874   874 D Tonal   : Tonal Palette - index: 4. Main color: ff343e65
+01-02 06:28:26.526   874   874 D Tonal   : Colors: ff0b0c16, ff141627, ff1d2138, ff272d4c, ff343e65, ff41477e, ff4e5597, ff8184a4, ff898cc3, ff9e9ecd, ffb7b6d9, ffd9d7eb, ffefeef7
+01-02 06:28:26.526   874   874 D Tonal   : Gradients: 
+01-02 06:28:26.526   874   874 D Tonal   : 	Normal GradientColors(ff343e65, ff343e65)
+01-02 06:28:26.526   874   874 D Tonal   : 	Dark GradientColors(ff272d4c, ff272d4c)
+01-02 06:28:26.526   874   874 D Tonal   : 	Extra dark: GradientColors(ff1d2138, ff1d2138)
+01-02 06:28:26.528  5482  5482 D LifecycleMonitor: Lifecycle status change: com.influnexus.jarvis.MainActivity@a9b9cf5 in: STOPPED
+01-02 06:28:26.530   413   424 W ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10152 pid=0
+01-02 06:28:26.530   413   424 D PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10152 => denied (97 us)
+01-02 06:28:26.530   413   424 W ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10152 pid=0
+01-02 06:28:26.530   413   424 D PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10152 => denied (91 us)
+01-02 06:28:26.530   413   424 W ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10152 pid=0
+01-02 06:28:26.530   413   424 D PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10152 => denied (91 us)
+01-02 06:28:26.530   413   425 W ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10152 pid=6384
+01-02 06:28:26.530   413   425 D PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10152 => denied (323 us)
+01-02 06:28:26.532  5482  5482 W cr_AwContents: WebView.destroy() called while WebView is still attached to window.
+01-02 06:28:26.538  6384  6746 W OpenGLRenderer: Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+01-02 06:28:26.538  6384  6746 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+01-02 06:28:26.540   535   535 I PowerManagerService: onFlip(): Face up.
+01-02 06:28:26.542   535  2976 D TextToSpeechManagerPerUserService: Unbinding TTS engine: com.google.android.tts. Reason: client disconnection request
+01-02 06:28:26.545  5482  5482 D LifecycleMonitor: Lifecycle status change: com.influnexus.jarvis.MainActivity@a9b9cf5 in: DESTROYED
+01-02 06:28:26.546  5482  5482 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@4f53fb7
+01-02 06:28:26.547   535  2562 D CoreBackPreview: Window{7c2939e u0 com.influnexus.jarvis/com.influnexus.jarvis.MainActivity}: Setting back callback null
+01-02 06:28:26.548   535   535 W TextToSpeechManagerPerUserService: Disconnected from TTS engine
+01-02 06:28:26.548   535   535 W ServiceConnector.Impl: mayInterruptIfRunning not supported - ignoring
+01-02 06:28:26.549  1486  1616 I DeviceStatusMonitor: DeviceStatusMonitor.handleBroadcast():122 onReceive() : Action = android.intent.action.SCREEN_OFF
+01-02 06:28:26.549  1486  1616 I DeviceStatusMonitor: DeviceStatusMonitor.updateCountryInfo():138 updateCountryInfo(), notifyAnyway = false
+01-02 06:28:26.549  1486  1486 I InputBundle: InputBundle.consumeEvent():919 Skip consuming an event as imeStatus is 0
+01-02 06:28:26.550  5482  5972 I TextToSpeech: Disconnected from TTS engine
+01-02 06:28:26.551  1635  1914 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+01-02 06:28:26.551  1635  1914 I AiAiEcho: Predicting[0]: 
+01-02 06:28:26.551  1635  1914 I AiAiEcho: EchoTargets: 
+01-02 06:28:26.551  1635  1914 I AiAiEcho: Filtered by AiAi flag check: 
+01-02 06:28:26.551  1635  1914 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+01-02 06:28:26.552  6384  6756 V AlarmClock: AppSearchController: Put 1 document in the alarms namespace
+01-02 06:28:26.758     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+01-02 06:28:26.555  1635  1914 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+01-02 06:28:26.558   145   145 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+01-02 06:28:26.559  6384  6746 I Gralloc4: mapper 4.x is not supported
+01-02 06:28:26.560  5482  5502 I TestRunner: run finished: 3 tests, 0 failed, 0 ignored
+01-02 06:28:26.563  1486  1486 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2087 repeatCheckTimes = 0, unlocked = true
+01-02 06:28:26.563  1486  1486 I PeriodicStatsRunner: PeriodicStatsRunner.maybeRunTask():133 Run PeriodicStats manually.
+01-02 06:28:26.564  1486  1486 I PeriodicTaskRunner: PeriodicTaskRunner.maybeRunTask():153 Run PeriodicTask manually.
+01-02 06:28:26.564  1486  1604 I PeriodicStatsRunner: PeriodicStatsRunner.call():204 call()
+01-02 06:28:26.565  1486  1604 I PeriodicStatsRunner: PeriodicStatsRunner.call():251 call() : Finished in 0 ms
+01-02 06:28:26.565  1486  1604 I PeriodicTaskRunner: PeriodicTaskRunner.call():240 call()
+01-02 06:28:26.572   535  2976 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+01-02 06:28:26.573   535  2976 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+01-02 06:28:26.577  1635  2613 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+01-02 06:28:26.578   535   535 D BatterySaverPolicy: accessibility changed to false, updating policy.
+01-02 06:28:26.592   535   948 I ActivityManager: Force stopping com.influnexus.jarvis appid=10192 user=0: finished inst
+01-02 06:28:26.595  1759  2294 I A       : NGA enabled in interactor.
+01-02 06:28:26.596  1759  2294 I A       : Nga state changed to NgaStateDetails{state=ENABLED, isSpecialExperience=false}
+01-02 06:28:26.602  6384  6746 E OpenGLRenderer: Unable to match the desired swap behavior.
+01-02 06:28:26.605  1671  2829 I A       : Initializing all components
+01-02 06:28:26.605  1671  2829 I A       : APA or Classic session decision: SessionDecision(sessionVariance=CLASSIC, platformVariance=CLASSIC, justification=CURRENT_PLATFORM_VARIANCE).
+01-02 06:28:26.606  1671  2829 I A       : [Memory] eligibility: StashEligibility{6}
+01-02 06:28:26.606  1671  2269 I A       : onIsEnabledChanged, isEnabled: false
+01-02 06:28:26.606  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.606  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.606  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.606  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.606  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.606  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.606  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.607  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.607  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.607  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.607  1671  2269 I A       : onOpaVisibilityChanged: false
+01-02 06:28:26.607  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.607  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.607  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.607  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.607  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.607  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.607  1671  2269 I A       : Setting session to type: NO_SESSION
+01-02 06:28:26.607  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.607  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.607  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.607  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.607  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.607  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.607  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.607  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.607  1671  2269 I A       : setNavBarVisible: GestureNavBarVisible{navbarVisible=true}
+01-02 06:28:26.608  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.608  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.608  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.608  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.608  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.608  1671  2269 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+01-02 06:28:26.608  1671  2269 I A       : onDisabled. Registered: false
+01-02 06:28:26.609  5466  5466 I app_process: System.exit called, status: 0
+01-02 06:28:26.609  5466  5466 I AndroidRuntime: VM exiting with result code 0.
+01-02 06:28:26.611   535   942 W InputManager-JNI: Input channel object '7c2939e com.influnexus.jarvis/com.influnexus.jarvis.MainActivity (client)' was disposed without first being removed with the input manager!
+01-02 06:28:26.803     0     0 I binder  : 535:948 ioctl 400c620e 7675e6e96930 returned -11
+01-02 06:28:26.833     0     0 I binder  : 535:948 ioctl 400c620e 7675e6e96930 returned -11
+01-02 06:28:26.628  1635  1914 I AiAiEcho: Predicting[0]: 
+01-02 06:28:26.628  1635  1914 I AiAiEcho: EchoTargets: 
+01-02 06:28:26.628  1635  1914 I AiAiEcho: Filtered by AiAi flag check: 
+01-02 06:28:26.628  1635  1914 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+01-02 06:28:26.628  1635  1914 I AiAiEcho: Predicting[0]: 
+01-02 06:28:26.629  1759  2361 I A       : Using proto config with mendel
+01-02 06:28:26.629  1759  2361 W A       : Queue length for executor EventBus is now 11. Perhaps some tasks are too long, or the pool is too small.
+01-02 06:28:26.641   535   948 E ActivityManager: Unable to freeze binder for 5482: -11
+01-02 06:28:26.648  1635  1914 I AiAiEcho: EchoTargets: 
+01-02 06:28:26.648  1635  1914 I AiAiEcho: Filtered by AiAi flag check: 
+01-02 06:28:26.648  1635  1914 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+01-02 06:28:26.649  1635  1914 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+01-02 06:28:26.652   535   535 W NotificationHistory: Attempted to add notif for locked/gone/disabled user 0
+01-02 06:28:26.654  6384  6384 I AlarmClock: Fold: Stopped watching com.android.deskclock.HandleSetApiCalls for fold changes
+01-02 06:28:26.654   535  1787 W ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10152 pid=0
+01-02 06:28:26.654   535  1787 D PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10152 => denied (42 us)
+01-02 06:28:26.654   535  1787 W ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10152 pid=0
+01-02 06:28:26.654   535  1787 D PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10152 => denied (18 us)
+01-02 06:28:26.654   535  1787 W ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10152 pid=0
+01-02 06:28:26.654   535  1787 D PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10152 => denied (14 us)
+01-02 06:28:26.656  1759  1782 I earchbox:search: CollectorTransition concurrent copying GC freed 126847(4643KB) AllocSpace objects, 68(5304KB) LOS objects, 50% free, 18MB/36MB, paused 32us,20us total 232.849ms
+01-02 06:28:26.658  1135  2344 D OneSearchSuggestProvider: Shut down the binder channel
+01-02 06:28:26.662  1759  2361 I A       : Using proto config with mendel
+01-02 06:28:26.663  1671  2269 I A       : stopListening(NGA_PAUSED_UNKNOWN_REASON, NGA_CREATE), idleOverride=NOT_LISTENING
+01-02 06:28:26.670  1635  2120 W AiAiEcho: LyftNotificationParser Ridesharing ETA not enabled
+01-02 06:28:26.670  1635  2120 W AiAiEcho: SmartspaceNotificationPredictor no parser can handle this notification or notification is invalid
+01-02 06:28:26.672  1635  2120 W AiAiEcho: LyftNotificationParser Ridesharing ETA not enabled
+01-02 06:28:26.672  1635  2120 W AiAiEcho: SmartspaceNotificationPredictor no parser can handle this notification or notification is invalid
+01-02 06:28:26.673  1635  1914 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+01-02 06:28:26.676   535   555 D DisplayManagerService: Drop pending events for gone uid 10192
+01-02 06:28:26.680   535   948 I ActivityManager: Killing 5482:com.influnexus.jarvis/u0a192 (adj 0): stop com.influnexus.jarvis due to finished inst
+01-02 06:28:26.681   478   914 I ResourceManagerMetrics: pushConcurrentUsageReport: Concurrent Codec Usage Report for the Process[pid(5482): uid(10192)] is Peak { VideoDec[ HW: 3 ] } Peak Pixels: 6215952
+01-02 06:28:26.693   535   948 D CompatibilityChangeReporter: Compat change id reported: 261072174; UID 10192; state: ENABLED
+01-02 06:28:26.693  6093  6093 I cr_ChildProcessService: Destroying ChildProcessService pid=6093
+01-02 06:28:26.695  6093  6093 I ocessService0:1: System.exit called, status: 0
+01-02 06:28:26.695  6093  6093 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 06:28:26.696   535   948 I ActivityManager: Killing 6093:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:1/u0a192i1 (adj 0): isolated not needed
+01-02 06:28:26.701   874   874 D KeyguardViewMediator: handleSetOccluded(false)
+01-02 06:28:26.920     0     0 I binder  : undelivered TRANSACTION_COMPLETE
+01-02 06:28:26.922     0     0 I binder  : undelivered transaction 688550, process died.
+01-02 06:28:26.722  6384  6384 V AppLifecycleTracker: App foreground state unchanged: inForeground ? false
+01-02 06:28:26.931     0     0 I binder  : undelivered TRANSACTION_COMPLETE
+01-02 06:28:26.725   535   948 V ActivityManager: Got obituary of 5482:com.influnexus.jarvis
+01-02 06:28:26.726   535  2953 I MediaFocusControl: AudioFocus  removeFocusStackEntryOnDeath(): removing entry for android.os.BinderProxy@810e01b
+01-02 06:28:26.726   535   564 E IPCThreadState: Binder transaction failure: 688812/29189/-22
+01-02 06:28:26.726   535   564 W ActivityManager: Error shutting down UiAutomationConnection
+01-02 06:28:26.932     0     0 I binder  : undelivered transaction 688796, process died.
+01-02 06:28:26.933     0     0 I binder  : 564:535 cannot find target node
+01-02 06:28:26.934     0     0 I binder  : undelivered transaction 688572, process died.
+01-02 06:28:26.935     0     0 I binder  : 535:564 transaction async to 0:0 failed 688812/29189/-22, size 88-0 line 3210
+01-02 06:28:26.729   410  6638 D audioserver: FGS Logger Transaction failed
+01-02 06:28:26.729   410  6638 D audioserver: -129
+01-02 06:28:26.730  5178  5178 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.languageprofile.service.START pkg=com.google.android.gms }
+01-02 06:28:26.730  5178  5178 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.languageprofile.service.START pkg=com.google.android.gms }
+01-02 06:28:26.733   348   348 I Zygote  : Process 5482 exited due to signal 9 (Killed)
+01-02 06:28:26.733   535  2954 I ImeTracker: com.influnexus.jarvis:22c0103e: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_REMOVE_CLIENT
+01-02 06:28:26.733   535   813 W AS.AudioDeviceBroker: Communication client died
+01-02 06:28:26.733   535   813 I AS.AudioDeviceBroker: setCommunicationRouteForClient for pid: 5482 device: null from API: onCommunicationRouteClientDied
+01-02 06:28:26.737   874   913 W Looper  : Slow delivery took 35ms wmshell.main h=android.os.Handler c=com.android.wm.shell.pip.phone.PipController$PipImpl$$ExternalSyntheticLambda0@6be842f m=0
+01-02 06:28:26.737   535  2954 I ImeTracker: com.influnexus.jarvis:22c0103e: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-02 06:28:26.739   535   557 W ActivityManager: setHasOverlayUi called on unknown pid: 5482
+01-02 06:28:26.739  6384  6384 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=android.app.Activity$$ExternalSyntheticLambda0@ab64a2
+01-02 06:28:26.740   535  1789 D CoreBackPreview: Window{6e0f44f u0 com.google.android.deskclock/com.android.deskclock.HandleSetApiCalls}: Setting back callback null
+01-02 06:28:26.741   874   913 W Looper  : Drained
+01-02 06:28:26.744   874   874 D CentralSurfaces: updateQsExpansionEnabled - QS Expand enabled: true
+01-02 06:28:26.744   874   874 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+01-02 06:28:26.747   535  1789 D CoreBackPreview: Window{fca3a1e u0 Toast}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@8766ce, mPriority=0, mIsAnimationCallback=false}
+01-02 06:28:26.750  1759  2361 W SearchServiceCore: Abort, client detached.
+01-02 06:28:26.751  1759  3174 I PBSessionCacheImpl: Deleted sessionId[7737962684163250] from persistence.
+01-02 06:28:26.754   535   555 D DisplayManagerService: Drop pending events for gone uid 99001
+01-02 06:28:26.758   535  1788 W InputManager-JNI: Input channel object '6e0f44f com.google.android.deskclock/com.android.deskclock.HandleSetApiCalls (client)' was disposed without first being removed with the input manager!
+01-02 06:28:26.962     0     0 I binder  : undelivered transaction 688769, process died.
+01-02 06:28:26.758  1135  1173 I ImeTracker: com.google.android.apps.nexuslauncher:4658e6c6: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+01-02 06:28:26.759  1135  1173 I ImeTracker: com.google.android.apps.nexuslauncher:4658e6c6: onFailed at PHASE_CLIENT_VIEW_SERVED
+01-02 06:28:26.762  1486  1604 I putmethod.latin: Explicit concurrent copying GC freed 20201(1022KB) AllocSpace objects, 2(104KB) LOS objects, 49% free, 9636KB/18MB, paused 137us,17us total 196.860ms
+01-02 06:28:26.763   535   566 I libprocessgroup: Successfully killed process cgroup uid 99001 pid 6093 in 65ms
+01-02 06:28:26.764  1026  1026 I Zygote  : Process 6093 exited cleanly (0)
+01-02 06:28:26.765  6384  6384 D AlarmClock: Timing: [Bedtime] [Fetch Wind Down Data]: 450 ms
+01-02 06:28:26.765  6384  6384 D MainContentCaptureSession: Destroying session (ctx=com.android.deskclock.HandleSetApiCalls@dcfae19, id=1527848809) with 0 event(s) for act:com.google.android.deskclock/com.android.deskclock.HandleSetApiCalls [state=2 (ACTIVE), disabled=false]
+01-02 06:28:26.771   874   952 E OpenGLRenderer: Unable to match the desired swap behavior.
+01-02 06:28:26.781  1671  2270 I A       : Initialize
+01-02 06:28:26.781  1671  2270 I NgaEntryPointEventSendr: setupConnection
+01-02 06:28:26.796  1671  2269 I A       : State changed: IDLE => IDLE by NGA_STATE_CHANGED and N/A with Optional.empty
+01-02 06:28:26.796  1671  2269 I A       : Recognizer choice: (recognizer_type: 1, recognizer_mode: 1, choice_reason: 4)
+01-02 06:28:26.803  1671  2270 I NgaEntryPointEventSendr: State changed: Disconnected => Connecting
+01-02 06:28:26.803  1671  2270 I A       : on opa visibility changed false
+01-02 06:28:26.803  1671  2270 I A       : on opa visibility changed false
+01-02 06:28:26.803  1759  1759 I A       : Creating pss binder().
