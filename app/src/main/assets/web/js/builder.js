@@ -6,6 +6,15 @@ import {phone} from "./phone.js";
 
 const ASKS = /^\W*(?:who|what|when|where|why|how|which|is|are|does|do|did|can|could|will|tell me|explain|search|find|write|give me|help me|translate|suggest)\b(?:\W+[\w']+){2,}/i;
 
+// The owner's own page in Claude that builds a website before their eyes, with the owner's own Claude
+const BUILDER = "https://claude.ai/artifact/HyePXTkgG4UAJ62Uqfp9dm";
+
+export function goToBuilder(words) {
+  const sent = words.normalize("NFKD").replace(/['\u2019\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 280);
+  const address = `${BUILDER}#do-${sent}`;
+  if (!phone?.open(address)) location.href = address;
+}
+
 export const isForClaude = words => ASKS.test(words);
 
 export function goToClaude(words) {
